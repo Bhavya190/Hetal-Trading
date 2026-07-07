@@ -1,0 +1,146 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { getUserFromReq } from '@/lib/auth';
+import { Role, Department } from '@prisma/client';
+
+export async function GET(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const products = await prisma.product.findMany({
+      orderBy: { name: 'asc' },
+    });
+
+    return NextResponse.json(products);
+  } catch (error: any) {
+    console.error('Fetch products error:', error);
+    return NextResponse.json({ error: 'Failed to fetch products' }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Only Admin and Accountant can manage products
+    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
+    }
+
+    const { name, serialNumber, purchasePrice, unit, productFrom, inventory } = await req.json();
+
+    if (!name || !serialNumber || purchasePrice === undefined || !productFrom) {
+      return NextResponse.json(
+        { error: 'Name, serial number, purchase price, and department (RE/PHD) are required' },
+        { status: 400 }
+      );
+    }
+
+    // Validate productFrom
+    if (productFrom !== 'RE' && productFrom !== 'PHD') {
+      return NextResponse.json({ error: 'Invalid department. Must be RE or PHD' }, { status: 400 });
+    }
+
+    // Check unique serial number
+    const existing = await prisma.product.findUnique({
+      where: { serialNumber },
+    });
+    if (existing) {
+      return NextResponse.json({ error: 'Product serial number must be unique' }, { status: 400 });
+    }
+
+    const product = await prisma.product.create({
+      data: {
+        name,
+        serialNumber,
+        purchasePrice: Number(purchasePrice),
+        unit: unit || 'meter',
+        productFrom: productFrom as Department,
+        inventory: inventory ? Number(inventory) : 0,
+      },
+    });
+
+    // Create Audit Log
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'CREATE_PRODUCT_SUCCESS',
+        meta: { productId: product.id, name, serialNumber },
+      },
+    });
+
+    return NextResponse.json(product, { status: 201 });
+  } catch (error: any) {
+    console.error('Create product error:', error);
+    return NextResponse.json({ error: 'Failed to create product' }, { status: 500 });
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
+    }
+
+    const { id, name, serialNumber, purchasePrice, unit, productFrom, inventory } = await req.json();
+
+    if (!id) {
+      return NextResponse.json({ error: 'Product ID is required for updates' }, { status: 400 });
+    }
+
+    const existingProduct = await prisma.product.findUnique({
+      where: { id: Number(id) },
+    });
+
+    if (!existingProduct) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    }
+
+    // Check unique serial number if updated
+    if (serialNumber && serialNumber !== existingProduct.serialNumber) {
+      const serialExists = await prisma.product.findUnique({
+        where: { serialNumber },
+      });
+      if (serialExists) {
+        return NextResponse.json({ error: 'Product serial number must be unique' }, { status: 400 });
+      }
+    }
+
+    const updated = await prisma.product.update({
+      where: { id: Number(id) },
+      data: {
+        name: name || undefined,
+        serialNumber: serialNumber || undefined,
+        purchasePrice: purchasePrice !== undefined ? Number(purchasePrice) : undefined,
+        unit: unit || undefined,
+        productFrom: (productFrom as Department) || undefined,
+        inventory: inventory !== undefined ? Number(inventory) : undefined,
+      },
+    });
+
+    // Create Audit Log
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'UPDATE_PRODUCT_SUCCESS',
+        meta: { productId: updated.id, name: updated.name, serialNumber: updated.serialNumber },
+      },
+    });
+
+    return NextResponse.json(updated);
+  } catch (error: any) {
+    console.error('Update product error:', error);
+    return NextResponse.json({ error: 'Failed to update product' }, { status: 500 });
+  }
+}

@@ -1,0 +1,88 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  ACCOUNTANT
+  MARKETING
+}
+
+enum Department {
+  RE
+  PHD
+}
+
+model User {
+  id        String     @id @default(uuid()) @db.Uuid
+  email     String     @unique
+  password  String
+  name      String
+  role      Role
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  sales     Sales[]    @relation("UserSales")
+  auditLogs AuditLog[]
+
+  @@index([email])
+}
+
+model Product {
+  id            Int        @id @default(autoincrement())
+  serialNumber  String     @unique @map("serial_number")
+  name          String     @map("product_name")
+  purchasePrice Float      @map("purchase_price")
+  unit          String     @default("meter")
+  productFrom   Department @map("product_from") // RE or PHD
+  inventory     Int        @default(0) // stock level
+  sales         Sales[]
+
+  @@index([serialNumber])
+}
+
+model Client {
+  id           Int     @id @default(autoincrement())
+  name         String
+  mobileNumber String  @map("mobile_number")
+  address      String
+  state        String
+  pincode      String
+  maxDueDays   Int     @default(30) @map("max_due_days")
+  sales        Sales[]
+}
+
+model Sales {
+  id           Int      @id @default(autoincrement())
+  date         DateTime @default(now())
+  billNumber   String   @map("bill_number")
+  productId    Int      @map("product_id")
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity     Float
+  clientId     Int      @map("client_id")
+  client       Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  amount       Float
+  extraCharges Float    @default(0) @map("extra_charges")
+  createdBy    String   @db.Uuid @map("created_by")
+  user         User     @relation("UserSales", fields: [createdBy], references: [id], onDelete: Cascade)
+
+  @@index([billNumber])
+  @@index([productId])
+  @@index([clientId])
+  @@index([createdBy])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  meta      Json
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
