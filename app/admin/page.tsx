@@ -4,19 +4,36 @@ import React, { useState, Suspense } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import DashboardShell from '@/components/DashboardShell';
-import AdminCards from './components/AdminCards';
+import InvoiceModal from '@/app/accountant/components/InvoiceModal';
 import { useSearchParams } from 'next/navigation';
+import * as XLSX from 'xlsx';
 import { 
-  FiUserPlus, 
-  FiCheckCircle, 
-  FiXCircle, 
+  FiPlus, 
   FiLoader, 
-  FiActivity, 
+  FiSend, 
+  FiCheckCircle, 
   FiUsers, 
-  FiShoppingBag, 
-  FiTruck 
+  FiMapPin, 
+  FiPhone,
+  FiSearch,
+  FiDollarSign,
+  FiCalendar,
+  FiActivity,
+  FiClock,
+  FiFileText,
+  FiDownload,
+  FiPrinter,
+  FiShare2,
+  FiX,
+  FiTrash2,
+  FiEdit,
+  FiBox,
+  FiUserPlus,
+  FiXCircle,
+  FiLayers
 } from 'react-icons/fi';
 
+// Interfaces
 interface UserData {
   id: string;
   email: string;
@@ -26,31 +43,117 @@ interface UserData {
   createdAt: string;
 }
 
+interface ClientData {
+  id: number;
+  name: string;
+  mobileNumber: string;
+  address: string;
+  state: string;
+  pincode: string;
+  maxDueDays: number;
+}
+
+interface Product {
+  id: number;
+  serialNumber: string;
+  name: string;
+  purchasePrice: number;
+  unit: string;
+  productFrom: 'RE' | 'PHD';
+  inventory: number;
+}
+
+interface BillingItem {
+  id: string;
+  productId: string;
+  quantity: number;
+  extraCharges: number;
+  amount: number;
+}
+
 function AdminDashboard() {
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'users';
+  const activeTab = searchParams.get('tab') || 'dashboard';
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({
+  // ----------------------------------------------------
+  // STATE DEFINITIONS
+  // ----------------------------------------------------
+
+  // Search & Filter States
+  const [billSearchQuery, setBillSearchQuery] = useState('');
+  const [billStatusFilter, setBillStatusFilter] = useState('ALL');
+  const [clientSearchQuery, setClientSearchQuery] = useState('');
+  const [productSearchQuery, setProductSearchQuery] = useState('');
+  const [selectedClientForBills, setSelectedClientForBills] = useState<ClientData | null>(null);
+  const [checkedInvoices, setCheckedInvoices] = useState<Record<string, boolean>>({});
+
+  // Modals Toggles
+  const [isClientModalOpen, setIsClientModalOpen] = useState(false);
+  const [editingClient, setEditingClient] = useState<ClientData | null>(null);
+  
+  const [isProductModalOpen, setIsProductModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
+  const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+
+  const [isDailyEntryModalOpen, setIsDailyEntryModalOpen] = useState(false);
+
+  // Forms States
+  const [clientForm, setClientForm] = useState({
+    name: '',
+    mobileNumber: '',
+    address: '',
+    state: '',
+    pincode: '',
+    maxDueDays: 30,
+  });
+  const [clientError, setClientError] = useState('');
+  const [clientSuccess, setClientSuccess] = useState('');
+
+  const [productForm, setProductForm] = useState({
+    name: '',
+    serialNumber: '',
+    purchasePrice: 0,
+    unit: 'meter',
+    productFrom: 'RE' as 'RE' | 'PHD',
+    inventory: 0,
+  });
+  const [productError, setProductError] = useState('');
+
+  const [userForm, setUserForm] = useState({
     name: '',
     email: '',
     password: '',
     role: 'ACCOUNTANT',
   });
-  const [formError, setFormError] = useState('');
+  const [userError, setUserError] = useState('');
 
-  // Fetch KPI Stats
-  const { data: stats, isLoading: statsLoading } = useQuery({
-    queryKey: ['admin-stats'],
-    queryFn: async () => {
-      const res = await axios.get('/api/admin/stats');
-      return res.data;
-    },
+  const [paymentForm, setPaymentForm] = useState({
+    amount: '',
+    date: new Date().toISOString().split('T')[0],
+    summary: '',
   });
+  const [paymentError, setPaymentError] = useState('');
+  const [paymentSuccess, setPaymentSuccess] = useState('');
 
-  // Fetch Users list
-  const { data: users, isLoading: usersLoading } = useQuery<UserData[]>({
+  // Daily Entry Sells Grid
+  const [billingClientId, setBillingClientId] = useState('');
+  const [billNumber, setBillNumber] = useState('');
+  const [billingItems, setBillingItems] = useState<BillingItem[]>([
+    { id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }
+  ]);
+  const [billingError, setBillingError] = useState('');
+  const [invoiceSales, setInvoiceSales] = useState<any[] | null>(null);
+
+  // ----------------------------------------------------
+  // DATA QUERIES
+  // ----------------------------------------------------
+
+  // 1. Fetch Users
+  const { data: users = [], isLoading: usersLoading } = useQuery<UserData[]>({
     queryKey: ['admin-users'],
     queryFn: async () => {
       const res = await axios.get('/api/admin/users');
@@ -58,25 +161,64 @@ function AdminDashboard() {
     },
   });
 
-  // Create User Mutation
+  // 2. Fetch KPI stats
+  const { data: adminStats, isLoading: adminStatsLoading } = useQuery({
+    queryKey: ['admin-stats'],
+    queryFn: async () => {
+      const res = await axios.get('/api/admin/stats');
+      return res.data;
+    },
+  });
+
+  // 3. Fetch Clients
+  const { data: clients = [], isLoading: clientsLoading } = useQuery<ClientData[]>({
+    queryKey: ['clients'],
+    queryFn: async () => {
+      const res = await axios.get('/api/clients');
+      return res.data;
+    },
+  });
+
+  // 4. Fetch Products
+  const { data: products = [], isLoading: productsLoading } = useQuery<Product[]>({
+    queryKey: ['products'],
+    queryFn: async () => {
+      const res = await axios.get('/api/products');
+      return res.data;
+    },
+  });
+
+  // 5. Fetch Sales Ledger
+  const { data: salesHistoryList = [], isLoading: salesLoading } = useQuery<any[]>({
+    queryKey: ['sales-history'],
+    queryFn: async () => {
+      const res = await axios.get('/api/sales');
+      return res.data;
+    },
+  });
+
+  // ----------------------------------------------------
+  // DATA MUTATIONS
+  // ----------------------------------------------------
+
+  // Operators Mutations
   const createUserMutation = useMutation({
-    mutationFn: async (data: typeof formData) => {
+    mutationFn: async (data: typeof userForm) => {
       const res = await axios.post('/api/admin/users', data);
       return res.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
       queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
-      setIsModalOpen(false);
-      setFormData({ name: '', email: '', password: '', role: 'ACCOUNTANT' });
-      setFormError('');
+      setIsUserModalOpen(false);
+      setUserForm({ name: '', email: '', password: '', role: 'ACCOUNTANT' });
+      setUserError('');
     },
     onError: (err: any) => {
-      setFormError(err.response?.data?.error || 'Failed to create user');
+      setUserError(err.response?.data?.error || 'Failed to create operator');
     },
   });
 
-  // Toggle user active status mutation
   const toggleUserMutation = useMutation({
     mutationFn: async ({ userId, isActive }: { userId: string; isActive: boolean }) => {
       const res = await axios.put('/api/admin/users', { userId, isActive });
@@ -88,43 +230,1401 @@ function AdminDashboard() {
     },
   });
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
+  const deleteUserMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const res = await axios.delete(`/api/admin/users?userId=${userId}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+    },
+    onError: (err: any) => {
+      alert(err.response?.data?.error || 'Failed to delete operator');
+    },
+  });
+
+  // Clients Mutations
+  const createClientMutation = useMutation({
+    mutationFn: async (data: typeof clientForm) => {
+      const res = await axios.post('/api/clients', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      setClientSuccess('Client created successfully!');
+      setClientError('');
+      setClientForm({ name: '', mobileNumber: '', address: '', state: '', pincode: '', maxDueDays: 30 });
+      setTimeout(() => {
+        setClientSuccess('');
+        setIsClientModalOpen(false);
+      }, 2000);
+    },
+    onError: (err: any) => {
+      setClientError(err.response?.data?.error || 'Failed to create client');
+    },
+  });
+
+  const updateClientMutation = useMutation({
+    mutationFn: async (data: ClientData) => {
+      const res = await axios.put('/api/clients', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      setClientSuccess('Client profile updated successfully!');
+      setClientError('');
+      setEditingClient(null);
+      setTimeout(() => {
+        setClientSuccess('');
+        setIsClientModalOpen(false);
+      }, 2000);
+    },
+    onError: (err: any) => {
+      setClientError(err.response?.data?.error || 'Failed to update client');
+    },
+  });
+
+  const deleteClientMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await axios.delete(`/api/clients?id=${id}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+    },
+    onError: (err: any) => {
+      alert(err.response?.data?.error || 'Failed to delete client');
+    },
+  });
+
+  // Products Mutations
+  const createProductMutation = useMutation({
+    mutationFn: async (data: typeof productForm) => {
+      const res = await axios.post('/api/products', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      setIsProductModalOpen(false);
+      setProductForm({ name: '', serialNumber: '', purchasePrice: 0, unit: 'meter', productFrom: 'RE', inventory: 0 });
+      setProductError('');
+    },
+    onError: (err: any) => {
+      setProductError(err.response?.data?.error || 'Failed to add product');
+    },
+  });
+
+  const updateProductMutation = useMutation({
+    mutationFn: async (data: Product) => {
+      const res = await axios.put('/api/products', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      setIsProductModalOpen(false);
+      setEditingProduct(null);
+      setProductError('');
+    },
+    onError: (err: any) => {
+      setProductError(err.response?.data?.error || 'Failed to edit product');
+    },
+  });
+
+  const deleteProductMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await axios.delete(`/api/products?productId=${id}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    },
+  });
+
+  // Sales (Bills) Mutations
+  const togglePaymentMutation = useMutation({
+    mutationFn: async ({ saleId, isPaid }: { saleId: number; isPaid: boolean }) => {
+      const res = await axios.put('/api/sales', { saleId, isPaid });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+    },
+  });
+
+  const recordPaymentMutation = useMutation({
+    mutationFn: async (data: { clientId: number; amount: number; date: string; summary: string }) => {
+      const res = await axios.post('/api/clients/payment', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      setPaymentSuccess('Payment recorded and allocated successfully!');
+      setPaymentForm({ amount: '', date: new Date().toISOString().split('T')[0], summary: '' });
+      setPaymentError('');
+      setTimeout(() => {
+        setPaymentSuccess('');
+        setIsPaymentModalOpen(false);
+      }, 2000);
+    },
+    onError: (err: any) => {
+      setPaymentError(err.response?.data?.error || 'Failed to record payment');
+    },
+  });
+
+  const generateBillMutation = useMutation({
+    mutationFn: async (data: { billNumber: string; clientId: number; items: BillingItem[]; date?: string }) => {
+      const res = await axios.post('/api/sales', data);
+      return res.data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      setInvoiceSales(data);
+      setIsDailyEntryModalOpen(false);
+      setBillingClientId('');
+      setBillNumber('');
+      setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
+      setBillingError('');
+    },
+    onError: (err: any) => {
+      setBillingError(err.response?.data?.error || 'Failed to submit sells daily entries');
+    },
+  });
+
+  // ----------------------------------------------------
+  // HANDLERS
+  // ----------------------------------------------------
+
+  const handleUserSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userForm.name || !userForm.email || !userForm.password || !userForm.role) {
+      setUserError('All operator fields are required');
+      return;
+    }
+    createUserMutation.mutate(userForm);
+  };
+
+  const handleClientSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!clientForm.name || !clientForm.mobileNumber || !clientForm.address || !clientForm.state || !clientForm.pincode) {
+      setClientError('Name, mobile, and address fields are required');
+      return;
+    }
+    if (editingClient) {
+      updateClientMutation.mutate({
+        ...editingClient,
+        ...clientForm,
+        maxDueDays: Number(clientForm.maxDueDays),
+      });
+    } else {
+      createClientMutation.mutate(clientForm);
+    }
+  };
+
+  const handleProductSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!productForm.name || !productForm.serialNumber || productForm.purchasePrice <= 0 || productForm.inventory < 0) {
+      setProductError('Verify product specifications & inventory numbers');
+      return;
+    }
+    if (editingProduct) {
+      updateProductMutation.mutate({
+        ...editingProduct,
+        ...productForm,
+        purchasePrice: Number(productForm.purchasePrice),
+        inventory: Number(productForm.inventory),
+      });
+    } else {
+      createProductMutation.mutate(productForm);
+    }
+  };
+
+  const handlePaymentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedClientForBills) return;
+    const amountVal = Number(paymentForm.amount);
+    if (isNaN(amountVal) || amountVal <= 0) {
+      setPaymentError('Enter a valid amount greater than $0');
+      return;
+    }
+    recordPaymentMutation.mutate({
+      clientId: selectedClientForBills.id,
+      amount: amountVal,
+      date: paymentForm.date,
+      summary: paymentForm.summary,
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.name || !formData.email || !formData.password || !formData.role) {
-      setFormError('All fields are required');
-      return;
-    }
-    createUserMutation.mutate(formData);
+  // Daily Entry row management
+  const addRow = () => {
+    setBillingItems([
+      ...billingItems,
+      { id: Date.now().toString(), productId: '', quantity: 1, extraCharges: 0, amount: 0 }
+    ]);
   };
 
+  const deleteRow = (id: string) => {
+    if (billingItems.length === 1) return;
+    setBillingItems(billingItems.filter((item) => item.id !== id));
+  };
+
+  const handleRowChange = (id: string, field: keyof BillingItem, value: any) => {
+    const updated = billingItems.map((item) => {
+      if (item.id === id) {
+        const newItem = { ...item, [field]: value };
+        if (field === 'productId') {
+          const product = products.find((p) => p.id === Number(value));
+          if (product) {
+            newItem.amount = product.purchasePrice * newItem.quantity;
+          }
+        }
+        if (field === 'quantity') {
+          const product = products.find((p) => p.id === Number(item.productId));
+          if (product) {
+            newItem.amount = product.purchasePrice * Number(value);
+          }
+        }
+        return newItem;
+      }
+      return item;
+    });
+    setBillingItems(updated);
+  };
+
+  const handleDailyEntrySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!billingClientId || !billNumber || billingItems.some((item) => !item.productId)) {
+      setBillingError('Verify client, manual bill number, and product rows selection');
+      return;
+    }
+    generateBillMutation.mutate({
+      billNumber,
+      clientId: Number(billingClientId),
+      items: billingItems,
+    });
+  };
+
+  // Bulk Payment status toggler
+  const handleBulkTogglePayment = async (isPaid: boolean) => {
+    if (!selectedClientForBills) return;
+    const selectedIds = Object.keys(checkedInvoices).filter((id) => checkedInvoices[id]);
+    if (selectedIds.length === 0) return;
+
+    setIsBulkProcessing(true);
+    try {
+      await Promise.all(
+        selectedIds.map((id) =>
+          axios.put('/api/sales', { saleId: Number(id), isPaid })
+        )
+      );
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      setCheckedInvoices({});
+    } catch (err) {
+      console.error("Bulk payment status toggle failed", err);
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  // WhatsApp statements & shares
+  const shareWhatsApp = (sale: any) => {
+    const days = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+    const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days elapsed)`;
+    const text = 
+      `*Raksha & Patel Portal Invoice*\n` +
+      `--------------------------------\n` +
+      `*Bill Number:* ${sale.billNumber}\n` +
+      `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
+      `*Client:* ${sale.client.name}\n` +
+      `*Mobile:* ${sale.client.mobileNumber}\n` +
+      `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
+      `*Quantity:* ${sale.quantity} ${sale.product.unit}(s)\n` +
+      `*Subtotal:* $${sale.amount.toFixed(2)}\n` +
+      `*Extra Charges:* $${sale.extraCharges.toFixed(2)}\n` +
+      `*Grand Total:* $${(sale.amount + sale.extraCharges).toFixed(2)}\n` +
+      `*Payment Status:* ${statusText}\n` +
+      `--------------------------------\n` +
+      `Thank you for doing business with us!`;
+    window.open(`https://api.whatsapp.com/send?phone=91${sale.client.mobileNumber}&text=${encodeURIComponent(text)}`, '_blank');
+  };
+
+  const shareWhatsAppMultiple = () => {
+    if (!selectedClientForBills) return;
+    const selectedSales = salesHistoryList.filter((s) => s.clientId === selectedClientForBills.id && checkedInvoices[s.id]);
+    if (selectedSales.length === 0) return;
+
+    let statementText = '';
+    let totalDues = 0;
+    
+    selectedSales.forEach((s) => {
+      const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+      const invoiceTotal = s.amount + s.extraCharges;
+      totalDues += s.isPaid ? 0 : invoiceTotal;
+      const statusSymbol = s.isPaid ? '✅ PAID' : `❌ DUE (${days} days elapsed)`;
+      statementText += 
+        `• *Bill #${s.billNumber}* (${new Date(s.date).toLocaleDateString()}):\n` +
+        `  Product: ${s.product.name}\n` +
+        `  Qty: ${s.quantity} ${s.product.unit}\n` +
+        `  Total: $${invoiceTotal.toFixed(2)} (${statusSymbol})\n\n`;
+    });
+
+    const text = 
+      `*Raksha & Patel Portal Invoice Statement*\n` +
+      `-------------------------------------------\n` +
+      `*Client:* ${selectedClientForBills.name}\n` +
+      `*Mobile:* ${selectedClientForBills.mobileNumber}\n` +
+      `*Statement Outstanding Dues:* $${totalDues.toFixed(2)}\n` +
+      `-------------------------------------------\n\n` +
+      statementText +
+      `Please clear any outstanding payments. Thank you for doing business with us!`;
+
+    window.open(`https://api.whatsapp.com/send?phone=91${selectedClientForBills.mobileNumber}&text=${encodeURIComponent(text)}`, '_blank');
+  };
+
+  const exportSelectedToExcel = () => {
+    if (!selectedClientForBills) return;
+    const selectedSales = salesHistoryList.filter((s) => s.clientId === selectedClientForBills.id && checkedInvoices[s.id]);
+    if (selectedSales.length === 0) return;
+
+    const exportData = selectedSales.map((s) => {
+      const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+      return {
+        'Bill Number': s.billNumber,
+        'Date': new Date(s.date).toLocaleDateString(),
+        'Client Name': selectedClientForBills.name,
+        'Product': s.product.name,
+        'Department': s.product.productFrom,
+        'Quantity': s.quantity,
+        'Unit': s.product.unit,
+        'Amount ($)': s.amount,
+        'Extra Charges ($)': s.extraCharges,
+        'Total Invoice ($)': s.amount + s.extraCharges,
+        'Days Outstanding': days,
+        'Allowed Term (Days)': selectedClientForBills.maxDueDays,
+        'Payment Status': s.isPaid ? 'PAID' : 'DUE'
+      };
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Statement');
+    XLSX.writeFile(workbook, `Statement_${selectedClientForBills.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  const exportToExcelTotal = () => {
+    const exportData = salesHistoryList.map((s) => {
+      const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+      return {
+        'Bill Number': s.billNumber,
+        'Date': new Date(s.date).toLocaleDateString(),
+        'Client Name': s.client.name,
+        'Product': s.product.name,
+        'Quantity': s.quantity,
+        'Amount ($)': s.amount,
+        'Extra Charges ($)': s.extraCharges,
+        'Total ($)': s.amount + s.extraCharges,
+        'Days Elapsed': days,
+        'Payment Status': s.isPaid ? 'PAID' : 'DUE'
+      };
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'All Bills');
+    XLSX.writeFile(workbook, `Raksha_Patel_All_Invoices_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  // ----------------------------------------------------
+  // CALCULATIONS & FILTERINGS
+  // ----------------------------------------------------
+
+  const unpaidSalesList = salesHistoryList.filter((s) => !s.isPaid);
+  const totalOutstandingSum = unpaidSalesList.reduce((sum, s) => sum + s.amount + s.extraCharges, 0);
+
+  // Month calculation (Revenue & Profit)
+  const currentMonthSales = salesHistoryList.filter((s) => {
+    const saleDate = new Date(s.date);
+    const now = new Date();
+    return saleDate.getMonth() === now.getMonth() && saleDate.getFullYear() === now.getFullYear();
+  });
+
+  const monthRevenue = currentMonthSales.reduce((sum, s) => sum + s.amount + s.extraCharges, 0);
+  
+  // Profit calculation: Month revenue minus raw product price cost
+  const monthProfit = currentMonthSales.reduce((sum, s) => {
+    const saleTotal = s.amount + s.extraCharges;
+    const cost = s.quantity * s.product.purchasePrice;
+    return sum + (saleTotal - cost);
+  }, 0);
+
+  // Filter client details invoices list
+  const clientInvoices = salesHistoryList.filter((s) => {
+    if (!selectedClientForBills) return false;
+    if (s.clientId !== selectedClientForBills.id) return false;
+
+    const matchesSearch = 
+      s.billNumber.toLowerCase().includes(billSearchQuery.toLowerCase()) ||
+      s.product.name.toLowerCase().includes(billSearchQuery.toLowerCase());
+
+    const matchesStatus = 
+      billStatusFilter === 'ALL' ||
+      (billStatusFilter === 'PAID' && s.isPaid) ||
+      (billStatusFilter === 'DUE' && !s.isPaid);
+
+    return matchesSearch && matchesStatus;
+  });
+
+  // Bulk processing check
+  const [isBulkProcessing, setIsBulkProcessing] = useState(false);
+
   const getTabTitle = () => {
-    return activeTab === 'stats' ? 'System Statistics & Analytics' : 'User Security Directory';
+    switch (activeTab) {
+      case 'dashboard':
+        return 'System Operator Dashboard';
+      case 'daily-entry':
+        return 'Daily Entry desk';
+      case 'bills':
+        return 'Bills & Invoices Ledger';
+      case 'clients':
+        return 'Client accounts directory';
+      case 'products':
+        return 'Product Specs Catalog';
+      case 'users':
+        return 'User operator credentials';
+      default:
+        return 'Security Console';
+    }
   };
 
   return (
     <DashboardShell title={getTabTitle()}>
-      {activeTab === 'users' && (
-        <div className="space-y-8 animate-in fade-in duration-300">
-          {/* Admin Stats Cards */}
-          <AdminCards stats={stats} isLoading={statsLoading} />
+      {/* ====================================================
+          TAB 1: DASHBOARD (ADMIN MASTER SUMMARY)
+          ==================================================== */}
+      {activeTab === 'dashboard' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          {/* Summary stats widgets */}
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
+              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Clients</span>
+              <span className="text-xl font-black text-zinc-900 mt-1 font-mono block">{clients.length}</span>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
+              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Product specs</span>
+              <span className="text-xl font-black text-zinc-900 mt-1 font-mono block">{products.length}</span>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
+              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Outstanding Dues</span>
+              <span className="text-xl font-black text-rose-600 mt-1 font-mono block">${totalOutstandingSum.toFixed(2)}</span>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
+              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Month Revenue</span>
+              <span className="text-xl font-black text-emerald-600 mt-1 font-mono block">${monthRevenue.toFixed(2)}</span>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
+              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Profit</span>
+              <span className="text-xl font-black text-indigo-600 mt-1 font-mono block">${monthProfit.toFixed(2)}</span>
+            </div>
+          </div>
 
-          {/* User Directory Table Card */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Top Outstanding Clients progress map */}
+            <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm space-y-6">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Top Outstanding Client Balances</h3>
+                <p className="text-xs text-zinc-400 mt-1">Largest pending receivables and debt accounts currently open.</p>
+              </div>
+
+              <div className="space-y-4">
+                {(() => {
+                  const clientDues = clients.map((c) => {
+                    const due = salesHistoryList
+                      .filter((s) => s.clientId === c.id && !s.isPaid)
+                      .reduce((sum, s) => sum + s.amount + s.extraCharges, 0);
+                    return { name: c.name, due };
+                  })
+                  .filter((c) => c.due > 0)
+                  .sort((a, b) => b.due - a.due)
+                  .slice(0, 5);
+
+                  if (clientDues.length === 0) {
+                    return <div className="text-center py-6 text-zinc-500 text-xs font-semibold">No pending balances in the registry!</div>;
+                  }
+
+                  const maxDue = clientDues[0]?.due || 1;
+
+                  return clientDues.map((c) => {
+                    const percentage = Math.min(100, (c.due / maxDue) * 100);
+                    return (
+                      <div key={c.name} className="space-y-2">
+                        <div className="flex justify-between items-center text-xs font-bold">
+                          <span className="text-zinc-800">{c.name}</span>
+                          <span className="text-rose-600 font-mono">${c.due.toFixed(2)}</span>
+                        </div>
+                        <div className="w-full bg-zinc-100 h-2 rounded-full overflow-hidden">
+                          <div className="bg-indigo-600 h-full rounded-full" style={{ width: `${percentage}%` }} />
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+            </div>
+
+            {/* Oldest unpaid invoices list */}
+            <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm space-y-6">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Oldest Pending Bills</h3>
+                <p className="text-xs text-zinc-400 mt-1">Pending payments logs exceeding credit limits or standard terms.</p>
+              </div>
+
+              <div className="space-y-3">
+                {(() => {
+                  const oldest = salesHistoryList
+                    .filter((s) => !s.isPaid)
+                    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                    .slice(0, 4);
+
+                  if (oldest.length === 0) {
+                    return <div className="text-center py-6 text-zinc-500 text-xs font-semibold">All bills are settled!</div>;
+                  }
+
+                  return oldest.map((sale) => {
+                    const days = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+                    return (
+                      <div key={sale.id} className="flex justify-between items-center p-3.5 border border-zinc-150 rounded-xl">
+                        <div>
+                          <div className="text-xs font-bold text-zinc-800">#{sale.billNumber} &bull; {sale.client.name}</div>
+                          <span className="text-[10px] text-zinc-400 mt-0.5 block font-mono">{sale.product.name} ({sale.quantity} {sale.product.unit}s)</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-xs font-bold text-rose-600 font-mono block">${(sale.amount + sale.extraCharges).toFixed(2)}</span>
+                          <span className="text-[9px] font-bold text-rose-500 uppercase tracking-wider flex items-center justify-end mt-0.5">
+                            <FiClock className="mr-1" /> {days} days old
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================
+          TAB 2: DAILY ENTRY (ACCOUNTANT FUNCTION)
+          ==================================================== */}
+      {activeTab === 'daily-entry' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          <div className="flex justify-between items-center border-b border-zinc-200 pb-4">
+            <div>
+              <h2 className="text-base font-black text-zinc-900 uppercase tracking-wide">Daily Sales entries log</h2>
+              <p className="text-xs text-zinc-500 mt-0.5">Review recent daily sells logs and record new transactions.</p>
+            </div>
+            <button
+              onClick={() => {
+                setBillingClientId('');
+                setBillNumber('');
+                setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
+                setBillingError('');
+                setIsDailyEntryModalOpen(true);
+              }}
+              className="flex items-center px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow transition-all cursor-pointer"
+            >
+              <FiPlus className="mr-1.5 h-4 w-4" /> Record New Entry
+            </button>
+          </div>
+
+          {/* Sales History Log Table */}
+          <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+            {salesLoading ? (
+              <div className="p-12 text-center text-zinc-400">
+                <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+                <span className="text-xs font-semibold text-zinc-500">Loading daily sales...</span>
+              </div>
+            ) : salesHistoryList.length === 0 ? (
+              <div className="p-12 text-center text-zinc-500 text-sm font-semibold">No daily sales logged yet.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                  <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                    <tr>
+                      <th className="px-6 py-4">Bill No</th>
+                      <th className="px-6 py-4">Date</th>
+                      <th className="px-6 py-4">Client Name</th>
+                      <th className="px-6 py-4">Product Specs</th>
+                      <th className="px-6 py-4 text-right">Quantity</th>
+                      <th className="px-6 py-4 text-right">Total Price</th>
+                      <th className="px-6 py-4 text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                    {salesHistoryList.slice(0, 15).map((sale) => (
+                      <tr key={sale.id} className="hover:bg-zinc-50/10 transition-colors">
+                        <td className="px-6 py-4 font-mono font-bold text-zinc-900 text-xs">#{sale.billNumber}</td>
+                        <td className="px-6 py-4 text-zinc-500 font-mono text-xs">{new Date(sale.date).toLocaleDateString()}</td>
+                        <td className="px-6 py-4 font-bold text-zinc-900">{sale.client.name}</td>
+                        <td className="px-6 py-4 font-medium text-zinc-700">
+                          <div>{sale.product.name}</div>
+                          <span className="inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-zinc-100 text-zinc-500 mt-0.5 border border-zinc-200/50">
+                            {sale.product.productFrom}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-right font-mono font-medium text-xs">{sale.quantity} {sale.product.unit}s</td>
+                        <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">${(sale.amount + sale.extraCharges).toFixed(2)}</td>
+                        <td className="px-6 py-4 text-center">
+                          <span
+                            className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
+                              sale.isPaid
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                : 'bg-rose-100 text-rose-800 border-rose-200'
+                            }`}
+                          >
+                            {sale.isPaid ? 'PAID' : 'DUE'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================
+          TAB 3: BILLS (MASTER-DETAIL + PAYMENT ALLOCATIONS)
+          ==================================================== */}
+      {activeTab === 'bills' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          {selectedClientForBills === null ? (
+            // ==========================================
+            // MASTER SCREEN: CLIENT DUES SUMMARY LIST
+            // ==========================================
+            <>
+              {/* Toolbar & Search */}
+              <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col sm:flex-row gap-4 items-center justify-between">
+                <div className="relative w-full sm:w-80">
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
+                    <FiSearch className="h-4 w-4" />
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Search client name..."
+                    value={billSearchQuery}
+                    onChange={(e) => setBillSearchQuery(e.target.value)}
+                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
+                  />
+                </div>
+                
+                {/* Stats summary badges */}
+                <div className="flex space-x-4">
+                  <button
+                    onClick={exportToExcelTotal}
+                    className="flex items-center px-4 py-2 border border-zinc-200 hover:border-indigo-250 hover:bg-indigo-50/20 text-indigo-750 bg-white text-xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                  >
+                    <FiDownload className="mr-1.5 h-3.5 w-3.5" /> Export All Ledger
+                  </button>
+
+                  <div className="flex items-center space-x-6 text-xs text-zinc-500 font-medium bg-zinc-50 px-4 py-2 rounded-xl border border-zinc-200">
+                    <div>
+                      <span>Outstanding: </span>
+                      <span className="font-bold text-rose-600 font-mono">${totalOutstandingSum.toFixed(2)}</span>
+                    </div>
+                    <div>
+                      <span>Bills count: </span>
+                      <span className="font-bold text-zinc-800 font-mono">{unpaidSalesList.length}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Client Summary Table */}
+              <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+                <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/20">
+                  <div>
+                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Client Accounts Dues</h3>
+                    <p className="text-xs text-zinc-500 mt-1">Outstanding balances, invoice count, and credit terms status per client.</p>
+                  </div>
+                </div>
+
+                {clientsLoading ? (
+                  <div className="p-12 text-center text-zinc-400">
+                    <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+                    <span className="text-xs font-semibold text-zinc-500">Loading accounts summary...</span>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                      <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                        <tr>
+                          <th className="px-6 py-4">Client Name</th>
+                          <th className="px-6 py-4">Outstanding Bills</th>
+                          <th className="px-6 py-4 text-right">Total Due Payment</th>
+                          <th className="px-6 py-4">Allowed Terms Limit</th>
+                          <th className="px-6 py-4 text-center">Credit Status</th>
+                          <th className="px-6 py-4 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                        {(() => {
+                          const clientBillsSummary = (clients || []).map((client) => {
+                            const clientSales = salesHistoryList.filter((s) => s.clientId === client.id);
+                            const dueSales = clientSales.filter((s) => !s.isPaid);
+                            const totalDue = dueSales.reduce((acc, curr) => acc + curr.amount + curr.extraCharges, 0);
+                            const pendingCount = dueSales.length;
+
+                            const hasOverdue = dueSales.some((s) => {
+                              const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+                              return days > client.maxDueDays;
+                            });
+
+                            return { client, pendingCount, totalDue, hasOverdue };
+                          });
+
+                          const filteredSummary = clientBillsSummary.filter((cs) =>
+                            cs.client.name.toLowerCase().includes(billSearchQuery.toLowerCase())
+                          );
+
+                          const sortedSummary = [...filteredSummary].sort((a, b) => b.totalDue - a.totalDue);
+
+                          if (sortedSummary.length === 0) {
+                            return (
+                              <tr>
+                                <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                                  No client records match the search lookup.
+                                </td>
+                              </tr>
+                            );
+                          }
+
+                          return sortedSummary.map(({ client, pendingCount, totalDue, hasOverdue }) => (
+                            <tr key={client.id} className="hover:bg-zinc-50/10 transition-colors">
+                              <td className="px-6 py-4">
+                                <button
+                                  onClick={() => {
+                                    setSelectedClientForBills(client);
+                                    setCheckedInvoices({});
+                                    setBillSearchQuery('');
+                                    setBillStatusFilter('ALL');
+                                  }}
+                                  className="text-sm font-bold text-zinc-900 hover:text-indigo-600 transition-colors cursor-pointer text-left focus:outline-none"
+                                >
+                                  {client.name}
+                                </button>
+                                <div className="text-[10px] text-zinc-400 font-mono mt-0.5">{client.mobileNumber}</div>
+                              </td>
+                              <td className="px-6 py-4">
+                                <span className={`text-xs font-semibold ${pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
+                                  {pendingCount} outstanding bill(s)
+                                </span>
+                              </td>
+                              <td className="px-6 py-4 text-right font-bold font-mono text-xs text-zinc-900 font-bold">
+                                ${totalDue.toFixed(2)}
+                              </td>
+                              <td className="px-6 py-4 text-zinc-500 font-mono text-xs">
+                                {client.maxDueDays} Days
+                              </td>
+                              <td className="px-6 py-4 text-center">
+                                <span
+                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
+                                    pendingCount === 0
+                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                      : hasOverdue
+                                      ? 'bg-rose-100 text-rose-800 border-rose-200'
+                                      : 'bg-amber-100 text-amber-800 border-amber-200'
+                                  }`}
+                                >
+                                  {pendingCount === 0 ? 'Clear' : hasOverdue ? 'Overdue' : 'Due'}
+                                </span>
+                              </td>
+                              <td className="px-6 py-4 text-right">
+                                <button
+                                  onClick={() => {
+                                    setSelectedClientForBills(client);
+                                    setCheckedInvoices({});
+                                    setBillSearchQuery('');
+                                    setBillStatusFilter('ALL');
+                                  }}
+                                  className="text-xs font-bold text-indigo-600 hover:text-indigo-850 hover:underline transition-all cursor-pointer"
+                                >
+                                  View Invoices &rarr;
+                                </button>
+                              </td>
+                            </tr>
+                          ));
+                        })()}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            // ==========================================
+            // DETAIL SCREEN: CLIENT BILLS DETAILED LEDGER
+            // ==========================================
+            <>
+              {/* Back Button Toolbar & Client Header card */}
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-zinc-200 pb-4 gap-3">
+                  <div className="flex items-center space-x-3">
+                    <button
+                      onClick={() => {
+                        setSelectedClientForBills(null);
+                        setCheckedInvoices({});
+                        setBillSearchQuery('');
+                        setBillStatusFilter('ALL');
+                      }}
+                      className="px-3 py-1.5 border border-zinc-200 hover:bg-zinc-50 text-zinc-700 text-xs font-bold rounded-xl transition-colors cursor-pointer bg-white"
+                    >
+                      &larr; Back to Summary
+                    </button>
+                    <div>
+                      <h2 className="text-base font-black text-zinc-900 uppercase tracking-wide">
+                        {selectedClientForBills.name} Invoices
+                      </h2>
+                      <p className="text-[10px] text-zinc-500 mt-0.5">
+                        Allowed term: {selectedClientForBills.maxDueDays} Days &bull; {selectedClientForBills.address}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  {/* Quick stats and Record Payment button */}
+                  <div className="flex items-center space-x-4">
+                    <button
+                      onClick={() => {
+                        setPaymentForm({ amount: '', date: new Date().toISOString().split('T')[0], summary: '' });
+                        setPaymentError('');
+                        setPaymentSuccess('');
+                        setIsPaymentModalOpen(true);
+                      }}
+                      className="flex items-center px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow hover:shadow transition-all cursor-pointer"
+                    >
+                      <FiPlus className="mr-1 h-3.5 w-3.5" /> Record Payment Received
+                    </button>
+
+                    <div className="text-right">
+                      <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Client Outstanding</span>
+                      <span className="text-lg font-black text-rose-600 font-mono">
+                        ${salesHistoryList
+                          .filter((s) => s.clientId === selectedClientForBills.id && !s.isPaid)
+                          .reduce((sum, s) => sum + s.amount + s.extraCharges, 0)
+                          .toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Filter and Checkbox Bulk Toolbar */}
+                <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col lg:flex-row gap-4 items-center justify-between">
+                  {/* Left: filters */}
+                  <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                    <div className="relative flex-1 md:flex-initial">
+                      <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
+                        <FiSearch className="h-4 w-4" />
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="Search Bill No or Product..."
+                        value={billSearchQuery}
+                        onChange={(e) => setBillSearchQuery(e.target.value)}
+                        className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full md:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
+                      />
+                    </div>
+
+                    <select
+                      value={billStatusFilter}
+                      onChange={(e) => setBillStatusFilter(e.target.value)}
+                      className="px-3 py-2 border border-zinc-200 rounded-xl text-xs bg-white text-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all cursor-pointer"
+                    >
+                      <option value="ALL">All Payments</option>
+                      <option value="PAID">PAID only</option>
+                      <option value="DUE">DUE only</option>
+                    </select>
+                  </div>
+
+                  {/* Right: Checked Bulk action buttons */}
+                  {(() => {
+                    const checkedList = clientInvoices.filter((s) => checkedInvoices[s.id]);
+                    const checkedCount = checkedList.length;
+
+                    return (
+                      <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end">
+                        {checkedCount > 0 && (
+                          <span className="text-2xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-1 rounded-lg">
+                            {checkedCount} Selected
+                          </span>
+                        )}
+                        
+                        <button
+                          onClick={shareWhatsAppMultiple}
+                          disabled={checkedCount === 0}
+                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-emerald-250 hover:bg-emerald-50/20 text-emerald-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:border-zinc-200 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                        >
+                          <FiShare2 className="mr-1 h-3 w-3" /> WhatsApp Statement
+                        </button>
+
+                        <button
+                          onClick={exportSelectedToExcel}
+                          disabled={checkedCount === 0}
+                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-emerald-250 hover:bg-emerald-50/20 text-emerald-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:border-zinc-200 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                        >
+                          <FiDownload className="mr-1 h-3 w-3" /> Export Excel
+                        </button>
+
+                        <button
+                          onClick={() => setInvoiceSales(checkedList)}
+                          disabled={checkedCount === 0}
+                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-indigo-200 hover:bg-indigo-50/20 text-indigo-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:border-zinc-200 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                        >
+                          <FiPrinter className="mr-1 h-3 w-3" /> Generate Invoice
+                        </button>
+
+                        <button
+                          onClick={() => handleBulkTogglePayment(true)}
+                          disabled={checkedCount === 0 || isBulkProcessing}
+                          className="px-3 py-1.5 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 disabled:opacity-40 disabled:hover:bg-emerald-50 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                        >
+                          Mark PAID
+                        </button>
+
+                        <button
+                          onClick={() => handleBulkTogglePayment(false)}
+                          disabled={checkedCount === 0 || isBulkProcessing}
+                          className="px-3 py-1.5 border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 disabled:opacity-40 disabled:hover:bg-rose-50 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                        >
+                          Mark DUE
+                        </button>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
+
+              {/* Invoices List Table */}
+              <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+                {clientInvoices.length === 0 ? (
+                  <div className="p-12 text-center text-zinc-550 text-sm font-semibold">
+                    No client invoices match the filters.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                      <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                        <tr>
+                          <th className="px-5 py-4 w-12 text-center">
+                            <input
+                              type="checkbox"
+                              checked={clientInvoices.length > 0 && clientInvoices.every((s) => checkedInvoices[s.id])}
+                              onChange={(e) => {
+                                const checked = e.target.checked;
+                                const updated = { ...checkedInvoices };
+                                clientInvoices.forEach((s) => {
+                                  updated[s.id] = checked;
+                                });
+                                setCheckedInvoices(updated);
+                              }}
+                              className="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
+                            />
+                          </th>
+                          <th className="px-6 py-4">Bill No</th>
+                          <th className="px-6 py-4">Date</th>
+                          <th className="px-6 py-4">Product Specs</th>
+                          <th className="px-6 py-4 text-right font-semibold">Quantity</th>
+                          <th className="px-6 py-4 text-right font-semibold">Price</th>
+                          <th className="px-6 py-4 text-center font-semibold">Days Elapsed</th>
+                          <th className="px-6 py-4 text-center font-semibold">Credit Limit</th>
+                          <th className="px-6 py-4 text-center font-semibold">Payment Status</th>
+                          <th className="px-6 py-4 text-right font-semibold">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                        {clientInvoices.map((sale) => {
+                          const daysElapsed = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+                          const isOverdue = !sale.isPaid && daysElapsed > selectedClientForBills.maxDueDays;
+
+                          return (
+                            <tr key={sale.id} className="hover:bg-zinc-50/10 transition-colors">
+                              <td className="px-5 py-4 text-center">
+                                <input
+                                  type="checkbox"
+                                  checked={!!checkedInvoices[sale.id]}
+                                  onChange={(e) => {
+                                    setCheckedInvoices({
+                                      ...checkedInvoices,
+                                      [sale.id]: e.target.checked,
+                                    });
+                                  }}
+                                  className="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
+                                />
+                              </td>
+                              <td className="px-6 py-4 font-mono font-bold text-zinc-900 text-xs">
+                                #{sale.billNumber}
+                              </td>
+                              <td className="px-6 py-4 text-zinc-500 font-mono text-xs">
+                                {new Date(sale.date).toLocaleDateString()}
+                              </td>
+                              <td className="px-6 py-4 font-medium text-zinc-700">
+                                <div>{sale.product.name}</div>
+                                <span className="inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-zinc-100 text-zinc-500 mt-0.5 border border-zinc-200/50">
+                                  {sale.product.productFrom}
+                                </span>
+                              </td>
+                              <td className="px-6 py-4 text-right font-mono font-medium text-xs">
+                                {sale.quantity} {sale.product.unit}s
+                              </td>
+                              <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
+                                ${(sale.amount + sale.extraCharges).toFixed(2)}
+                              </td>
+                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
+                                {daysElapsed} day(s)
+                              </td>
+                              <td className="px-6 py-4 text-center font-mono font-medium text-xs text-zinc-500">
+                                {selectedClientForBills.maxDueDays} Days
+                              </td>
+                              <td className="px-6 py-4 text-center">
+                                <button
+                                  onClick={() => {
+                                    togglePaymentMutation.mutate({ saleId: sale.id, isPaid: !sale.isPaid });
+                                  }}
+                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ${
+                                    sale.isPaid
+                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                      : 'bg-rose-100 text-rose-800 border-rose-200'
+                                  }`}
+                                >
+                                  <span className={`h-1.5 w-1.5 rounded-full ${sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                                  <span>{sale.isPaid ? 'PAID' : 'DUE'}</span>
+                                </button>
+                              </td>
+                              <td className="px-6 py-4 text-right no-print">
+                                <div className="flex items-center justify-end space-x-2">
+                                  <button
+                                    onClick={() => shareWhatsApp(sale)}
+                                    className="p-1.5 border border-zinc-200 hover:border-emerald-300 hover:bg-emerald-50/20 text-emerald-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
+                                  >
+                                    <FiShare2 className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    onClick={() => setInvoiceSales([sale])}
+                                    className="text-xs font-bold text-indigo-650 hover:text-indigo-850 underline hover:no-underline transition-colors cursor-pointer"
+                                  >
+                                    Invoice
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* ====================================================
+          TAB 4: CLIENTS (WITH FULL ADD, EDIT, DELETE)
+          ==================================================== */}
+      {activeTab === 'clients' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
           <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4 bg-zinc-50/20">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Active System Operators</h3>
-                <p className="text-xs text-zinc-400 mt-1">Manage system credentials, roles, and authorization states.</p>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Client Accounts registry</h3>
+                <p className="text-xs text-zinc-400 mt-1">Manage accounts, credit limits, or delete clients permanently.</p>
+              </div>
+              <div className="flex items-center space-x-3 w-full sm:w-auto">
+                <div className="relative flex-1 sm:flex-initial">
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
+                    <FiSearch className="h-4 w-4" />
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Search client directory..."
+                    value={clientSearchQuery}
+                    onChange={(e) => setClientSearchQuery(e.target.value)}
+                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-500 font-medium"
+                  />
+                </div>
+                <button
+                  onClick={() => {
+                    setEditingClient(null);
+                    setClientForm({ name: '', mobileNumber: '', address: '', state: '', pincode: '', maxDueDays: 30 });
+                    setClientError('');
+                    setClientSuccess('');
+                    setIsClientModalOpen(true);
+                  }}
+                  className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <FiPlus className="mr-1.5 h-4 w-4" /> Add Client
+                </button>
+              </div>
+            </div>
+
+            {clientsLoading ? (
+              <div className="p-12 text-center text-zinc-400">
+                <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+                <span className="text-xs font-semibold text-zinc-500">Loading clients...</span>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                  <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                    <tr>
+                      <th className="px-6 py-4">Client Name</th>
+                      <th className="px-6 py-4">Contact Phone</th>
+                      <th className="px-6 py-4">Billing Address</th>
+                      <th className="px-6 py-4 text-center">Credit Term Limit</th>
+                      <th className="px-6 py-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                    {(() => {
+                      const filtered = clients.filter((c) =>
+                        c.name.toLowerCase().includes(clientSearchQuery.toLowerCase()) ||
+                        c.mobileNumber.includes(clientSearchQuery)
+                      );
+
+                      if (filtered.length === 0) {
+                        return (
+                          <tr>
+                            <td colSpan={5} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                              No clients match the query lookup.
+                            </td>
+                          </tr>
+                        );
+                      }
+
+                      return filtered.map((cust) => (
+                        <tr key={cust.id} className="hover:bg-zinc-50/10 transition-colors">
+                          <td className="px-6 py-4 font-bold text-zinc-900">{cust.name}</td>
+                          <td className="px-6 py-4 text-zinc-550 font-medium text-xs font-mono">
+                            <span className="flex items-center">
+                              <span className="mr-1.5 text-zinc-600">📞</span>
+                              {cust.mobileNumber}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-zinc-500 text-xs">
+                            <span className="flex items-start">
+                              <span className="mr-1.5 mt-0.5 text-zinc-600 flex-shrink-0">📍</span>
+                              <div>
+                                <div className="font-semibold text-zinc-800">{cust.address}</div>
+                                <div className="text-[10px] text-zinc-400 font-medium mt-0.5">{cust.state} &bull; {cust.pincode}</div>
+                              </div>
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-center font-bold text-zinc-900 font-mono text-xs">
+                            {cust.maxDueDays} Days
+                          </td>
+                          <td className="px-6 py-4 text-right">
+                            <div className="flex items-center justify-end space-x-3">
+                              <button
+                                onClick={() => {
+                                  setEditingClient(cust);
+                                  setClientForm({
+                                    name: cust.name,
+                                    mobileNumber: cust.mobileNumber,
+                                    address: cust.address,
+                                    state: cust.state,
+                                    pincode: cust.pincode,
+                                    maxDueDays: cust.maxDueDays,
+                                  });
+                                  setClientError('');
+                                  setClientSuccess('');
+                                  setIsClientModalOpen(true);
+                                }}
+                                className="text-zinc-600 hover:text-indigo-600 p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white"
+                                title="Edit client profile"
+                              >
+                                <FiEdit className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                onClick={() => {
+                                  if (confirm(`Are you sure you want to delete client '${cust.name}'? This will delete all their invoices permanently.`)) {
+                                    deleteClientMutation.mutate(cust.id);
+                                  }
+                                }}
+                                className="text-rose-600 hover:text-rose-800 p-1 border border-zinc-200 hover:border-rose-200 rounded-lg transition-colors cursor-pointer bg-white"
+                                title="Delete client"
+                              >
+                                <FiTrash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ));
+                    })()}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================
+          TAB 5: PRODUCTS (ADD, EDIT, DELETE)
+          ==================================================== */}
+      {activeTab === 'products' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4 bg-zinc-50/20">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Product specs catalog</h3>
+                <p className="text-xs text-zinc-400 mt-1">Manage price specs, departments (RE/PHD), and stock levels.</p>
+              </div>
+              <div className="flex items-center space-x-3 w-full sm:w-auto">
+                <div className="relative flex-1 sm:flex-initial">
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
+                    <FiSearch className="h-4 w-4" />
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Search catalog..."
+                    value={productSearchQuery}
+                    onChange={(e) => setProductSearchQuery(e.target.value)}
+                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-500 font-medium"
+                  />
+                </div>
+                <button
+                  onClick={() => {
+                    setEditingProduct(null);
+                    setProductForm({ name: '', serialNumber: '', purchasePrice: 0, unit: 'meter', productFrom: 'RE', inventory: 0 });
+                    setProductError('');
+                    setIsProductModalOpen(true);
+                  }}
+                  className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <FiPlus className="mr-1.5 h-4 w-4" /> Add Product
+                </button>
+              </div>
+            </div>
+
+            {productsLoading ? (
+              <div className="p-12 text-center text-zinc-400">
+                <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+                <span className="text-xs font-semibold text-zinc-500">Loading catalog...</span>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                  <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                    <tr>
+                      <th className="px-6 py-4">Serial Number</th>
+                      <th className="px-6 py-4">Product Name</th>
+                      <th className="px-6 py-4">Price Spec</th>
+                      <th className="px-6 py-4">Department</th>
+                      <th className="px-6 py-4 text-center">Available Stock</th>
+                      <th className="px-6 py-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                    {(() => {
+                      const filtered = products.filter((p) =>
+                        p.name.toLowerCase().includes(productSearchQuery.toLowerCase()) ||
+                        p.serialNumber.toLowerCase().includes(productSearchQuery.toLowerCase())
+                      );
+
+                      if (filtered.length === 0) {
+                        return (
+                          <tr>
+                            <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                              No products matching search layout.
+                            </td>
+                          </tr>
+                        );
+                      }
+
+                      return filtered.map((prod) => (
+                        <tr key={prod.id} className="hover:bg-zinc-50/10 transition-colors">
+                          <td className="px-6 py-4 font-mono font-bold text-zinc-900 text-xs">#{prod.serialNumber}</td>
+                          <td className="px-6 py-4 font-bold text-zinc-900">{prod.name}</td>
+                          <td className="px-6 py-4 font-mono text-zinc-800 text-xs">${prod.purchasePrice.toFixed(2)} / {prod.unit}</td>
+                          <td className="px-6 py-4">
+                            <span className="inline-flex px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-zinc-100 text-zinc-600 border border-zinc-200">
+                              {prod.productFrom}
+                            </span>
+                          </td>
+                          <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${prod.inventory <= 5 ? 'text-rose-600' : 'text-zinc-750'}`}>
+                            {prod.inventory} {prod.unit}s
+                          </td>
+                          <td className="px-6 py-4 text-right">
+                            <div className="flex items-center justify-end space-x-3">
+                              <button
+                                onClick={() => {
+                                  setEditingProduct(prod);
+                                  setProductForm({
+                                    name: prod.name,
+                                    serialNumber: prod.serialNumber,
+                                    purchasePrice: prod.purchasePrice,
+                                    unit: prod.unit,
+                                    productFrom: prod.productFrom,
+                                    inventory: prod.inventory,
+                                  });
+                                  setProductError('');
+                                  setIsProductModalOpen(true);
+                                }}
+                                className="text-zinc-600 hover:text-indigo-600 p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white"
+                                title="Edit product specification"
+                              >
+                                <FiEdit className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                onClick={() => {
+                                  if (confirm(`Delete product ${prod.name}?`)) {
+                                    deleteProductMutation.mutate(prod.id);
+                                  }
+                                }}
+                                className="text-rose-600 hover:text-rose-800 p-1 border border-zinc-200 hover:border-rose-200 rounded-lg transition-colors cursor-pointer bg-white"
+                                title="Delete product"
+                              >
+                                <FiTrash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ));
+                    })()}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================
+          TAB 6: MANAGE USERS (ADMIN OPERATIONS & DELETES)
+          ==================================================== */}
+      {activeTab === 'users' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4 bg-zinc-50/20">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">System Operator security logs</h3>
+                <p className="text-xs text-zinc-400 mt-1">Manage platform operator credentials, suspend access, or delete profiles.</p>
               </div>
               <button
-                onClick={() => setIsModalOpen(true)}
-                className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
+                onClick={() => {
+                  setUserForm({ name: '', email: '', password: '', role: 'ACCOUNTANT' });
+                  setUserError('');
+                  setIsUserModalOpen(true);
+                }}
+                className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow transition-all cursor-pointer"
               >
                 <FiUserPlus className="mr-1.5 h-4 w-4" /> Add Operator
               </button>
@@ -133,7 +1633,7 @@ function AdminDashboard() {
             {usersLoading ? (
               <div className="p-12 text-center text-zinc-400">
                 <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
-                <span className="text-xs font-semibold text-zinc-500">Loading user registry...</span>
+                <span className="text-xs font-semibold text-zinc-500">Loading user directory...</span>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -142,20 +1642,20 @@ function AdminDashboard() {
                     <tr>
                       <th className="px-6 py-4">Name</th>
                       <th className="px-6 py-4">Email Address</th>
-                      <th className="px-6 py-4">Assigned Department / Role</th>
+                      <th className="px-6 py-4">Operator System Role</th>
                       <th className="px-6 py-4">Status</th>
-                      <th className="px-6 py-4">Authorized On</th>
-                      <th className="px-6 py-4 text-right font-semibold">Actions</th>
+                      <th className="px-6 py-4">Registered Date</th>
+                      <th className="px-6 py-4 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
-                    {users?.map((userItem) => (
+                    {users.map((userItem) => (
                       <tr key={userItem.id} className="hover:bg-zinc-50/10 transition-colors">
                         <td className="px-6 py-4 font-bold text-zinc-900">{userItem.name}</td>
-                        <td className="px-6 py-4 text-zinc-500 font-medium text-xs">{userItem.email}</td>
+                        <td className="px-6 py-4 text-zinc-550 font-medium text-xs font-mono">{userItem.email}</td>
                         <td className="px-6 py-4">
                           <span
-                            className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
+                            className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ${
                               userItem.role === 'ADMIN'
                                 ? 'bg-rose-100 text-rose-800 border-rose-200'
                                 : userItem.role === 'ACCOUNTANT'
@@ -178,28 +1678,37 @@ function AdminDashboard() {
                           )}
                         </td>
                         <td className="px-6 py-4 text-zinc-400 text-xs font-medium">
-                          {new Date(userItem.createdAt).toLocaleDateString(undefined, {
-                            year: 'numeric',
-                            month: 'short',
-                            day: 'numeric',
-                          })}
+                          {new Date(userItem.createdAt).toLocaleDateString()}
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <button
-                            onClick={() =>
-                              toggleUserMutation.mutate({
-                                userId: userItem.id,
-                                isActive: !userItem.isActive,
-                              })
-                            }
-                            className={`text-xs font-bold underline hover:no-underline transition-colors cursor-pointer ${
-                              userItem.isActive
-                                ? 'text-rose-600 hover:text-rose-800'
-                                : 'text-emerald-600 hover:text-emerald-800'
-                            }`}
-                          >
-                            {userItem.isActive ? 'Suspend' : 'Reactivate'}
-                          </button>
+                          <div className="flex items-center justify-end space-x-3">
+                            <button
+                              onClick={() =>
+                                toggleUserMutation.mutate({
+                                  userId: userItem.id,
+                                  isActive: !userItem.isActive,
+                                })
+                              }
+                              className={`text-xs font-bold underline hover:no-underline transition-colors cursor-pointer ${
+                                userItem.isActive
+                                  ? 'text-rose-600 hover:text-rose-800'
+                                  : 'text-emerald-600 hover:text-emerald-800'
+                              }`}
+                            >
+                              {userItem.isActive ? 'Suspend' : 'Reactivate'}
+                            </button>
+                            <button
+                              onClick={() => {
+                                if (confirm(`Are you sure you want to delete system user ${userItem.name}?`)) {
+                                  deleteUserMutation.mutate(userItem.id);
+                                }
+                              }}
+                              className="text-rose-600 hover:text-rose-800 p-1 border border-zinc-200 hover:border-rose-200 rounded-lg transition-colors cursor-pointer bg-white"
+                              title="Delete user permanently"
+                            >
+                              <FiTrash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -211,108 +1720,303 @@ function AdminDashboard() {
         </div>
       )}
 
-      {activeTab === 'stats' && (
-        <div className="space-y-8 animate-in fade-in duration-300">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {/* System Resources Card */}
-            <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm space-y-6">
-              <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Platform Resources Breakdown</h3>
-                <p className="text-xs text-zinc-400 mt-1">Database metrics and active registers counter.</p>
-              </div>
+      {/* ====================================================
+          MODALS IMPLEMENTATION
+          ==================================================== */}
 
-              {statsLoading ? (
-                <div className="p-12 text-center text-zinc-400">
-                  <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
-                  <span className="text-xs font-semibold text-zinc-500">Calculating telemetry...</span>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div>
-                    <div className="flex justify-between text-xs font-bold text-zinc-500 mb-1.5 uppercase">
-                      <span>Users (System-wide)</span>
-                      <span className="text-zinc-900">{stats?.users ?? 0}</span>
-                    </div>
-                    <div className="h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-rose-500 rounded-full" style={{ width: `${Math.min(100, ((stats?.users ?? 0) / 10) * 100)}%` }}></div>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs font-bold text-zinc-500 mb-1.5 uppercase">
-                      <span>Product Specifications</span>
-                      <span className="text-zinc-900">{stats?.products ?? 0}</span>
-                    </div>
-                    <div className="h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-amber-500 rounded-full" style={{ width: `${Math.min(100, ((stats?.products ?? 0) / 50) * 100)}%` }}></div>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs font-bold text-zinc-500 mb-1.5 uppercase">
-                      <span>Customer & Lead Profiles</span>
-                      <span className="text-zinc-900">{stats?.customers ?? 0}</span>
-                    </div>
-                    <div className="h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.min(100, ((stats?.customers ?? 0) / 30) * 100)}%` }}></div>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs font-bold text-zinc-500 mb-1.5 uppercase">
-                      <span>Sales Log Volume</span>
-                      <span className="text-zinc-900">{stats?.sales ?? 0}</span>
-                    </div>
-                    <div className="h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${Math.min(100, ((stats?.sales ?? 0) / 100) * 100)}%` }}></div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Admin Console Card */}
-            <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm space-y-6 flex flex-col justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Quick Actions Console</h3>
-                <p className="text-xs text-zinc-400 mt-1">Direct triggers for system management parameters.</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <button
-                  onClick={() => setIsModalOpen(true)}
-                  className="flex flex-col items-center justify-center p-5 border border-zinc-200 hover:border-indigo-500 hover:bg-indigo-50/10 rounded-2xl transition-all space-y-2 group cursor-pointer"
-                >
-                  <FiUserPlus className="h-6 w-6 text-zinc-400 group-hover:text-indigo-600 transition-colors" />
-                  <span className="text-xs font-bold text-zinc-700">Add User</span>
-                </button>
-                <div
-                  className="flex flex-col items-center justify-center p-5 border border-zinc-200/60 bg-zinc-50/20 rounded-2xl space-y-2 select-none"
-                >
-                  <FiActivity className="h-6 w-6 text-zinc-400" />
-                  <span className="text-xs font-bold text-zinc-400">Db Healthy</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal - Create User */}
-      {isModalOpen && (
+      {/* 1. Add / Edit Client Modal */}
+      {isClientModalOpen && (
         <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
-              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Add System Operator</h4>
+              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
+                {editingClient ? 'Edit Client profile' : 'Add Client profile'}
+              </h4>
               <button
-                onClick={() => setIsModalOpen(false)}
-                className="text-zinc-400 hover:text-zinc-600 text-xl font-bold transition-colors cursor-pointer"
+                onClick={() => setIsClientModalOpen(false)}
+                className="text-zinc-400 hover:text-zinc-600 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
               >
                 &times;
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              {formError && (
+            <form onSubmit={handleClientSubmit} className="p-6 space-y-4">
+              {clientError && (
                 <div className="bg-rose-50 text-rose-800 p-3 rounded-xl text-xs font-semibold border border-rose-100">
-                  {formError}
+                  {clientError}
+                </div>
+              )}
+
+              {clientSuccess && (
+                <div className="bg-emerald-50 text-emerald-800 p-3 rounded-xl text-xs font-semibold border border-emerald-100">
+                  {clientSuccess}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Client / Lead Name
+                </label>
+                <input
+                  type="text"
+                  value={clientForm.name}
+                  onChange={(e) => setClientForm({ ...clientForm, name: e.target.value })}
+                  placeholder="e.g. Ramesh Patel"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Mobile Number
+                  </label>
+                  <input
+                    type="text"
+                    value={clientForm.mobileNumber}
+                    onChange={(e) => setClientForm({ ...clientForm, mobileNumber: e.target.value })}
+                    placeholder="e.g. 9876543210"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Max Due (Days)
+                  </label>
+                  <input
+                    type="number"
+                    value={clientForm.maxDueDays}
+                    onChange={(e) => setClientForm({ ...clientForm, maxDueDays: Number(e.target.value) })}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Billing Address
+                </label>
+                <input
+                  type="text"
+                  value={clientForm.address}
+                  onChange={(e) => setClientForm({ ...clientForm, address: e.target.value })}
+                  placeholder="e.g. 100 Main St"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    State
+                  </label>
+                  <input
+                    type="text"
+                    value={clientForm.state}
+                    onChange={(e) => setClientForm({ ...clientForm, state: e.target.value })}
+                    placeholder="e.g. Gujarat"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Pincode
+                  </label>
+                  <input
+                    type="text"
+                    value={clientForm.pincode}
+                    onChange={(e) => setClientForm({ ...clientForm, pincode: e.target.value })}
+                    placeholder="e.g. 380009"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 flex space-x-3 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsClientModalOpen(false)}
+                  className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createClientMutation.isPending || updateClientMutation.isPending}
+                  className="flex items-center px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                >
+                  {createClientMutation.isPending || updateClientMutation.isPending ? (
+                    <FiLoader className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <FiSend className="mr-2 h-4 w-4" />
+                  )}
+                  Save client
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 2. Add / Edit Product Modal */}
+      {isProductModalOpen && (
+        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
+              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
+                {editingProduct ? 'Edit product specifications' : 'Add Product catalog'}
+              </h4>
+              <button
+                onClick={() => setIsProductModalOpen(false)}
+                className="text-zinc-400 hover:text-zinc-600 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleProductSubmit} className="p-6 space-y-4">
+              {productError && (
+                <div className="bg-rose-50 text-rose-800 p-3 rounded-xl text-xs font-semibold border border-rose-100">
+                  {productError}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Product Name
+                </label>
+                <input
+                  type="text"
+                  value={productForm.name}
+                  onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
+                  placeholder="e.g. Copper Wire RE-80"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Serial Code
+                  </label>
+                  <input
+                    type="text"
+                    value={productForm.serialNumber}
+                    onChange={(e) => setProductForm({ ...productForm, serialNumber: e.target.value })}
+                    placeholder="e.g. SER1001"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    required
+                    disabled={!!editingProduct}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Price Per Unit ($)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={productForm.purchasePrice}
+                    onChange={(e) => setProductForm({ ...productForm, purchasePrice: Number(e.target.value) })}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Measuring Unit
+                  </label>
+                  <input
+                    type="text"
+                    value={productForm.unit}
+                    onChange={(e) => setProductForm({ ...productForm, unit: e.target.value })}
+                    placeholder="e.g. meter"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Department
+                  </label>
+                  <select
+                    value={productForm.productFrom}
+                    onChange={(e) => setProductForm({ ...productForm, productFrom: e.target.value as 'RE' | 'PHD' })}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
+                    required
+                  >
+                    <option value="RE">RE</option>
+                    <option value="PHD">PHD</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Inventory level
+                  </label>
+                  <input
+                    type="number"
+                    value={productForm.inventory}
+                    onChange={(e) => setProductForm({ ...productForm, inventory: Number(e.target.value) })}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 flex space-x-3 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsProductModalOpen(false)}
+                  className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createProductMutation.isPending || updateProductMutation.isPending}
+                  className="flex items-center px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                >
+                  {createProductMutation.isPending || updateProductMutation.isPending ? (
+                    <FiLoader className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <FiSend className="mr-2 h-4 w-4" />
+                  )}
+                  Save Product
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 3. Create User Operator Modal */}
+      {isUserModalOpen && (
+        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
+              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Add System Operator</h4>
+              <button
+                onClick={() => setIsUserModalOpen(false)}
+                className="text-zinc-400 hover:text-zinc-600 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleUserSubmit} className="p-6 space-y-4">
+              {userError && (
+                <div className="bg-rose-50 text-rose-800 p-3 rounded-xl text-xs font-semibold border border-rose-100">
+                  {userError}
                 </div>
               )}
 
@@ -323,10 +2027,10 @@ function AdminDashboard() {
                 <input
                   type="text"
                   name="name"
-                  value={formData.name}
-                  onChange={handleInputChange}
+                  value={userForm.name}
+                  onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
                   placeholder="e.g. Rajesh Patel"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
               </div>
@@ -338,10 +2042,10 @@ function AdminDashboard() {
                 <input
                   type="email"
                   name="email"
-                  value={formData.email}
-                  onChange={handleInputChange}
+                  value={userForm.email}
+                  onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
                   placeholder="e.g. rajesh@rakshapatel.com"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
               </div>
@@ -353,10 +2057,10 @@ function AdminDashboard() {
                 <input
                   type="password"
                   name="password"
-                  value={formData.password}
-                  onChange={handleInputChange}
+                  value={userForm.password}
+                  onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
                   placeholder="••••••••"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
               </div>
@@ -367,9 +2071,9 @@ function AdminDashboard() {
                 </label>
                 <select
                   name="role"
-                  value={formData.role}
-                  onChange={handleInputChange}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700"
+                  value={userForm.role}
+                  onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
                   required
                 >
                   <option value="ADMIN">ADMIN (System Administrator)</option>
@@ -381,7 +2085,7 @@ function AdminDashboard() {
               <div className="pt-4 flex space-x-3 justify-end">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={() => setIsUserModalOpen(false)}
                   className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                 >
                   Cancel
@@ -400,6 +2104,318 @@ function AdminDashboard() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* 4. Record Payment Received Modal */}
+      {isPaymentModalOpen && selectedClientForBills && (
+        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
+              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Record Payment Received</h4>
+              <button
+                onClick={() => setIsPaymentModalOpen(false)}
+                className="text-zinc-400 hover:text-zinc-600 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handlePaymentSubmit} className="p-6 space-y-4">
+              {paymentError && (
+                <div className="bg-rose-50 text-rose-800 p-3 rounded-xl text-xs font-semibold border border-rose-100">
+                  {paymentError}
+                </div>
+              )}
+
+              {paymentSuccess && (
+                <div className="bg-emerald-50 text-emerald-800 p-3 rounded-xl text-xs font-semibold border border-emerald-100">
+                  {paymentSuccess}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  Client / Payee
+                </label>
+                <div className="text-sm font-black text-zinc-900 bg-zinc-50 px-3.5 py-2 border border-zinc-200 rounded-xl">
+                  {selectedClientForBills.name}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Amount Received ($)
+                </label>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-zinc-500 font-bold text-sm">
+                    $
+                  </span>
+                  <input
+                    type="number"
+                    step="any"
+                    value={paymentForm.amount}
+                    onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
+                    placeholder="0.00"
+                    className="w-full pl-8 pr-4 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-800 font-mono bg-white"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Payment Date
+                </label>
+                <input
+                  type="date"
+                  value={paymentForm.date}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, date: e.target.value })}
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Summary / Payment Details
+                </label>
+                <textarea
+                  value={paymentForm.summary}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, summary: e.target.value })}
+                  placeholder="e.g. Check #1234 or Bank Transfer reference info..."
+                  rows={3}
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                />
+              </div>
+
+              <div className="pt-4 flex space-x-3 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsPaymentModalOpen(false)}
+                  className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={recordPaymentMutation.isPending}
+                  className="flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                >
+                  {recordPaymentMutation.isPending ? (
+                    <FiLoader className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <FiCheckCircle className="mr-2 h-4 w-4" />
+                  )}
+                  Save Payment
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 5. Add Daily Entry Sells Modal */}
+      {isDailyEntryModalOpen && (
+        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-zinc-150 shadow-2xl w-full max-w-4xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/50">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Record Sales Daily Entry</h3>
+                <p className="text-2xs text-zinc-400 mt-1">Multi-row batch selling registration overlay.</p>
+              </div>
+              <button
+                onClick={() => setIsDailyEntryModalOpen(false)}
+                className="text-zinc-400 hover:text-zinc-600 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleDailyEntrySubmit} className="p-6 space-y-6">
+              {billingError && (
+                <div className="bg-rose-50 text-rose-800 p-3.5 rounded-xl text-xs font-semibold border border-rose-100">
+                  {billingError}
+                </div>
+              )}
+
+              {/* Top controls: client & manual bill number */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Select Customer / Client
+                  </label>
+                  <select
+                    value={billingClientId}
+                    onChange={(e) => setBillingClientId(e.target.value)}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors"
+                    required
+                  >
+                    <option value="">-- Choose Client --</option>
+                    {clients.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Manual Bill Number
+                  </label>
+                  <input
+                    type="text"
+                    value={billNumber}
+                    onChange={(e) => setBillNumber(e.target.value)}
+                    placeholder="Enter manual bill number..."
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-800 placeholder-zinc-500"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Items Grid Table */}
+              <div className="border border-zinc-200 rounded-2xl overflow-hidden shadow-2xs">
+                <table className="min-w-full divide-y divide-zinc-200 text-left text-xs bg-white">
+                  <thead className="bg-zinc-50 text-zinc-500 font-bold uppercase tracking-wider text-[10px]">
+                    <tr>
+                      <th className="px-5 py-3.5">Product Name</th>
+                      <th className="px-5 py-3.5">Serial Code</th>
+                      <th className="px-5 py-3.5 text-right">Quantity</th>
+                      <th className="px-5 py-3.5 text-right">Custom Price ($)</th>
+                      <th className="px-5 py-3.5 text-right">Extra Charges ($)</th>
+                      <th className="px-5 py-3.5 text-right">Row Total ($)</th>
+                      <th className="px-5 py-3.5 text-center">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-150">
+                    {billingItems.map((item, index) => {
+                      const selectedProduct = products.find((p) => p.id === Number(item.productId));
+                      const unit = selectedProduct?.unit || 'meter';
+                      const serial = selectedProduct?.serialNumber || 'N/A';
+
+                      return (
+                        <tr key={item.id} className="hover:bg-zinc-50/10">
+                          {/* Product selection */}
+                          <td className="px-5 py-3">
+                            <select
+                              value={item.productId}
+                              onChange={(e) => handleRowChange(item.id, 'productId', e.target.value)}
+                              className="w-52 px-2.5 py-1.5 border border-zinc-200 rounded-lg text-sm bg-white text-zinc-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/10"
+                              required
+                            >
+                              <option value="">-- Choose Product --</option>
+                              {products.map((p) => (
+                                <option key={p.id} value={p.id}>{p.name} ({p.productFrom})</option>
+                              ))}
+                            </select>
+                          </td>
+
+                          {/* Serial */}
+                          <td className="px-5 py-3 text-zinc-500 font-mono font-medium">{serial}</td>
+
+                          {/* Quantity */}
+                          <td className="px-5 py-3">
+                            <div className="flex items-center justify-end space-x-1.5">
+                              <input
+                                type="number"
+                                step="any"
+                                min={0.1}
+                                value={item.quantity}
+                                onChange={(e) => handleRowChange(item.id, 'quantity', Number(e.target.value))}
+                                className="w-16 px-2 py-1.5 border border-zinc-200 rounded-lg text-right text-sm font-semibold text-zinc-850 focus:outline-none focus:ring-2 focus:ring-indigo-500/10"
+                                required
+                              />
+                              <span className="text-[10px] text-zinc-400 font-bold uppercase">{unit}</span>
+                            </div>
+                          </td>
+
+                          {/* Price */}
+                          <td className="px-5 py-3">
+                            <input
+                              type="number"
+                              step="any"
+                              min={0}
+                              value={item.amount}
+                              onChange={(e) => handleRowChange(item.id, 'amount', Number(e.target.value))}
+                              className="w-20 px-2 py-1.5 border border-zinc-200 rounded-lg text-right text-sm font-bold text-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/10"
+                              required
+                            />
+                          </td>
+
+                          {/* Extra charges */}
+                          <td className="px-5 py-3">
+                            <input
+                              type="number"
+                              step="any"
+                              min={0}
+                              value={item.extraCharges}
+                              onChange={(e) => handleRowChange(item.id, 'extraCharges', Number(e.target.value))}
+                              className="w-16 px-2 py-1.5 border border-zinc-200 rounded-lg text-right text-sm font-bold text-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/10"
+                              required
+                            />
+                          </td>
+
+                          {/* Row Total */}
+                          <td className="px-5 py-3 text-right font-black font-mono text-zinc-900 text-xs">
+                            ${(item.amount + item.extraCharges).toFixed(2)}
+                          </td>
+
+                          {/* Action */}
+                          <td className="px-5 py-3 text-center">
+                            <button
+                              type="button"
+                              onClick={() => deleteRow(item.id)}
+                              disabled={billingItems.length === 1}
+                              className="text-zinc-300 hover:text-rose-600 disabled:opacity-40 disabled:hover:text-zinc-300 transition-colors p-1"
+                              title="Delete Row"
+                            >
+                              <FiTrash2 className="h-4 w-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Bottom bar: actions & totals */}
+              <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-zinc-50 -mx-6 -mb-6 p-6 border-t border-zinc-150">
+                <button
+                  type="button"
+                  onClick={addRow}
+                  className="flex items-center px-4 py-2 border border-zinc-200 hover:bg-zinc-100 text-zinc-700 text-xs font-bold rounded-xl transition-all cursor-pointer bg-white"
+                >
+                  <FiPlus className="mr-1.5 h-3.5 w-3.5" /> Add Sales Row
+                </button>
+
+                <div className="flex items-center space-x-6">
+                  <div className="text-right">
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Aggregate Bill Total</span>
+                    <span className="text-base font-black text-indigo-650 font-mono">
+                      ${billingItems.reduce((acc, curr) => acc + curr.amount + curr.extraCharges, 0).toFixed(2)}
+                    </span>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={generateBillMutation.isPending}
+                    className="flex items-center px-6 py-2.5 bg-gradient-to-r from-zinc-900 to-zinc-800 hover:from-indigo-600 hover:to-indigo-700 disabled:from-zinc-400 disabled:to-zinc-400 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer"
+                  >
+                    {generateBillMutation.isPending && (
+                      <FiLoader className="mr-2 animate-spin" />
+                    )}
+                    Save Entry
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Invoice modal printable overlay */}
+      {invoiceSales && (
+        <InvoiceModal sales={invoiceSales} onClose={() => setInvoiceSales(null)} />
       )}
     </DashboardShell>
   );

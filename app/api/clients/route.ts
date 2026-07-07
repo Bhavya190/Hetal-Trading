@@ -62,3 +62,86 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to create client' }, { status: 500 });
   }
 }
+
+export async function PUT(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { Role } = require('@prisma/client');
+    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const { id, name, mobileNumber, address, state, pincode, maxDueDays } = await req.json();
+
+    if (!id || !name || !mobileNumber || !address || !state || !pincode) {
+      return NextResponse.json({ error: 'All fields are required' }, { status: 400 });
+    }
+
+    const client = await prisma.client.update({
+      where: { id: Number(id) },
+      data: {
+        name,
+        mobileNumber,
+        address,
+        state,
+        pincode,
+        maxDueDays: Number(maxDueDays),
+      },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'UPDATE_CLIENT_SUCCESS',
+        meta: { clientId: client.id, name },
+      },
+    });
+
+    return NextResponse.json(client);
+  } catch (error: any) {
+    console.error('Update client error:', error);
+    return NextResponse.json({ error: 'Failed to update client' }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { Role } = require('@prisma/client');
+    if (currentUser.role !== Role.ADMIN) {
+      return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get('id');
+
+    if (!id) {
+      return NextResponse.json({ error: 'Client ID is required' }, { status: 400 });
+    }
+
+    await prisma.client.delete({
+      where: { id: Number(id) },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'DELETE_CLIENT_SUCCESS',
+        meta: { clientId: Number(id) },
+      },
+    });
+
+    return NextResponse.json({ message: 'Client profile deleted successfully' });
+  } catch (error: any) {
+    console.error('Delete client error:', error);
+    return NextResponse.json({ error: 'Failed to delete client' }, { status: 500 });
+  }
+}

@@ -67,8 +67,12 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
         ];
       case 'ADMIN':
         return [
-          { name: 'User Directory', href: '/admin?tab=users', tab: 'users', icon: FiUsers },
-          { name: 'System Statistics', href: '/admin?tab=stats', tab: 'stats', icon: FiActivity },
+          { name: 'Dashboard', href: '/admin?tab=dashboard', tab: 'dashboard', icon: FiActivity },
+          { name: 'Daily Entry', href: '/admin?tab=daily-entry', tab: 'daily-entry', icon: FiFileText },
+          { name: 'Bills', href: '/admin?tab=bills', tab: 'bills', icon: FiShoppingBag },
+          { name: 'Clients', href: '/admin?tab=clients', tab: 'clients', icon: FiUsers },
+          { name: 'Products', href: '/admin?tab=products', tab: 'products', icon: FiBox },
+          { name: 'Manage Users', href: '/admin?tab=users', tab: 'users', icon: FiUser },
         ];
       case 'MARKETING':
         return [
