@@ -78,7 +78,11 @@ Copy the sample environment variables:
 ```bash
 cp .env.example .env
 ```
-Ensure the default keys align with your preference. The default `DATABASE_URL` is configured to connect to the local Docker database container.
+Define your database connection keys:
+- **Local Development (Docker)**: Set `DATABASE_URL` to local Postgres connection and `DIRECT_URL` to the same string.
+- **Supabase Cloud**: 
+  - `DATABASE_URL`: Set this to the pooled connection string (port 6543) with `?pgbouncer=true` parameter for runtime requests.
+  - `DIRECT_URL`: Set this to the direct connection string (port 5432) for running database migrations.
 
 ### 3. Spin up Database and Seed
 You can run the automatic database setup script (requires bash):

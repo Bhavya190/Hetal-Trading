@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import * as bcrypt from 'bcryptjs';
-import { Role } from '@prisma/client';
+import { Role, Department } from '@prisma/client';
 
 export async function GET(req: NextRequest) {
   // Only allow running in development
@@ -16,9 +16,9 @@ export async function GET(req: NextRequest) {
     console.log('API Clear DB starting...');
     // Clean tables in reverse dependency order
     await prisma.auditLog.deleteMany({});
-    await prisma.sale.deleteMany({});
+    await prisma.sales.deleteMany({});
     await prisma.user.deleteMany({});
-    await prisma.customer.deleteMany({});
+    await prisma.client.deleteMany({});
     await prisma.product.deleteMany({});
 
     console.log('API Seeding users...');
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    const admin2 = await prisma.user.create({
+    await prisma.user.create({
       data: {
         email: 'admin2@example.com',
         name: 'Amit Raksha',
@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
     });
 
     // 2 Marketing agents
-    const marketing1 = await prisma.user.create({
+    await prisma.user.create({
       data: {
         email: 'marketing1@example.com',
         name: 'Priya Verma',
@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    const marketing2 = await prisma.user.create({
+    await prisma.user.create({
       data: {
         email: 'marketing2@example.com',
         name: 'Rahul Mehta',
@@ -89,93 +89,111 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    console.log('API Seeding customers...');
-    const customer1 = await prisma.customer.create({
+    console.log('API Seeding clients...');
+    const client1 = await prisma.client.create({
       data: {
         name: 'Acme Corporation',
-        phone: '9876543210',
-        email: 'contact@acme.com',
-        address: '123 Business Rd, New York, NY',
+        mobileNumber: '9876543210',
+        address: '123 Business Rd',
+        state: 'New York',
+        pincode: '10001',
+        maxDueDays: 30,
       },
     });
 
-    const customer2 = await prisma.customer.create({
+    const client2 = await prisma.client.create({
       data: {
         name: 'Globex Corp',
-        phone: '8765432109',
-        email: 'info@globex.com',
-        address: '456 Tech Blvd, San Francisco, CA',
+        mobileNumber: '8765432109',
+        address: '456 Tech Blvd',
+        state: 'California',
+        pincode: '94016',
+        maxDueDays: 45,
       },
     });
 
-    const customer3 = await prisma.customer.create({
+    const client3 = await prisma.client.create({
       data: {
         name: 'Initech LLC',
-        phone: '7654321098',
-        email: 'billing@initech.com',
-        address: '789 Office Park, Austin, TX',
+        mobileNumber: '7654321098',
+        address: '789 Office Park',
+        state: 'Texas',
+        pincode: '73301',
+        maxDueDays: 15,
       },
     });
 
     console.log('API Seeding products...');
     const product1 = await prisma.product.create({
       data: {
-        name: 'Enterprise Software Subscription',
-        sku: 'ENT-SUB-01',
-        price: 1200.00,
-        stock: 999,
+        name: 'RE Copper Wire 10mm',
+        serialNumber: 'RE-COP-10',
+        purchasePrice: 45.50,
+        unit: 'meter',
+        productFrom: Department.RE,
+        inventory: 500,
       },
     });
 
     const product2 = await prisma.product.create({
       data: {
-        name: 'Cloud Hosting Pack Pro',
-        sku: 'CLD-HST-PRO',
-        price: 350.00,
-        stock: 500,
+        name: 'RE PVC Conduit pipe',
+        serialNumber: 'RE-PVC-PIPE',
+        purchasePrice: 12.00,
+        unit: 'meter',
+        productFrom: Department.RE,
+        inventory: 1000,
       },
     });
 
     const product3 = await prisma.product.create({
       data: {
-        name: 'Premium Consulting Hours (10h)',
-        sku: 'CNS-PREM-10',
-        price: 2500.00,
-        stock: 100,
+        name: 'PHD Seamless Steel Pipe',
+        serialNumber: 'PHD-STL-01',
+        purchasePrice: 150.00,
+        unit: 'meter',
+        productFrom: Department.PHD,
+        inventory: 250,
       },
     });
 
-    console.log('API Seeding sales...');
-    await prisma.sale.create({
+    console.log('API Seeding sales ledger...');
+    await prisma.sales.create({
       data: {
-        customerId: customer1.id,
+        billNumber: 'B-1001',
+        date: new Date(new Date().setDate(new Date().getDate() - 2)),
         productId: product1.id,
-        quantity: 2,
-        total: 2400.00,
+        quantity: 50,
+        clientId: client1.id,
+        amount: 2275.00,
+        extraCharges: 45.00,
         createdBy: accountant1.id,
-        createdAt: new Date(new Date().setDate(new Date().getDate() - 10)),
       },
     });
 
-    await prisma.sale.create({
+    await prisma.sales.create({
       data: {
-        customerId: customer2.id,
+        billNumber: 'B-1001',
+        date: new Date(new Date().setDate(new Date().getDate() - 2)),
         productId: product2.id,
-        quantity: 5,
-        total: 1750.00,
+        quantity: 100,
+        clientId: client1.id,
+        amount: 1200.00,
+        extraCharges: 0.0,
         createdBy: accountant1.id,
-        createdAt: new Date(new Date().setDate(new Date().getDate() - 5)),
       },
     });
 
-    await prisma.sale.create({
+    await prisma.sales.create({
       data: {
-        customerId: customer3.id,
+        billNumber: 'B-1002',
+        date: new Date(),
         productId: product3.id,
-        quantity: 1,
-        total: 2500.00,
+        quantity: 12,
+        clientId: client2.id,
+        amount: 1800.00,
+        extraCharges: 150.00,
         createdBy: accountant2.id,
-        createdAt: new Date(),
       },
     });
 
