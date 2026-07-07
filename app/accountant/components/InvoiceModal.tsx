@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import * as XLSX from 'xlsx';
@@ -61,15 +61,15 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
     // 1. Prepare Invoice Header & Metadata
     const content = [
       ['RAKSHA & PATEL ENTERPRISE'],
-      [`Department: ${department} billing board`],
-      [`Invoice Number: ${billNumber}`],
-      [`Invoice Date: ${billDate}`],
+      [`Department: ₹{department} billing board`],
+      [`Invoice Number: ₹{billNumber}`],
+      [`Invoice Date: ₹{billDate}`],
       [''],
       ['CLIENT DETAILS'],
-      [`Client Name: ${client.name}`],
-      [`Mobile Number: ${client.mobileNumber}`],
-      [`Billing Address: ${client.address}, ${client.state} - ${client.pincode}`],
-      [`Maximum Due Days: ${client.maxDueDays} days`],
+      [`Client Name: ₹{client.name}`],
+      [`Mobile Number: ₹{client.mobileNumber}`],
+      [`Billing Address: ₹{client.address}, ₹{client.state} - ₹{client.pincode}`],
+      [`Maximum Due Days: ₹{client.maxDueDays} days`],
       [''],
       ['Product Name', 'SKU', 'Quantity', 'Unit', 'Rate / Price', 'Extra Charges', 'Row Total']
     ];
@@ -82,18 +82,18 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
         item.product.sku,
         item.quantity.toString(),
         item.product.unit,
-        `$${item.product.purchasePrice.toFixed(2)}`,
-        `$${item.extraCharges.toFixed(2)}`,
-        `$${itemTotal.toFixed(2)}`
+        `₹${item.product.purchasePrice.toFixed(2)}`,
+        `₹${item.extraCharges.toFixed(2)}`,
+        `₹${itemTotal.toFixed(2)}`
       ]);
     });
 
     // 3. Add Summary Totals
     content.push(
       [''],
-      ['', '', '', '', '', 'Subtotal:', `$${subtotal.toFixed(2)}`],
-      ['', '', '', '', '', 'Total Extra:', `$${totalExtra.toFixed(2)}`],
-      ['', '', '', '', '', 'Grand Total:', `$${grandTotal.toFixed(2)}`]
+      ['', '', '', '', '', 'Subtotal:', `₹${subtotal.toFixed(2)}`],
+      ['', '', '', '', '', 'Total Extra:', `₹${totalExtra.toFixed(2)}`],
+      ['', '', '', '', '', 'Grand Total:', `₹${grandTotal.toFixed(2)}`]
     );
 
     // 4. Generate Book and Sheet
@@ -190,13 +190,13 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
                         {item.quantity} {item.product.unit}s
                       </td>
                       <td className="px-6 py-4 text-right text-zinc-500">
-                        ${item.product.purchasePrice.toFixed(2)}
+                        ₹{item.product.purchasePrice.toFixed(2)}
                       </td>
                       <td className="px-6 py-4 text-right text-zinc-500">
-                        ${item.extraCharges.toFixed(2)}
+                        ₹{item.extraCharges.toFixed(2)}
                       </td>
                       <td className="px-6 py-4 text-right font-bold text-zinc-900">
-                        ${rowTotal.toFixed(2)}
+                        ₹{rowTotal.toFixed(2)}
                       </td>
                     </tr>
                   );
@@ -210,15 +210,15 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
             <div className="w-full max-w-xs space-y-2.5 text-sm text-zinc-600">
               <div className="flex justify-between">
                 <span>Subtotal:</span>
-                <span className="font-medium text-zinc-900">${subtotal.toFixed(2)}</span>
+                <span className="font-medium text-zinc-900">₹{subtotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Total Extra Charges:</span>
-                <span className="font-medium text-zinc-900">${totalExtra.toFixed(2)}</span>
+                <span className="font-medium text-zinc-900">₹{totalExtra.toFixed(2)}</span>
               </div>
               <div className="flex justify-between border-t border-zinc-200 pt-2.5 text-base font-extrabold text-zinc-950">
                 <span>Grand Total:</span>
-                <span className="text-emerald-600">${grandTotal.toFixed(2)}</span>
+                <span className="text-emerald-600">₹{grandTotal.toFixed(2)}</span>
               </div>
             </div>
           </div>

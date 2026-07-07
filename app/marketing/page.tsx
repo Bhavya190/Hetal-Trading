@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, Suspense } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -215,16 +215,16 @@ function MarketingDashboard() {
     const text = 
       `*Raksha & Patel Portal Invoice*\n` +
       `--------------------------------\n` +
-      `*Bill Number:* ${sale.billNumber}\n` +
-      `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
-      `*Client:* ${sale.client.name}\n` +
-      `*Mobile:* ${sale.client.mobileNumber}\n` +
-      `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
-      `*Quantity:* ${sale.quantity} ${sale.product.unit}(s)\n` +
-      `*Subtotal:* $${sale.amount.toFixed(2)}\n` +
-      `*Extra Charges:* $${sale.extraCharges.toFixed(2)}\n` +
-      `*Grand Total:* $${(sale.amount + sale.extraCharges).toFixed(2)}\n` +
-      `*Payment Status:* ${statusText}\n` +
+      `*Bill Number:* ₹{sale.billNumber}\n` +
+      `*Date:* ₹{new Date(sale.date).toLocaleDateString()}\n` +
+      `*Client:* ₹{sale.client.name}\n` +
+      `*Mobile:* ₹{sale.client.mobileNumber}\n` +
+      `*Product:* ₹{sale.product.name} (${sale.product.productFrom})\n` +
+      `*Quantity:* ₹{sale.quantity} ₹{sale.product.unit}(s)\n` +
+      `*Subtotal:* ₹${sale.amount.toFixed(2)}\n` +
+      `*Extra Charges:* ₹${sale.extraCharges.toFixed(2)}\n` +
+      `*Grand Total:* ₹${(sale.amount + sale.extraCharges).toFixed(2)}\n` +
+      `*Payment Status:* ₹{statusText}\n` +
       `--------------------------------\n` +
       `Thank you for doing business with us!`;
     window.open(`https://api.whatsapp.com/send?phone=91${sale.client.mobileNumber}&text=${encodeURIComponent(text)}`, '_blank');
@@ -246,17 +246,17 @@ function MarketingDashboard() {
       const statusSymbol = s.isPaid ? '✅ PAID' : `❌ DUE (${days} days elapsed)`;
       statementText += 
         `• *Bill #${s.billNumber}* (${new Date(s.date).toLocaleDateString()}):\n` +
-        `  Product: ${s.product.name}\n` +
-        `  Qty: ${s.quantity} ${s.product.unit}\n` +
-        `  Total: $${invoiceTotal.toFixed(2)} (${statusSymbol})\n\n`;
+        `  Product: ₹{s.product.name}\n` +
+        `  Qty: ₹{s.quantity} ₹{s.product.unit}\n` +
+        `  Total: ₹${invoiceTotal.toFixed(2)} (${statusSymbol})\n\n`;
     });
 
     const text = 
       `*Raksha & Patel Portal Invoice Statement*\n` +
       `-------------------------------------------\n` +
-      `*Client:* ${selectedClientForBills.name}\n` +
-      `*Mobile:* ${selectedClientForBills.mobileNumber}\n` +
-      `*Statement Outstanding Dues:* $${totalDues.toFixed(2)}\n` +
+      `*Client:* ₹{selectedClientForBills.name}\n` +
+      `*Mobile:* ₹{selectedClientForBills.mobileNumber}\n` +
+      `*Statement Outstanding Dues:* ₹${totalDues.toFixed(2)}\n` +
       `-------------------------------------------\n\n` +
       statementText +
       `Please clear any outstanding payments. Thank you for doing business with us!`;
@@ -280,9 +280,9 @@ function MarketingDashboard() {
         'Department': s.product.productFrom,
         'Quantity': s.quantity,
         'Unit': s.product.unit,
-        'Amount ($)': s.amount,
-        'Extra Charges ($)': s.extraCharges,
-        'Total Invoice ($)': s.amount + s.extraCharges,
+        'Amount (₹)': s.amount,
+        'Extra Charges (₹)': s.extraCharges,
+        'Total Invoice (₹)': s.amount + s.extraCharges,
         'Days Outstanding': days,
         'Allowed Term (Days)': selectedClientForBills.maxDueDays,
         'Payment Status': s.isPaid ? 'PAID' : 'DUE'
@@ -336,7 +336,7 @@ function MarketingDashboard() {
               <div>
                 <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Outstanding Dues</span>
                 <span className="text-2xl font-black text-zinc-900 mt-1 font-mono block">
-                  ${salesHistoryList
+                  ₹{salesHistoryList
                     .filter((s) => !s.isPaid)
                     .reduce((sum, s) => sum + s.amount + s.extraCharges, 0)
                     .toFixed(2)}
@@ -410,7 +410,7 @@ function MarketingDashboard() {
                         <div key={c.name} className="space-y-2">
                           <div className="flex justify-between items-center text-xs font-bold">
                             <span className="text-zinc-800">{c.name}</span>
-                            <span className="text-rose-600 font-mono">${c.due.toFixed(2)}</span>
+                            <span className="text-rose-600 font-mono">₹{c.due.toFixed(2)}</span>
                           </div>
                           <div className="w-full bg-zinc-100 h-2.5 rounded-full overflow-hidden">
                             <div 
@@ -464,7 +464,7 @@ function MarketingDashboard() {
                             </span>
                           </div>
                           <div className="text-right">
-                            <span className="text-xs font-bold text-rose-600 block font-mono">${(sale.amount + sale.extraCharges).toFixed(2)}</span>
+                            <span className="text-xs font-bold text-rose-600 block font-mono">₹{(sale.amount + sale.extraCharges).toFixed(2)}</span>
                             <span className="text-[9px] font-bold text-rose-500 uppercase tracking-wider flex items-center justify-end mt-0.5">
                               <FiClock className="mr-1" /> {days} days old
                             </span>
@@ -508,7 +508,7 @@ function MarketingDashboard() {
                   <div>
                     <span>Total Outstanding Dues: </span>
                     <span className="font-bold text-rose-600 font-mono">
-                      ${salesHistoryList
+                      ₹{salesHistoryList
                         .filter((s) => !s.isPaid)
                         .reduce((sum, s) => sum + s.amount + s.extraCharges, 0)
                         .toFixed(2)}
@@ -600,19 +600,19 @@ function MarketingDashboard() {
                                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">{client.mobileNumber}</div>
                               </td>
                               <td className="px-6 py-4">
-                                <span className={`text-xs font-semibold ${pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
+                                <span className={`text-xs font-semibold ₹{pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
                                   {pendingCount} outstanding bill(s)
                                 </span>
                               </td>
                               <td className="px-6 py-4 text-right font-bold font-mono text-xs text-zinc-900">
-                                ${totalDue.toFixed(2)}
+                                ₹{totalDue.toFixed(2)}
                               </td>
                               <td className="px-6 py-4 text-zinc-500 font-mono text-xs">
                                 {client.maxDueDays} Days
                               </td>
                               <td className="px-6 py-4 text-center">
                                 <span
-                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
+                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ₹{
                                     pendingCount === 0
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                       : hasOverdue
@@ -696,7 +696,7 @@ function MarketingDashboard() {
                     <div className="text-right">
                       <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Client Outstanding</span>
                       <span className="text-lg font-black text-rose-600 font-mono">
-                        ${salesHistoryList
+                        ₹{salesHistoryList
                           .filter((s) => s.clientId === selectedClientForBills.id && !s.isPaid)
                           .reduce((sum, s) => sum + s.amount + s.extraCharges, 0)
                           .toFixed(2)}
@@ -857,9 +857,9 @@ function MarketingDashboard() {
                                 {sale.quantity} {sale.product.unit}s
                               </td>
                               <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
-                                ${(sale.amount + sale.extraCharges).toFixed(2)}
+                                ₹{(sale.amount + sale.extraCharges).toFixed(2)}
                               </td>
-                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
+                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ₹{isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                                 {daysElapsed} day(s)
                               </td>
                               <td className="px-6 py-4 text-center font-mono font-medium text-xs text-zinc-500">
@@ -870,14 +870,14 @@ function MarketingDashboard() {
                                   onClick={() => {
                                     togglePaymentMutation.mutate({ saleId: sale.id, isPaid: !sale.isPaid });
                                   }}
-                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ${
+                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ₹{
                                     sale.isPaid
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                       : 'bg-rose-100 text-rose-800 border-rose-200'
                                   }`}
                                   title="Click to toggle status"
                                 >
-                                  <span className={`h-1.5 w-1.5 rounded-full ${sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                                  <span className={`h-1.5 w-1.5 rounded-full ₹{sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                                   <span>{sale.isPaid ? 'PAID' : 'DUE'}</span>
                                 </button>
                               </td>
@@ -1189,7 +1189,7 @@ function MarketingDashboard() {
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                  Amount Received ($)
+                  Amount Received (₹)
                 </label>
                 <div className="relative">
                   <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-zinc-500 font-bold text-sm">
