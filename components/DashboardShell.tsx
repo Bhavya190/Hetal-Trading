@@ -72,8 +72,9 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
         ];
       case 'MARKETING':
         return [
-          { name: 'Lead Directory', href: '/marketing?tab=leads', tab: 'leads', icon: FiUsers },
-          { name: 'Outreach Campaigns', href: '/marketing?tab=campaigns', tab: 'campaigns', icon: FiLayers },
+          { name: 'Dashboard', href: '/marketing?tab=dashboard', tab: 'dashboard', icon: FiActivity },
+          { name: 'Bills', href: '/marketing?tab=bills', tab: 'bills', icon: FiShoppingBag },
+          { name: 'Clients', href: '/marketing?tab=clients', tab: 'clients', icon: FiUsers },
         ];
       default:
         return [];

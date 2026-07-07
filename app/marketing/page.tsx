@@ -4,19 +4,26 @@ import React, { useState, Suspense } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import DashboardShell from '@/components/DashboardShell';
-import MarketingCards from './components/MarketingCards';
 import { useSearchParams } from 'next/navigation';
+import * as XLSX from 'xlsx';
 import { 
   FiPlus, 
   FiLoader, 
-  FiMail, 
-  FiLayers, 
   FiSend, 
   FiCheckCircle, 
-  FiTarget, 
   FiUsers, 
   FiMapPin, 
-  FiPhone 
+  FiPhone,
+  FiSearch,
+  FiDollarSign,
+  FiCalendar,
+  FiActivity,
+  FiClock,
+  FiFileText,
+  FiDownload,
+  FiPrinter,
+  FiShare2,
+  FiX
 } from 'react-icons/fi';
 
 interface ClientData {
@@ -32,10 +39,11 @@ interface ClientData {
 function MarketingDashboard() {
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'leads';
+  const activeTab = searchParams.get('tab') || 'dashboard';
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({
+  // Client modal form
+  const [isClientModalOpen, setIsClientModalOpen] = useState(false);
+  const [clientForm, setClientForm] = useState({
     name: '',
     mobileNumber: '',
     address: '',
@@ -43,11 +51,30 @@ function MarketingDashboard() {
     pincode: '',
     maxDueDays: 30,
   });
-  const [formError, setFormError] = useState('');
-  const [formSuccess, setFormSuccess] = useState('');
+  const [clientError, setClientError] = useState('');
+  const [clientSuccess, setClientSuccess] = useState('');
+
+  // Payment recording modal
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [paymentForm, setPaymentForm] = useState({
+    amount: '',
+    date: new Date().toISOString().split('T')[0],
+    summary: '',
+  });
+  const [paymentError, setPaymentError] = useState('');
+  const [paymentSuccess, setPaymentSuccess] = useState('');
+
+  // Bills list states
+  const [selectedClientForBills, setSelectedClientForBills] = useState<ClientData | null>(null);
+  const [checkedInvoices, setCheckedInvoices] = useState<Record<string, boolean>>({});
+  const [billSearchQuery, setBillSearchQuery] = useState('');
+  const [billStatusFilter, setBillStatusFilter] = useState('ALL'); // ALL, PAID, DUE
+
+  // Client search query state
+  const [clientSearchQuery, setClientSearchQuery] = useState('');
 
   // Fetch Clients list
-  const { data: clients, isLoading: clientsLoading } = useQuery<ClientData[]>({
+  const { data: clients = [], isLoading: clientsLoading } = useQuery<ClientData[]>({
     queryKey: ['clients'],
     queryFn: async () => {
       const res = await axios.get('/api/clients');
@@ -55,15 +82,24 @@ function MarketingDashboard() {
     },
   });
 
+  // Fetch Sales list
+  const { data: salesHistoryList = [], isLoading: salesLoading } = useQuery<any[]>({
+    queryKey: ['sales-history'],
+    queryFn: async () => {
+      const res = await axios.get('/api/sales');
+      return res.data;
+    },
+  });
+
   // Create Client Mutation
   const createClientMutation = useMutation({
-    mutationFn: async (data: typeof formData) => {
+    mutationFn: async (data: typeof clientForm) => {
       const res = await axios.post('/api/clients', data);
       return res.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
-      setFormData({
+      setClientForm({
         name: '',
         mobileNumber: '',
         address: '',
@@ -71,103 +107,851 @@ function MarketingDashboard() {
         pincode: '',
         maxDueDays: 30,
       });
-      setFormError('');
-      setFormSuccess('Lead created successfully!');
-      setTimeout(() => setFormSuccess(''), 3000);
-      setIsModalOpen(false);
+      setClientError('');
+      setClientSuccess('Client profile created successfully!');
+      setTimeout(() => {
+        setClientSuccess('');
+        setIsClientModalOpen(false);
+      }, 2000);
     },
     onError: (err: any) => {
-      setFormError(err.response?.data?.error || 'Failed to create lead');
+      setClientError(err.response?.data?.error || 'Failed to create client');
     },
   });
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.name === 'maxDueDays' ? Number(e.target.value) : e.target.value,
+  // Toggle single payment status
+  const togglePaymentMutation = useMutation({
+    mutationFn: async ({ saleId, isPaid }: { saleId: number; isPaid: boolean }) => {
+      const res = await axios.put('/api/sales', { saleId, isPaid });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+    },
+  });
+
+  // Record payment received mutation
+  const recordPaymentMutation = useMutation({
+    mutationFn: async (data: { clientId: number; amount: number; date: string; summary: string }) => {
+      const res = await axios.post('/api/clients/payment', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      setPaymentSuccess('Payment recorded and allocated successfully!');
+      setPaymentForm({
+        amount: '',
+        date: new Date().toISOString().split('T')[0],
+        summary: '',
+      });
+      setPaymentError('');
+      setTimeout(() => {
+        setPaymentSuccess('');
+        setIsPaymentModalOpen(false);
+      }, 2000);
+    },
+    onError: (err: any) => {
+      setPaymentError(err.response?.data?.error || 'Failed to record payment');
+    },
+  });
+
+  // Handler for creating client
+  const handleClientSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!clientForm.name || !clientForm.mobileNumber || !clientForm.address || !clientForm.state || !clientForm.pincode) {
+      setClientError('All address and name fields are required');
+      return;
+    }
+    createClientMutation.mutate(clientForm);
+  };
+
+  // Handler for submitting received payment
+  const handlePaymentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedClientForBills) return;
+    const amountVal = Number(paymentForm.amount);
+    if (isNaN(amountVal) || amountVal <= 0) {
+      setPaymentError('Enter a valid amount greater than $0');
+      return;
+    }
+    recordPaymentMutation.mutate({
+      clientId: selectedClientForBills.id,
+      amount: amountVal,
+      date: paymentForm.date,
+      summary: paymentForm.summary,
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.name || !formData.mobileNumber || !formData.address || !formData.state || !formData.pincode) {
-      setFormError('All fields (except address details) are required');
-      return;
+  // Bulk Payment status toggler
+  const [isBulkProcessing, setIsBulkProcessing] = useState(false);
+  const handleBulkTogglePayment = async (isPaid: boolean) => {
+    if (!selectedClientForBills) return;
+    const selectedIds = Object.keys(checkedInvoices).filter((id) => checkedInvoices[id]);
+    if (selectedIds.length === 0) return;
+
+    setIsBulkProcessing(true);
+    try {
+      await Promise.all(
+        selectedIds.map((id) =>
+          axios.put('/api/sales', { saleId: Number(id), isPaid })
+        )
+      );
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      setCheckedInvoices({});
+    } catch (err) {
+      console.error("Bulk payment status toggle failed", err);
+    } finally {
+      setIsBulkProcessing(false);
     }
-    createClientMutation.mutate(formData);
   };
 
-  const campaigns = [
-    {
-      name: 'Summer Outreach 2026',
-      status: 'Active',
-      channel: 'SMS Broadcasting',
-      reach: '10,000 contacts',
-      conversion: '2.4%',
-      bg: 'border-emerald-200/60 bg-emerald-50/10 dark:bg-emerald-950/20',
-      badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    },
-    {
-      name: 'Enterprise Webinar Promo',
-      status: 'Active',
-      channel: 'Direct Calling List',
-      reach: '2,500 target profiles',
-      conversion: '4.8%',
-      bg: 'border-indigo-200/60 bg-indigo-50/10 dark:bg-indigo-950/20',
-      badge: 'bg-indigo-100 text-indigo-800 border-indigo-200',
-    },
-    {
-      name: 'Q3 Product Launch Promo',
-      status: 'Scheduled',
-      channel: 'Multi-channel Ads',
-      reach: '15,000 estimated',
-      conversion: 'N/A',
-      bg: 'border-zinc-200/60 bg-zinc-50/20 dark:bg-zinc-900/20',
-      badge: 'bg-zinc-100 text-zinc-800 border-zinc-200',
-    },
-  ];
+  // WhatsApp Share helper for single invoice
+  const shareWhatsApp = (sale: any) => {
+    const days = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+    const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days elapsed)`;
+    const text = 
+      `*Raksha & Patel Portal Invoice*\n` +
+      `--------------------------------\n` +
+      `*Bill Number:* ${sale.billNumber}\n` +
+      `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
+      `*Client:* ${sale.client.name}\n` +
+      `*Mobile:* ${sale.client.mobileNumber}\n` +
+      `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
+      `*Quantity:* ${sale.quantity} ${sale.product.unit}(s)\n` +
+      `*Subtotal:* $${sale.amount.toFixed(2)}\n` +
+      `*Extra Charges:* $${sale.extraCharges.toFixed(2)}\n` +
+      `*Grand Total:* $${(sale.amount + sale.extraCharges).toFixed(2)}\n` +
+      `*Payment Status:* ${statusText}\n` +
+      `--------------------------------\n` +
+      `Thank you for doing business with us!`;
+    window.open(`https://api.whatsapp.com/send?phone=91${sale.client.mobileNumber}&text=${encodeURIComponent(text)}`, '_blank');
+  };
+
+  // WhatsApp Share statement for multiple selected invoices
+  const shareWhatsAppMultiple = () => {
+    if (!selectedClientForBills) return;
+    const selectedSales = salesHistoryList.filter((s) => s.clientId === selectedClientForBills.id && checkedInvoices[s.id]);
+    if (selectedSales.length === 0) return;
+
+    let statementText = '';
+    let totalDues = 0;
+    
+    selectedSales.forEach((s) => {
+      const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+      const invoiceTotal = s.amount + s.extraCharges;
+      totalDues += s.isPaid ? 0 : invoiceTotal;
+      const statusSymbol = s.isPaid ? '✅ PAID' : `❌ DUE (${days} days elapsed)`;
+      statementText += 
+        `• *Bill #${s.billNumber}* (${new Date(s.date).toLocaleDateString()}):\n` +
+        `  Product: ${s.product.name}\n` +
+        `  Qty: ${s.quantity} ${s.product.unit}\n` +
+        `  Total: $${invoiceTotal.toFixed(2)} (${statusSymbol})\n\n`;
+    });
+
+    const text = 
+      `*Raksha & Patel Portal Invoice Statement*\n` +
+      `-------------------------------------------\n` +
+      `*Client:* ${selectedClientForBills.name}\n` +
+      `*Mobile:* ${selectedClientForBills.mobileNumber}\n` +
+      `*Statement Outstanding Dues:* $${totalDues.toFixed(2)}\n` +
+      `-------------------------------------------\n\n` +
+      statementText +
+      `Please clear any outstanding payments. Thank you for doing business with us!`;
+
+    window.open(`https://api.whatsapp.com/send?phone=91${selectedClientForBills.mobileNumber}&text=${encodeURIComponent(text)}`, '_blank');
+  };
+
+  // Excel Exporter for selected client invoices
+  const exportSelectedToExcel = () => {
+    if (!selectedClientForBills) return;
+    const selectedSales = salesHistoryList.filter((s) => s.clientId === selectedClientForBills.id && checkedInvoices[s.id]);
+    if (selectedSales.length === 0) return;
+
+    const exportData = selectedSales.map((s) => {
+      const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+      return {
+        'Bill Number': s.billNumber,
+        'Date': new Date(s.date).toLocaleDateString(),
+        'Client Name': selectedClientForBills.name,
+        'Product': s.product.name,
+        'Department': s.product.productFrom,
+        'Quantity': s.quantity,
+        'Unit': s.product.unit,
+        'Amount ($)': s.amount,
+        'Extra Charges ($)': s.extraCharges,
+        'Total Invoice ($)': s.amount + s.extraCharges,
+        'Days Outstanding': days,
+        'Allowed Term (Days)': selectedClientForBills.maxDueDays,
+        'Payment Status': s.isPaid ? 'PAID' : 'DUE'
+      };
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Statement');
+    XLSX.writeFile(workbook, `Statement_${selectedClientForBills.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  // Filter client details invoices list
+  const clientInvoices = salesHistoryList.filter((s) => {
+    if (!selectedClientForBills) return false;
+    if (s.clientId !== selectedClientForBills.id) return false;
+
+    const matchesSearch = 
+      s.billNumber.toLowerCase().includes(billSearchQuery.toLowerCase()) ||
+      s.product.name.toLowerCase().includes(billSearchQuery.toLowerCase());
+
+    const matchesStatus = 
+      billStatusFilter === 'ALL' ||
+      (billStatusFilter === 'PAID' && s.isPaid) ||
+      (billStatusFilter === 'DUE' && !s.isPaid);
+
+    return matchesSearch && matchesStatus;
+  });
 
   const getTabTitle = () => {
-    return activeTab === 'campaigns' ? 'Campaign Tracker & Metrics' : 'Lead & Prospect Registry';
+    switch (activeTab) {
+      case 'dashboard':
+        return 'Marketing Agent Dashboard';
+      case 'bills':
+        return 'Bills & Invoices Ledger';
+      case 'clients':
+        return 'Clients directory';
+      default:
+        return 'Marketing Desk';
+    }
   };
 
   return (
     <DashboardShell title={getTabTitle()}>
-      {/* Marketing Cards stats */}
-      <MarketingCards customerCount={clients?.length ?? 0} isLoading={clientsLoading} />
-
-      {activeTab === 'leads' && (
+      {/* 1. Dashboard Tab */}
+      {activeTab === 'dashboard' && (
         <div className="space-y-6 animate-in fade-in duration-300">
-          {/* Lead Directory Table Card */}
+          {/* Summary Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex items-center justify-between">
+              <div>
+                <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Outstanding Dues</span>
+                <span className="text-2xl font-black text-zinc-900 mt-1 font-mono block">
+                  ${salesHistoryList
+                    .filter((s) => !s.isPaid)
+                    .reduce((sum, s) => sum + s.amount + s.extraCharges, 0)
+                    .toFixed(2)}
+                </span>
+              </div>
+              <div className="p-3 bg-rose-50 rounded-xl text-rose-600 border border-rose-100">
+                <FiDollarSign className="h-6 w-6" />
+              </div>
+            </div>
+
+            <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex items-center justify-between">
+              <div>
+                <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Pending Bills Ledger</span>
+                <span className="text-2xl font-black text-zinc-900 mt-1 font-mono block">
+                  {salesHistoryList.filter((s) => !s.isPaid).length}
+                </span>
+              </div>
+              <div className="p-3 bg-amber-50 rounded-xl text-amber-600 border border-amber-100">
+                <FiFileText className="h-6 w-6" />
+              </div>
+            </div>
+
+            <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex items-center justify-between">
+              <div>
+                <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Active Client Directory</span>
+                <span className="text-2xl font-black text-zinc-900 mt-1 font-mono block">
+                  {clients.length}
+                </span>
+              </div>
+              <div className="p-3 bg-indigo-50 rounded-xl text-indigo-650 border border-indigo-100">
+                <FiUsers className="h-6 w-6" />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Top Outstanding Clients Progress Chart */}
+            <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm space-y-6">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Top Outstanding Client Balances</h3>
+                <p className="text-xs text-zinc-400 mt-1">Visualization of largest pending receivables from system clients.</p>
+              </div>
+
+              {clientsLoading ? (
+                <div className="py-12 text-center text-zinc-400">
+                  <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+                  <span className="text-xs font-semibold text-zinc-500">Loading metrics...</span>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {(() => {
+                    const clientDues = clients.map((c) => {
+                      const due = salesHistoryList
+                        .filter((s) => s.clientId === c.id && !s.isPaid)
+                        .reduce((sum, s) => sum + s.amount + s.extraCharges, 0);
+                      return { name: c.name, due };
+                    })
+                    .filter((c) => c.due > 0)
+                    .sort((a, b) => b.due - a.due)
+                    .slice(0, 5);
+
+                    if (clientDues.length === 0) {
+                      return <div className="text-center py-6 text-zinc-500 text-xs font-semibold">No unpaid outstanding dues found!</div>;
+                    }
+
+                    const maxDue = clientDues[0]?.due || 1;
+
+                    return clientDues.map((c) => {
+                      const percentage = Math.min(100, (c.due / maxDue) * 100);
+                      return (
+                        <div key={c.name} className="space-y-2">
+                          <div className="flex justify-between items-center text-xs font-bold">
+                            <span className="text-zinc-800">{c.name}</span>
+                            <span className="text-rose-600 font-mono">${c.due.toFixed(2)}</span>
+                          </div>
+                          <div className="w-full bg-zinc-100 h-2.5 rounded-full overflow-hidden">
+                            <div 
+                              className="bg-indigo-650 h-full rounded-full transition-all duration-500" 
+                              style={{ width: `${percentage}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              )}
+            </div>
+
+            {/* Oldest Pending Invoices */}
+            <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm space-y-6">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Oldest Pending Bills</h3>
+                <p className="text-xs text-zinc-400 mt-1">High-priority unpaid invoices requiring immediate collection outreach.</p>
+              </div>
+
+              {salesLoading ? (
+                <div className="py-12 text-center text-zinc-400">
+                  <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+                  <span className="text-xs font-semibold text-zinc-500">Loading registry...</span>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {(() => {
+                    const oldestPending = salesHistoryList
+                      .filter((s) => !s.isPaid)
+                      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                      .slice(0, 5);
+
+                    if (oldestPending.length === 0) {
+                      return <div className="text-center py-6 text-zinc-500 text-xs font-semibold">No pending invoices at the moment.</div>;
+                    }
+
+                    return oldestPending.map((sale) => {
+                      const days = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+                      return (
+                        <div 
+                          key={sale.id} 
+                          className="flex justify-between items-center p-3 border border-zinc-150 rounded-xl hover:border-zinc-300 transition-colors"
+                        >
+                          <div>
+                            <div className="text-xs font-bold text-zinc-800">Bill #{sale.billNumber} &bull; {sale.client.name}</div>
+                            <span className="text-[10px] text-zinc-400 font-mono mt-0.5 block">
+                              Date: {new Date(sale.date).toLocaleDateString()}
+                            </span>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-xs font-bold text-rose-600 block font-mono">${(sale.amount + sale.extraCharges).toFixed(2)}</span>
+                            <span className="text-[9px] font-bold text-rose-500 uppercase tracking-wider flex items-center justify-end mt-0.5">
+                              <FiClock className="mr-1" /> {days} days old
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. Bills Tab */}
+      {activeTab === 'bills' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          {selectedClientForBills === null ? (
+            // ==========================================
+            // MASTER SCREEN: CLIENT DUES SUMMARY LIST
+            // ==========================================
+            <>
+              {/* Toolbar & Search */}
+              <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col sm:flex-row gap-4 items-center justify-between">
+                <div className="relative w-full sm:w-80">
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
+                    <FiSearch className="h-4 w-4" />
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Search client name..."
+                    value={billSearchQuery}
+                    onChange={(e) => setBillSearchQuery(e.target.value)}
+                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
+                  />
+                </div>
+                
+                {/* Stats summary badges */}
+                <div className="flex space-x-6 text-xs text-zinc-500 font-medium">
+                  <div>
+                    <span>Total Outstanding Dues: </span>
+                    <span className="font-bold text-rose-600 font-mono">
+                      ${salesHistoryList
+                        .filter((s) => !s.isPaid)
+                        .reduce((sum, s) => sum + s.amount + s.extraCharges, 0)
+                        .toFixed(2)}
+                    </span>
+                  </div>
+                  <div>
+                    <span>Pending Bills: </span>
+                    <span className="font-bold text-zinc-800 font-mono">
+                      {salesHistoryList.filter((s) => !s.isPaid).length}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Client Summary Table */}
+              <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+                <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/20">
+                  <div>
+                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Client Accounts Dues</h3>
+                    <p className="text-xs text-zinc-500 mt-1">Outstanding balances, invoice count, and credit terms status per client.</p>
+                  </div>
+                </div>
+
+                {clientsLoading ? (
+                  <div className="p-12 text-center text-zinc-400">
+                    <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+                    <span className="text-xs font-semibold text-zinc-500">Loading accounts summary...</span>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                      <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                        <tr>
+                          <th className="px-6 py-4">Client Name</th>
+                          <th className="px-6 py-4">Outstanding Bills</th>
+                          <th className="px-6 py-4 text-right">Total Due Payment</th>
+                          <th className="px-6 py-4">Allowed Terms Limit</th>
+                          <th className="px-6 py-4 text-center">Credit Status</th>
+                          <th className="px-6 py-4 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                        {(() => {
+                          const clientBillsSummary = (clients || []).map((client) => {
+                            const clientSales = salesHistoryList.filter((s) => s.clientId === client.id);
+                            const dueSales = clientSales.filter((s) => !s.isPaid);
+                            const totalDue = dueSales.reduce((acc, curr) => acc + curr.amount + curr.extraCharges, 0);
+                            const pendingCount = dueSales.length;
+
+                            // Check if overdue
+                            const hasOverdue = dueSales.some((s) => {
+                              const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+                              return days > client.maxDueDays;
+                            });
+
+                            return { client, pendingCount, totalDue, hasOverdue };
+                          });
+
+                          const filteredSummary = clientBillsSummary.filter((cs) =>
+                            cs.client.name.toLowerCase().includes(billSearchQuery.toLowerCase())
+                          );
+
+                          const sortedSummary = [...filteredSummary].sort((a, b) => b.totalDue - a.totalDue);
+
+                          if (sortedSummary.length === 0) {
+                            return (
+                              <tr>
+                                <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                                  No client records match the search lookup.
+                                </td>
+                              </tr>
+                            );
+                          }
+
+                          return sortedSummary.map(({ client, pendingCount, totalDue, hasOverdue }) => (
+                            <tr key={client.id} className="hover:bg-zinc-50/10 transition-colors">
+                              <td className="px-6 py-4">
+                                <button
+                                  onClick={() => {
+                                    setSelectedClientForBills(client);
+                                    setCheckedInvoices({});
+                                    setBillSearchQuery('');
+                                    setBillStatusFilter('ALL');
+                                  }}
+                                  className="text-sm font-bold text-zinc-900 hover:text-indigo-600 transition-colors cursor-pointer text-left focus:outline-none"
+                                >
+                                  {client.name}
+                                </button>
+                                <div className="text-[10px] text-zinc-400 font-mono mt-0.5">{client.mobileNumber}</div>
+                              </td>
+                              <td className="px-6 py-4">
+                                <span className={`text-xs font-semibold ${pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
+                                  {pendingCount} outstanding bill(s)
+                                </span>
+                              </td>
+                              <td className="px-6 py-4 text-right font-bold font-mono text-xs text-zinc-900">
+                                ${totalDue.toFixed(2)}
+                              </td>
+                              <td className="px-6 py-4 text-zinc-500 font-mono text-xs">
+                                {client.maxDueDays} Days
+                              </td>
+                              <td className="px-6 py-4 text-center">
+                                <span
+                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
+                                    pendingCount === 0
+                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                      : hasOverdue
+                                      ? 'bg-rose-100 text-rose-800 border-rose-200'
+                                      : 'bg-amber-100 text-amber-800 border-amber-200'
+                                  }`}
+                                >
+                                  {pendingCount === 0 ? 'Clear' : hasOverdue ? 'Overdue' : 'Due'}
+                                </span>
+                              </td>
+                              <td className="px-6 py-4 text-right">
+                                <button
+                                  onClick={() => {
+                                    setSelectedClientForBills(client);
+                                    setCheckedInvoices({});
+                                    setBillSearchQuery('');
+                                    setBillStatusFilter('ALL');
+                                  }}
+                                  className="text-xs font-bold text-indigo-600 hover:text-indigo-850 hover:underline transition-all cursor-pointer"
+                                >
+                                  View Invoices &rarr;
+                                </button>
+                              </td>
+                            </tr>
+                          ));
+                        })()}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            // ==========================================
+            // DETAIL SCREEN: CLIENT BILLS DETAILED LEDGER
+            // ==========================================
+            <>
+              {/* Back Button Toolbar & Client Header card */}
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-zinc-200 pb-4 gap-3">
+                  <div className="flex items-center space-x-3">
+                    <button
+                      onClick={() => {
+                        setSelectedClientForBills(null);
+                        setCheckedInvoices({});
+                        setBillSearchQuery('');
+                        setBillStatusFilter('ALL');
+                      }}
+                      className="px-3 py-1.5 border border-zinc-200 hover:bg-zinc-50 text-zinc-700 text-xs font-bold rounded-xl transition-colors cursor-pointer bg-white"
+                    >
+                      &larr; Back to Summary
+                    </button>
+                    <div>
+                      <h2 className="text-base font-black text-zinc-900 uppercase tracking-wide">
+                        {selectedClientForBills.name} Invoices
+                      </h2>
+                      <p className="text-[10px] text-zinc-500 mt-0.5">
+                        Allowed term: {selectedClientForBills.maxDueDays} Days &bull; {selectedClientForBills.address}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  {/* Quick stats and Add Payment button */}
+                  <div className="flex items-center space-x-4">
+                    <button
+                      onClick={() => {
+                        setPaymentForm({
+                          amount: '',
+                          date: new Date().toISOString().split('T')[0],
+                          summary: '',
+                        });
+                        setPaymentError('');
+                        setPaymentSuccess('');
+                        setIsPaymentModalOpen(true);
+                      }}
+                      className="flex items-center px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
+                    >
+                      <FiPlus className="mr-1 h-3.5 w-3.5" /> Record Payment Received
+                    </button>
+
+                    <div className="text-right">
+                      <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Client Outstanding</span>
+                      <span className="text-lg font-black text-rose-600 font-mono">
+                        ${salesHistoryList
+                          .filter((s) => s.clientId === selectedClientForBills.id && !s.isPaid)
+                          .reduce((sum, s) => sum + s.amount + s.extraCharges, 0)
+                          .toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Filter and Checkbox Bulk Toolbar */}
+                <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col lg:flex-row gap-4 items-center justify-between">
+                  {/* Left: filters */}
+                  <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                    <div className="relative flex-1 md:flex-initial">
+                      <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
+                        <FiSearch className="h-4 w-4" />
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="Search Bill No or Product..."
+                        value={billSearchQuery}
+                        onChange={(e) => setBillSearchQuery(e.target.value)}
+                        className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full md:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
+                      />
+                    </div>
+
+                    <select
+                      value={billStatusFilter}
+                      onChange={(e) => setBillStatusFilter(e.target.value)}
+                      className="px-3 py-2 border border-zinc-200 rounded-xl text-xs bg-white text-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all cursor-pointer"
+                    >
+                      <option value="ALL">All Payments</option>
+                      <option value="PAID">PAID only</option>
+                      <option value="DUE">DUE only</option>
+                    </select>
+                  </div>
+
+                  {/* Right: Checked Bulk action buttons */}
+                  {(() => {
+                    const checkedList = clientInvoices.filter((s) => checkedInvoices[s.id]);
+                    const checkedCount = checkedList.length;
+
+                    return (
+                      <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end">
+                        {checkedCount > 0 && (
+                          <span className="text-2xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-1 rounded-lg">
+                            {checkedCount} Selected
+                          </span>
+                        )}
+                        
+                        <button
+                          onClick={shareWhatsAppMultiple}
+                          disabled={checkedCount === 0}
+                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-emerald-250 hover:bg-emerald-50/20 text-emerald-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:border-zinc-200 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                          title="Send statement of selected bills on WhatsApp"
+                        >
+                          <FiShare2 className="mr-1 h-3 w-3" /> WhatsApp Statement
+                        </button>
+
+                        <button
+                          onClick={exportSelectedToExcel}
+                          disabled={checkedCount === 0}
+                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-emerald-250 hover:bg-emerald-50/20 text-emerald-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:border-zinc-200 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                        >
+                          <FiDownload className="mr-1 h-3 w-3" /> Export Excel
+                        </button>
+
+                        <button
+                          onClick={() => handleBulkTogglePayment(true)}
+                          disabled={checkedCount === 0 || isBulkProcessing}
+                          className="px-3 py-1.5 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 disabled:opacity-40 disabled:hover:bg-emerald-50 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                        >
+                          Mark PAID
+                        </button>
+
+                        <button
+                          onClick={() => handleBulkTogglePayment(false)}
+                          disabled={checkedCount === 0 || isBulkProcessing}
+                          className="px-3 py-1.5 border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 disabled:opacity-40 disabled:hover:bg-rose-50 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                        >
+                          Mark DUE
+                        </button>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
+
+              {/* Invoices List Table */}
+              <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+                {clientInvoices.length === 0 ? (
+                  <div className="p-12 text-center text-zinc-550 text-sm font-semibold">
+                    No client invoices match the filters.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                      <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                        <tr>
+                          <th className="px-5 py-4 w-12 text-center">
+                            <input
+                              type="checkbox"
+                              checked={clientInvoices.length > 0 && clientInvoices.every((s) => checkedInvoices[s.id])}
+                              onChange={(e) => {
+                                const checked = e.target.checked;
+                                const updated = { ...checkedInvoices };
+                                clientInvoices.forEach((s) => {
+                                  updated[s.id] = checked;
+                                });
+                                setCheckedInvoices(updated);
+                              }}
+                              className="rounded border-zinc-300 text-indigo-650 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
+                            />
+                          </th>
+                          <th className="px-6 py-4">Bill No</th>
+                          <th className="px-6 py-4">Date</th>
+                          <th className="px-6 py-4">Product Specs</th>
+                          <th className="px-6 py-4 text-right font-semibold">Quantity</th>
+                          <th className="px-6 py-4 text-right font-semibold">Price</th>
+                          <th className="px-6 py-4 text-center font-semibold">Days Elapsed</th>
+                          <th className="px-6 py-4 text-center font-semibold">Credit Limit</th>
+                          <th className="px-6 py-4 text-center font-semibold">Payment Status</th>
+                          <th className="px-6 py-4 text-right font-semibold">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                        {clientInvoices.map((sale) => {
+                          const daysElapsed = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+                          const isOverdue = !sale.isPaid && daysElapsed > selectedClientForBills.maxDueDays;
+
+                          return (
+                            <tr key={sale.id} className="hover:bg-zinc-50/10 transition-colors">
+                              <td className="px-5 py-4 text-center">
+                                <input
+                                  type="checkbox"
+                                  checked={!!checkedInvoices[sale.id]}
+                                  onChange={(e) => {
+                                    setCheckedInvoices({
+                                      ...checkedInvoices,
+                                      [sale.id]: e.target.checked,
+                                    });
+                                  }}
+                                  className="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
+                                />
+                              </td>
+                              <td className="px-6 py-4 font-mono font-bold text-zinc-900 text-xs">
+                                #{sale.billNumber}
+                              </td>
+                              <td className="px-6 py-4 text-zinc-500 font-mono text-xs">
+                                {new Date(sale.date).toLocaleDateString()}
+                              </td>
+                              <td className="px-6 py-4 font-medium text-zinc-700">
+                                <div>{sale.product.name}</div>
+                                <span className="inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-zinc-100 text-zinc-500 mt-0.5 border border-zinc-200/50">
+                                  {sale.product.productFrom}
+                                </span>
+                              </td>
+                              <td className="px-6 py-4 text-right font-mono font-medium text-xs">
+                                {sale.quantity} {sale.product.unit}s
+                              </td>
+                              <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
+                                ${(sale.amount + sale.extraCharges).toFixed(2)}
+                              </td>
+                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
+                                {daysElapsed} day(s)
+                              </td>
+                              <td className="px-6 py-4 text-center font-mono font-medium text-xs text-zinc-500">
+                                {selectedClientForBills.maxDueDays} Days
+                              </td>
+                              <td className="px-6 py-4 text-center">
+                                <button
+                                  onClick={() => {
+                                    togglePaymentMutation.mutate({ saleId: sale.id, isPaid: !sale.isPaid });
+                                  }}
+                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ${
+                                    sale.isPaid
+                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                      : 'bg-rose-100 text-rose-800 border-rose-200'
+                                  }`}
+                                  title="Click to toggle status"
+                                >
+                                  <span className={`h-1.5 w-1.5 rounded-full ${sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                                  <span>{sale.isPaid ? 'PAID' : 'DUE'}</span>
+                                </button>
+                              </td>
+                              <td className="px-6 py-4 text-right no-print">
+                                <div className="flex items-center justify-end space-x-2">
+                                  <button
+                                    onClick={() => shareWhatsApp(sale)}
+                                    className="p-1.5 border border-zinc-200 hover:border-emerald-300 hover:bg-emerald-50/20 text-emerald-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
+                                    title="Share Invoice on WhatsApp"
+                                  >
+                                    <FiShare2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* 3. Clients Directory Tab */}
+      {activeTab === 'clients' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
           <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4 bg-zinc-50/20">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Prospect Registry</h3>
-                <p className="text-xs text-zinc-400 mt-1">Directory of acquired leads and enterprise prospects.</p>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Client Directory</h3>
+                <p className="text-xs text-zinc-400 mt-1">Directory of system accounts and active credit terms.</p>
               </div>
-              <button
-                onClick={() => setIsModalOpen(true)}
-                className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
-              >
-                <FiPlus className="mr-1.5 h-4 w-4" /> Add Prospect
-              </button>
+              <div className="flex items-center space-x-3 w-full sm:w-auto">
+                <div className="relative flex-1 sm:flex-initial">
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
+                    <FiSearch className="h-4 w-4" />
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Search name/mobile..."
+                    value={clientSearchQuery}
+                    onChange={(e) => setClientSearchQuery(e.target.value)}
+                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
+                  />
+                </div>
+                <button
+                  onClick={() => {
+                    setClientForm({
+                      name: '',
+                      mobileNumber: '',
+                      address: '',
+                      state: '',
+                      pincode: '',
+                      maxDueDays: 30,
+                    });
+                    setClientError('');
+                    setClientSuccess('');
+                    setIsClientModalOpen(true);
+                  }}
+                  className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <FiPlus className="mr-1.5 h-4 w-4" /> Add Client
+                </button>
+              </div>
             </div>
-
-            {formSuccess && (
-              <div className="m-6 bg-emerald-50 text-emerald-800 p-3.5 rounded-xl text-xs font-semibold border border-emerald-100 flex items-center">
-                <FiCheckCircle className="mr-1.5 h-4 w-4" />
-                {formSuccess}
-              </div>
-            )}
 
             {clientsLoading ? (
               <div className="p-12 text-center text-zinc-400">
                 <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
-                <span className="text-xs font-semibold text-zinc-500">Loading prospects...</span>
-              </div>
-            ) : clients?.length === 0 ? (
-              <div className="p-12 text-center text-zinc-500 text-sm font-medium">
-                No prospects registered in the system database yet.
+                <span className="text-xs font-semibold text-zinc-500">Loading directory...</span>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -181,29 +965,46 @@ function MarketingDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
-                    {clients?.map((cust) => (
-                      <tr key={cust.id} className="hover:bg-zinc-50/10 transition-colors">
-                        <td className="px-6 py-4 font-bold text-zinc-900">{cust.name}</td>
-                        <td className="px-6 py-4 text-zinc-500 font-medium text-xs font-mono">
-                          <span className="flex items-center">
-                            <FiPhone className="mr-1.5 text-zinc-600" />
-                            {cust.mobileNumber}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-zinc-500 text-xs">
-                          <span className="flex items-start">
-                            <FiMapPin className="mr-1.5 mt-0.5 text-zinc-600 flex-shrink-0" />
-                            <div>
-                              <div className="font-semibold text-zinc-800">{cust.address}</div>
-                              <div className="text-[10px] text-zinc-500 font-medium mt-0.5">{cust.state} &bull; {cust.pincode}</div>
-                            </div>
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
-                          {cust.maxDueDays} Days
-                        </td>
-                      </tr>
-                    ))}
+                    {(() => {
+                      const filtered = clients.filter((c) =>
+                        c.name.toLowerCase().includes(clientSearchQuery.toLowerCase()) ||
+                        c.mobileNumber.includes(clientSearchQuery)
+                      );
+
+                      if (filtered.length === 0) {
+                        return (
+                          <tr>
+                            <td colSpan={4} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                              No client records found.
+                            </td>
+                          </tr>
+                        );
+                      }
+
+                      return filtered.map((cust) => (
+                        <tr key={cust.id} className="hover:bg-zinc-50/10 transition-colors">
+                          <td className="px-6 py-4 font-bold text-zinc-900">{cust.name}</td>
+                          <td className="px-6 py-4 text-zinc-500 font-medium text-xs font-mono">
+                            <span className="flex items-center">
+                              <span className="mr-1.5 text-zinc-600 font-bold">📞</span>
+                              {cust.mobileNumber}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-zinc-500 text-xs">
+                            <span className="flex items-start">
+                              <span className="mr-1.5 mt-0.5 text-zinc-600 flex-shrink-0">📍</span>
+                              <div>
+                                <div className="font-semibold text-zinc-800">{cust.address}</div>
+                                <div className="text-[10px] text-zinc-500 font-medium mt-0.5">{cust.state} &bull; {cust.pincode}</div>
+                              </div>
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
+                            {cust.maxDueDays} Days
+                          </td>
+                        </tr>
+                      ));
+                    })()}
                   </tbody>
                 </table>
               </div>
@@ -212,76 +1013,43 @@ function MarketingDashboard() {
         </div>
       )}
 
-      {activeTab === 'campaigns' && (
-        <div className="space-y-6 animate-in fade-in duration-300">
-          <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm space-y-6">
-            <div>
-              <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Outreach & Branding Tracks</h3>
-              <p className="text-xs text-zinc-400 mt-1">Status of scheduled outreach campaigns and marketing lists.</p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {campaigns.map((camp) => (
-                <div
-                  key={camp.name}
-                  className={`p-5 border rounded-2xl space-y-4 flex flex-col justify-between hover:shadow-md transition-all duration-300 ${camp.bg}`}
-                >
-                  <div className="flex justify-between items-start">
-                    <span className="font-bold text-sm text-zinc-900 leading-tight">{camp.name}</span>
-                    <span className={`px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-md border ${camp.badge}`}>
-                      {camp.status}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center text-[10px] text-zinc-500 font-bold uppercase tracking-wider border-t border-zinc-150/40 pt-3">
-                    <span className="flex items-center">
-                      <FiLayers className="mr-1 h-3.5 w-3.5 text-zinc-400" /> {camp.channel}
-                    </span>
-                    <span>{camp.reach}</span>
-                  </div>
-                  {camp.conversion !== 'N/A' && (
-                    <div className="flex justify-between items-center text-[10px] text-zinc-500 font-bold border-t border-zinc-150/40 pt-2.5">
-                      <span>Conversion Rate:</span>
-                      <span className="text-emerald-600 font-mono font-bold text-xs">{camp.conversion}</span>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal - Quick-Create Lead */}
-      {isModalOpen && (
+      {/* Modal - Quick-Create Client */}
+      {isClientModalOpen && (
         <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
-              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Quick-Create Lead</h4>
+              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Quick-Create Client</h4>
               <button
-                onClick={() => setIsModalOpen(false)}
-                className="text-zinc-400 hover:text-zinc-600 text-xl font-bold transition-colors cursor-pointer"
+                onClick={() => setIsClientModalOpen(false)}
+                className="text-zinc-400 hover:text-zinc-600 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
               >
                 &times;
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              {formError && (
+            <form onSubmit={handleClientSubmit} className="p-6 space-y-4">
+              {clientError && (
                 <div className="bg-rose-50 text-rose-800 p-3 rounded-xl text-xs font-semibold border border-rose-100">
-                  {formError}
+                  {clientError}
+                </div>
+              )}
+
+              {clientSuccess && (
+                <div className="bg-emerald-50 text-emerald-800 p-3 rounded-xl text-xs font-semibold border border-emerald-100">
+                  {clientSuccess}
                 </div>
               )}
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                  Lead / Client Name
+                  Client / Lead Name
                 </label>
                 <input
                   type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleInputChange}
+                  value={clientForm.name}
+                  onChange={(e) => setClientForm({ ...clientForm, name: e.target.value })}
                   placeholder="e.g. Ramesh Patel"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
               </div>
@@ -293,11 +1061,10 @@ function MarketingDashboard() {
                   </label>
                   <input
                     type="text"
-                    name="mobileNumber"
-                    value={formData.mobileNumber}
-                    onChange={handleInputChange}
+                    value={clientForm.mobileNumber}
+                    onChange={(e) => setClientForm({ ...clientForm, mobileNumber: e.target.value })}
                     placeholder="e.g. 9876543210"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
                 </div>
@@ -307,10 +1074,9 @@ function MarketingDashboard() {
                   </label>
                   <input
                     type="number"
-                    name="maxDueDays"
-                    value={formData.maxDueDays}
-                    onChange={handleInputChange}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
+                    value={clientForm.maxDueDays}
+                    onChange={(e) => setClientForm({ ...clientForm, maxDueDays: Number(e.target.value) })}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
                 </div>
@@ -322,11 +1088,10 @@ function MarketingDashboard() {
                 </label>
                 <input
                   type="text"
-                  name="address"
-                  value={formData.address}
-                  onChange={handleInputChange}
+                  value={clientForm.address}
+                  onChange={(e) => setClientForm({ ...clientForm, address: e.target.value })}
                   placeholder="e.g. 100 Main St"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
               </div>
@@ -338,11 +1103,10 @@ function MarketingDashboard() {
                   </label>
                   <input
                     type="text"
-                    name="state"
-                    value={formData.state}
-                    onChange={handleInputChange}
+                    value={clientForm.state}
+                    onChange={(e) => setClientForm({ ...clientForm, state: e.target.value })}
                     placeholder="e.g. Gujarat"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
                     required
                   />
                 </div>
@@ -352,11 +1116,10 @@ function MarketingDashboard() {
                   </label>
                   <input
                     type="text"
-                    name="pincode"
-                    value={formData.pincode}
-                    onChange={handleInputChange}
+                    value={clientForm.pincode}
+                    onChange={(e) => setClientForm({ ...clientForm, pincode: e.target.value })}
                     placeholder="e.g. 380009"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
                 </div>
@@ -365,7 +1128,7 @@ function MarketingDashboard() {
               <div className="pt-4 flex space-x-3 justify-end">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={() => setIsClientModalOpen(false)}
                   className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                 >
                   Cancel
@@ -380,7 +1143,115 @@ function MarketingDashboard() {
                   ) : (
                     <FiSend className="mr-2 h-4 w-4" />
                   )}
-                  Submit Prospect
+                  Submit Client
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal - Record Payment Received */}
+      {isPaymentModalOpen && selectedClientForBills && (
+        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
+              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Record Payment Received</h4>
+              <button
+                onClick={() => setIsPaymentModalOpen(false)}
+                className="text-zinc-400 hover:text-zinc-600 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handlePaymentSubmit} className="p-6 space-y-4">
+              {paymentError && (
+                <div className="bg-rose-50 text-rose-800 p-3 rounded-xl text-xs font-semibold border border-rose-100">
+                  {paymentError}
+                </div>
+              )}
+
+              {paymentSuccess && (
+                <div className="bg-emerald-50 text-emerald-800 p-3 rounded-xl text-xs font-semibold border border-emerald-100">
+                  {paymentSuccess}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  Client / Payee
+                </label>
+                <div className="text-sm font-black text-zinc-900 bg-zinc-50 px-3.5 py-2 border border-zinc-200 rounded-xl">
+                  {selectedClientForBills.name}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Amount Received ($)
+                </label>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-zinc-500 font-bold text-sm">
+                    $
+                  </span>
+                  <input
+                    type="number"
+                    step="any"
+                    value={paymentForm.amount}
+                    onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
+                    placeholder="0.00"
+                    className="w-full pl-8 pr-4 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-800 font-mono bg-white"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Payment Date
+                </label>
+                <input
+                  type="date"
+                  value={paymentForm.date}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, date: e.target.value })}
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Summary / Payment Details
+                </label>
+                <textarea
+                  value={paymentForm.summary}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, summary: e.target.value })}
+                  placeholder="e.g. Check #1234 or Bank Transfer reference info..."
+                  rows={3}
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                />
+              </div>
+
+              <div className="pt-4 flex space-x-3 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsPaymentModalOpen(false)}
+                  className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={recordPaymentMutation.isPending}
+                  className="flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                >
+                  {recordPaymentMutation.isPending ? (
+                    <FiLoader className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <FiCheckCircle className="mr-2 h-4 w-4" />
+                  )}
+                  Save Payment
                 </button>
               </div>
             </form>

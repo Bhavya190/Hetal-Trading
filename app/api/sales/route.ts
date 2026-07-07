@@ -201,9 +201,9 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (currentUser.role !== Role.ACCOUNTANT && currentUser.role !== Role.ADMIN) {
+    if (currentUser.role !== Role.ACCOUNTANT && currentUser.role !== Role.ADMIN && currentUser.role !== Role.MARKETING) {
       return NextResponse.json(
-        { error: 'Forbidden: Only Accountants or Admins can modify bills' },
+        { error: 'Forbidden: Only Accountants, Admins, or Marketing Agents can modify bills' },
         { status: 403 }
       );
     }
