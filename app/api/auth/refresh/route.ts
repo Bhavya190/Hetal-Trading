@@ -9,8 +9,8 @@ export async function POST(req: NextRequest) {
 
     if (!refreshToken) {
       return NextResponse.json(
-        { error: 'Refresh token missing' },
-        { status: 401 }
+        { authenticated: false, error: 'Refresh token missing' },
+        { status: 200 }
       );
     }
 
@@ -18,8 +18,8 @@ export async function POST(req: NextRequest) {
     const decoded = verifyRefreshToken(refreshToken);
     if (!decoded) {
       return NextResponse.json(
-        { error: 'Invalid refresh token' },
-        { status: 401 }
+        { authenticated: false, error: 'Invalid refresh token' },
+        { status: 200 }
       );
     }
 
@@ -30,15 +30,15 @@ export async function POST(req: NextRequest) {
 
     if (!user) {
       return NextResponse.json(
-        { error: 'User not found' },
-        { status: 401 }
+        { authenticated: false, error: 'User not found' },
+        { status: 200 }
       );
     }
 
     if (!user.isActive) {
       return NextResponse.json(
-        { error: 'User is inactive' },
-        { status: 403 }
+        { authenticated: false, error: 'User is inactive' },
+        { status: 200 }
       );
     }
 
@@ -54,6 +54,7 @@ export async function POST(req: NextRequest) {
 
     // Prepare response
     const response = NextResponse.json({
+      authenticated: true,
       accessToken: newAccessToken,
       user: {
         id: user.id,

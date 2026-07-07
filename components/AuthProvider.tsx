@@ -36,6 +36,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshAccessToken = async (): Promise<string | null> => {
     try {
       const response = await axios.post('/api/auth/refresh');
+      
+      if (response.data && response.data.authenticated === false) {
+        setAccessToken(null);
+        setUser(null);
+        delete axios.defaults.headers.common['Authorization'];
+        return null;
+      }
+      
       const { accessToken: newAccessToken, user: loggedUser } = response.data;
       
       setAccessToken(newAccessToken);
