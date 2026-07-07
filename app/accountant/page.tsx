@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import DashboardShell from '@/components/DashboardShell';
-import AccountantNav from './components/AccountantNav';
 import InvoiceModal from './components/InvoiceModal';
+import { useSearchParams, useRouter } from 'next/navigation';
+import * as XLSX from 'xlsx';
 import {
   FiFileText,
   FiBox,
@@ -16,7 +17,18 @@ import {
   FiCheckCircle,
   FiTrendingUp,
   FiDollarSign,
-  FiRefreshCw
+  FiRefreshCw,
+  FiShoppingBag,
+  FiActivity,
+  FiDownload,
+  FiShare2,
+  FiPrinter,
+  FiCalendar,
+  FiSearch,
+  FiAlertCircle,
+  FiCheck,
+  FiInfo,
+  FiX
 } from 'react-icons/fi';
 
 interface Product {
@@ -44,21 +56,34 @@ interface BillingItem {
   productId: string;
   quantity: number;
   extraCharges: number;
+  amount: number; // custom editable sale amount
 }
 
-export default function AccountantPage() {
+function AccountantDashboard() {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'billing' | 'products' | 'clients'>('billing');
-  const [billingDept, setBillingDept] = useState<'RE' | 'PHD'>('RE');
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  // Tab from URL query params (default is 'dashboard')
+  const activeTab = (searchParams.get('tab') as 'dashboard' | 'daily-entry' | 'bills' | 'clients' | 'products') || 'dashboard';
   
-  // Billing States
+  const [billingDept, setBillingDept] = useState<'RE' | 'PHD'>('RE');
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
+  
+  // Daily Entry States
+  const [isDailyEntryModalOpen, setIsDailyEntryModalOpen] = useState(false);
   const [billingClientId, setBillingClientId] = useState('');
   const [billNumber, setBillNumber] = useState('');
   const [billingItems, setBillingItems] = useState<BillingItem[]>([
-    { id: '1', productId: '', quantity: 1, extraCharges: 0 }
+    { id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }
   ]);
   const [billingError, setBillingError] = useState('');
   const [invoiceSales, setInvoiceSales] = useState<any[] | null>(null);
+
+  // Bills List Filters
+  const [billSearchQuery, setBillSearchQuery] = useState('');
+  const [billClientFilter, setBillClientFilter] = useState('');
+  const [billStatusFilter, setBillStatusFilter] = useState('ALL'); // ALL, PAID, DUE
 
   // Product Modals
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
@@ -84,16 +109,6 @@ export default function AccountantPage() {
     maxDueDays: 30
   });
   const [clientError, setClientError] = useState('');
-
-  // Generate unique bill number on load
-  const generateBillNumber = () => {
-    const num = Math.floor(100000 + Math.random() * 900000);
-    setBillNumber(`B-${num}`);
-  };
-
-  useEffect(() => {
-    generateBillNumber();
-  }, []);
 
   // Fetch Products
   const { data: products, isLoading: productsLoading } = useQuery<Product[]>({
@@ -124,6 +139,38 @@ export default function AccountantPage() {
 
   // Filter products by currently selected department
   const filteredProducts = products?.filter((p) => p.productFrom === billingDept) || [];
+
+  // Metrics calculation for cards (Dashboard)
+  const salesHistoryList = salesHistory || [];
+  const totalClients = clients?.length || 0;
+  const totalProducts = products?.length || 0;
+
+  // Total Due Payment (Sum of amount + extraCharges for unpaid sales)
+  const totalDuePayment = salesHistoryList
+    .filter((s) => !s.isPaid)
+    .reduce((sum, s) => sum + s.amount + s.extraCharges, 0);
+
+  // Revenue this month
+  const currentMonth = new Date().getMonth();
+  const currentYear = new Date().getFullYear();
+  const monthlySales = salesHistoryList.filter((s) => {
+    const d = new Date(s.date);
+    return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+  });
+  const monthlyRevenue = monthlySales.reduce((sum, s) => sum + s.amount + s.extraCharges, 0);
+
+  // Profit calculation (Sale amount - cost price calculated using product purchasePrice)
+  const monthlyProfit = monthlySales.reduce((sum, s) => {
+    const costPrice = s.product ? s.product.purchasePrice : 0;
+    const saleProfit = s.amount - (s.quantity * costPrice);
+    return sum + saleProfit;
+  }, 0);
+
+  const totalProfitAllTime = salesHistoryList.reduce((sum, s) => {
+    const costPrice = s.product ? s.product.purchasePrice : 0;
+    const saleProfit = s.amount - (s.quantity * costPrice);
+    return sum + saleProfit;
+  }, 0);
 
   // Mutations
   const createProductMutation = useMutation({
@@ -188,36 +235,48 @@ export default function AccountantPage() {
     }
   });
 
+  // Toggle sale isPaid status PUT request
+  const togglePaymentMutation = useMutation({
+    mutationFn: async ({ saleId, isPaid }: { saleId: number; isPaid: boolean }) => {
+      const res = await axios.put('/api/sales', { saleId, isPaid });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+    }
+  });
+
   const generateBillMutation = useMutation({
-    mutationFn: async (data: { billNumber: string; clientId: string; items: any[] }) => {
+    mutationFn: async (data: { billNumber: string; clientId: string; items: any[]; date: string }) => {
       const res = await axios.post('/api/sales', data);
       return res.data;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['sales-history'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
-      setInvoiceSales(data); // Open invoice printable modal
-      setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0 }]);
+      setInvoiceSales(data); // Open invoice modal
+      setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
       setBillingClientId('');
       setBillingError('');
-      generateBillNumber(); // Prepare next bill number
+      setBillNumber(''); // Reset to empty
+      setIsDailyEntryModalOpen(false); // Close the popup modal
     },
     onError: (err: any) => {
       setBillingError(err.response?.data?.error || 'Failed to process transaction');
     }
   });
 
-  // Spreadsheet row manipulation handlers
+  // Daily entry row manipulators
   const handleAddRow = () => {
     const newId = (billingItems.length + 1).toString();
     setBillingItems([
       ...billingItems,
-      { id: newId, productId: '', quantity: 1, extraCharges: 0 }
+      { id: newId, productId: '', quantity: 1, extraCharges: 0, amount: 0 }
     ]);
   };
 
   const handleRemoveRow = (rowId: string) => {
-    if (billingItems.length === 1) return; // Keep at least one row
+    if (billingItems.length === 1) return;
     setBillingItems(billingItems.filter((item) => item.id !== rowId));
   };
 
@@ -225,10 +284,18 @@ export default function AccountantPage() {
     setBillingItems(
       billingItems.map((item) => {
         if (item.id === rowId) {
-          return {
-            ...item,
-            [field]: value
-          };
+          const updatedItem = { ...item, [field]: value };
+          
+          // Auto calculate default selling amount if product or quantity changes
+          if (field === 'productId' || field === 'quantity') {
+            const prodId = field === 'productId' ? value : item.productId;
+            const qty = field === 'quantity' ? Number(value) : item.quantity;
+            const prod = products?.find((p) => p.id === Number(prodId));
+            if (prod) {
+              updatedItem.amount = qty * prod.purchasePrice;
+            }
+          }
+          return updatedItem;
         }
         return item;
       })
@@ -247,8 +314,12 @@ export default function AccountantPage() {
       setBillingError('Bill number is required.');
       return;
     }
+    if (!selectedDate) {
+      setBillingError('Date is required.');
+      return;
+    }
 
-    // Validate each row
+    // Validate entries
     for (const item of billingItems) {
       if (!item.productId) {
         setBillingError('Please select a product for all rows.');
@@ -258,7 +329,6 @@ export default function AccountantPage() {
         setBillingError('Quantity must be greater than 0.');
         return;
       }
-      // Check stock locally
       const product = products?.find((p) => p.id === Number(item.productId));
       if (product && product.inventory < item.quantity) {
         setBillingError(`Insufficient inventory for ${product.name}. Available: ${product.inventory}`);
@@ -269,31 +339,115 @@ export default function AccountantPage() {
     const payload = {
       billNumber,
       clientId: billingClientId,
+      date: selectedDate,
       items: billingItems.map((item) => ({
         productId: item.productId,
         quantity: item.quantity,
-        extraCharges: item.extraCharges
+        extraCharges: item.extraCharges,
+        amount: item.amount // custom selling price
       }))
     };
 
     generateBillMutation.mutate(payload);
   };
 
-  // Helper calculation for grand total in billing form
   const getBillingTotals = () => {
     let sub = 0;
     let extra = 0;
     billingItems.forEach((item) => {
-      const product = products?.find((p) => p.id === Number(item.productId));
-      if (product) {
-        sub += item.quantity * product.purchasePrice;
-      }
+      sub += Number(item.amount) || 0;
       extra += Number(item.extraCharges) || 0;
     });
     return { sub, extra, grand: sub + extra };
   };
 
   const totals = getBillingTotals();
+
+  // Excel Exporter
+  const exportToExcel = () => {
+    const exportData = filteredSales.map((s) => {
+      const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+      return {
+        'Bill Number': s.billNumber,
+        'Date': new Date(s.date).toLocaleDateString(),
+        'Client Name': s.client.name,
+        'Mobile Number': s.client.mobileNumber,
+        'Product': s.product.name,
+        'Department': s.product.productFrom,
+        'Quantity': s.quantity,
+        'Unit': s.product.unit,
+        'Amount ($)': s.amount,
+        'Extra Charges ($)': s.extraCharges,
+        'Total Invoice ($)': s.amount + s.extraCharges,
+        'Days Outstanding': days,
+        'Allowed Term (Days)': s.client.maxDueDays,
+        'Payment Status': s.isPaid ? 'PAID' : 'DUE'
+      };
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Bills ledger');
+    XLSX.writeFile(workbook, `Raksha_Patel_Invoices_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  // WhatsApp Share formatter
+  const shareWhatsApp = (sale: any) => {
+    const days = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+    const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days elapsed)`;
+    const text = 
+      `*Raksha & Patel Portal Invoice*\n` +
+      `--------------------------------\n` +
+      `*Bill Number:* ${sale.billNumber}\n` +
+      `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
+      `*Client:* ${sale.client.name}\n` +
+      `*Mobile:* ${sale.client.mobileNumber}\n` +
+      `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
+      `*Quantity:* ${sale.quantity} ${sale.product.unit}(s)\n` +
+      `*Subtotal:* $${sale.amount.toFixed(2)}\n` +
+      `*Extra Charges:* $${sale.extraCharges.toFixed(2)}\n` +
+      `*Grand Total:* $${(sale.amount + sale.extraCharges).toFixed(2)}\n` +
+      `*Payment Status:* ${statusText}\n` +
+      `--------------------------------\n` +
+      `Thank you for doing business with us!`;
+    window.open(`https://api.whatsapp.com/send?phone=91${sale.client.mobileNumber}&text=${encodeURIComponent(text)}`, '_blank');
+  };
+
+  // Filter Sales list (for Bills ledger view)
+  const filteredSales = salesHistoryList.filter((s) => {
+    // Search bill number or product name
+    const matchesSearch = 
+      s.billNumber.toLowerCase().includes(billSearchQuery.toLowerCase()) ||
+      s.product.name.toLowerCase().includes(billSearchQuery.toLowerCase());
+    
+    // Filter client
+    const matchesClient = billClientFilter === '' || s.clientId === Number(billClientFilter);
+    
+    // Filter payment status
+    const matchesStatus = 
+      billStatusFilter === 'ALL' ||
+      (billStatusFilter === 'PAID' && s.isPaid) ||
+      (billStatusFilter === 'DUE' && !s.isPaid);
+
+    return matchesSearch && matchesClient && matchesStatus;
+  });
+
+  const getTabTitle = () => {
+    switch (activeTab) {
+      case 'dashboard':
+        return 'Accountant Dashboard';
+      case 'daily-entry':
+        return 'Daily Entry desk';
+      case 'bills':
+        return 'Bills & Invoices Ledger';
+      case 'clients':
+        return 'Client Directory';
+      case 'products':
+        return 'Product Catalog';
+      default:
+        return 'Accountant Portal';
+    }
+  };
 
   // Product edit setup
   const openEditProduct = (prod: Product) => {
@@ -302,49 +456,774 @@ export default function AccountantPage() {
   };
 
   return (
-    <DashboardShell sidebarNav={<AccountantNav />} title="Accountant Billing & Catalog Panel">
+    <DashboardShell title={getTabTitle()}>
       
-      {/* Tab Navigation header */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-4 rounded-xl shadow-sm border flex flex-wrap justify-between items-center gap-4">
-        <div className="flex space-x-1">
-          <button
-            onClick={() => setActiveTab('billing')}
-            className={`flex items-center px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
-              activeTab === 'billing'
-                ? 'bg-zinc-900 text-white'
-                : 'text-zinc-600 hover:bg-zinc-100'
-            }`}
-          >
-            <FiFileText className="mr-2" />
-            Billing Desk
-          </button>
-          <button
-            onClick={() => setActiveTab('products')}
-            className={`flex items-center px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
-              activeTab === 'products'
-                ? 'bg-zinc-900 text-white'
-                : 'text-zinc-600 hover:bg-zinc-100'
-            }`}
-          >
-            <FiBox className="mr-2" />
-            Product Catalog
-          </button>
-          <button
-            onClick={() => setActiveTab('clients')}
-            className={`flex items-center px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
-              activeTab === 'clients'
-                ? 'bg-zinc-900 text-white'
-                : 'text-zinc-600 hover:bg-zinc-100'
-            }`}
-          >
-            <FiUsers className="mr-2" />
-            Client Directory
-          </button>
-        </div>
+      {/* 1. Dashboard Tab */}
+      {activeTab === 'dashboard' && (
+        <div className="space-y-8 animate-in fade-in duration-300">
+          {/* Dashboard Summary KPI Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+            {/* KPI 1: Clients */}
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
+              <div className="flex justify-between items-center">
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">Total Clients</span>
+                <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+                  <FiUsers className="h-4.5 w-4.5" />
+                </div>
+              </div>
+              <div className="mt-4">
+                <span className="text-2xl font-black text-zinc-900 leading-none">{totalClients}</span>
+                <p className="text-[10px] text-zinc-400 mt-1 font-semibold">Active Profiles</p>
+              </div>
+            </div>
 
-        {/* Tab specific action buttons */}
-        <div>
-          {activeTab === 'products' && (
+            {/* KPI 2: Products */}
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
+              <div className="flex justify-between items-center">
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">Total Products</span>
+                <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
+                  <FiBox className="h-4.5 w-4.5" />
+                </div>
+              </div>
+              <div className="mt-4">
+                <span className="text-2xl font-black text-zinc-900 leading-none">{totalProducts}</span>
+                <p className="text-[10px] text-zinc-400 mt-1 font-semibold">Specifications catalog</p>
+              </div>
+            </div>
+
+            {/* KPI 3: Due Payment */}
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
+              <div className="flex justify-between items-center">
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-600">Due Payment</span>
+                <div className="p-2 rounded-xl bg-rose-50 text-rose-600">
+                  <FiAlertCircle className="h-4.5 w-4.5" />
+                </div>
+              </div>
+              <div className="mt-4">
+                <span className="text-2xl font-black text-rose-600 font-mono leading-none">
+                  ${totalDuePayment.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+                <p className="text-[10px] text-rose-500 font-bold mt-1 uppercase tracking-wider">Total Outstanding</p>
+              </div>
+            </div>
+
+            {/* KPI 4: Monthly Revenue */}
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
+              <div className="flex justify-between items-center">
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-600">Month's Revenue</span>
+                <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                  <FiDollarSign className="h-4.5 w-4.5" />
+                </div>
+              </div>
+              <div className="mt-4">
+                <span className="text-2xl font-black text-emerald-600 font-mono leading-none">
+                  ${monthlyRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+                <p className="text-[10px] text-zinc-400 mt-1 font-semibold">Current Calendar Month</p>
+              </div>
+            </div>
+
+            {/* KPI 5: Month's Profit */}
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
+              <div className="flex justify-between items-center">
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-600">Total Month Profit</span>
+                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                  <FiTrendingUp className="h-4.5 w-4.5" />
+                </div>
+              </div>
+              <div className="mt-4">
+                <span className="text-2xl font-black text-indigo-600 font-mono leading-none">
+                  ${monthlyProfit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+                <p className="text-[10px] text-indigo-500 font-bold mt-1 uppercase tracking-wider">Net Profit (Margin)</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Additional analytical layout components */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm space-y-6">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">General Ledger overview</h3>
+                <p className="text-xs text-zinc-400 mt-1">Brief status summary of all accounts transacted.</p>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex justify-between items-center border-b border-zinc-100 pb-3">
+                  <div className="flex items-center space-x-2">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
+                    <span className="text-xs font-semibold text-zinc-700">Total Profit (All-Time)</span>
+                  </div>
+                  <span className="text-sm font-bold text-zinc-900 font-mono">${totalProfitAllTime.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between items-center border-b border-zinc-100 pb-3">
+                  <div className="flex items-center space-x-2">
+                    <span className="h-2 w-2 rounded-full bg-blue-500"></span>
+                    <span className="text-xs font-semibold text-zinc-700">RE Dept Sales logged</span>
+                  </div>
+                  <span className="text-sm font-bold text-zinc-900 font-mono">
+                    ${salesHistoryList.filter(s => s.product?.productFrom === 'RE').reduce((sum, s) => sum + s.amount + s.extraCharges, 0).toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center pb-1">
+                  <div className="flex items-center space-x-2">
+                    <span className="h-2 w-2 rounded-full bg-violet-500"></span>
+                    <span className="text-xs font-semibold text-zinc-700">PHD Dept Sales logged</span>
+                  </div>
+                  <span className="text-sm font-bold text-zinc-900 font-mono">
+                    ${salesHistoryList.filter(s => s.product?.productFrom === 'PHD').reduce((sum, s) => sum + s.amount + s.extraCharges, 0).toFixed(2)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm space-y-4 flex flex-col justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Quick Shortcuts</h3>
+                <p className="text-xs text-zinc-400 mt-1">Direct tabs routing access.</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3.5">
+                <button
+                  onClick={() => router.push('/accountant?tab=daily-entry')}
+                  className="flex flex-col items-center justify-center p-4 border border-zinc-200 hover:border-indigo-500 hover:bg-indigo-50/10 rounded-2xl transition-all space-y-2 group cursor-pointer"
+                >
+                  <FiFileText className="h-5 w-5 text-zinc-400 group-hover:text-indigo-600 transition-colors" />
+                  <span className="text-2xs font-bold text-zinc-700">Sells Entry</span>
+                </button>
+                <button
+                  onClick={() => router.push('/accountant?tab=bills')}
+                  className="flex flex-col items-center justify-center p-4 border border-zinc-200 hover:border-indigo-500 hover:bg-indigo-50/10 rounded-2xl transition-all space-y-2 group cursor-pointer"
+                >
+                  <FiShoppingBag className="h-5 w-5 text-zinc-400 group-hover:text-indigo-600 transition-colors" />
+                  <span className="text-2xs font-bold text-zinc-700">Manage Bills</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. Daily Entry Tab (Updated to show log table and popup modal) */}
+      {activeTab === 'daily-entry' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          {/* Daily Sells Toolbar */}
+          <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div>
+              <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Daily Sales Log</h3>
+              <p className="text-xs text-zinc-400 mt-1">Detailed history logs of sells entry records for this period.</p>
+            </div>
+            <button
+              onClick={() => {
+                setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
+                setBillingClientId('');
+                setBillNumber('');
+                setBillingError('');
+                setIsDailyEntryModalOpen(true);
+              }}
+              className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-950 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
+            >
+              <FiPlus className="mr-1.5 h-4 w-4" /> Record New Entry
+            </button>
+          </div>
+
+          {/* Daily Logs Table */}
+          <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+            {salesLoading ? (
+              <div className="p-12 text-center text-zinc-400">
+                <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+                <span className="text-xs font-semibold text-zinc-500">Loading daily sales log...</span>
+              </div>
+            ) : salesHistoryList.length === 0 ? (
+              <div className="p-12 text-center text-zinc-500 text-sm font-semibold">
+                No daily entry logs recorded yet. Click '+ Record New Entry' to start.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                  <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                    <tr>
+                      <th className="px-6 py-4">Bill No</th>
+                      <th className="px-6 py-4">Date</th>
+                      <th className="px-6 py-4">Client</th>
+                      <th className="px-6 py-4">Product Name</th>
+                      <th className="px-6 py-4 text-right">Quantity</th>
+                      <th className="px-6 py-4 text-right">Total Price</th>
+                      <th className="px-6 py-4 text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                    {salesHistoryList.slice(0, 30).map((sale) => (
+                      <tr key={sale.id} className="hover:bg-zinc-50/10 transition-colors">
+                        <td className="px-6 py-4 font-mono font-bold text-zinc-900 text-xs">{sale.billNumber}</td>
+                        <td className="px-6 py-4 text-zinc-450 text-xs">{new Date(sale.date).toLocaleDateString()}</td>
+                        <td className="px-6 py-4 font-bold text-zinc-900">{sale.client.name}</td>
+                        <td className="px-6 py-4 font-medium text-zinc-700">{sale.product.name} ({sale.product.productFrom})</td>
+                        <td className="px-6 py-4 text-right font-mono text-xs">{sale.quantity} {sale.product.unit}s</td>
+                        <td className="px-6 py-4 text-right font-bold font-mono text-xs">${(sale.amount + sale.extraCharges).toFixed(2)}</td>
+                        <td className="px-6 py-4 text-center">
+                          <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${
+                            sale.isPaid
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                              : 'bg-rose-100 text-rose-800 border-rose-200'
+                          }`}>
+                            {sale.isPaid ? 'PAID' : 'DUE'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Record New Entry POPUP Modal */}
+          {isDailyEntryModalOpen && (
+            <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+              <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-5xl overflow-hidden animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
+                {/* Modal Header */}
+                <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
+                  <div>
+                    <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Record New Daily Sales Entries</h4>
+                    <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">Fill out sales transaction parameters and product grid rows.</p>
+                  </div>
+                  <button
+                    onClick={() => setIsDailyEntryModalOpen(false)}
+                    className="text-zinc-400 hover:text-zinc-800 text-xl font-bold transition-colors cursor-pointer"
+                  >
+                    &times;
+                  </button>
+                </div>
+
+                {/* Modal Form Scroll Area */}
+                <form onSubmit={handleBillingSubmit} className="flex-1 flex flex-col overflow-hidden">
+                  <div className="p-6 space-y-6 overflow-y-auto flex-1">
+                    {billingError && (
+                      <div className="bg-rose-50 text-rose-800 p-3.5 rounded-xl text-xs font-semibold border border-rose-100">
+                        {billingError}
+                      </div>
+                    )}
+
+                    {/* Section 1: Transaction Params */}
+                    <div className="bg-zinc-50/30 p-5 rounded-2xl border border-zinc-200/50 space-y-5">
+                      <div className="flex items-center space-x-2 pb-2 border-b border-zinc-100">
+                        <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-indigo-600 font-bold text-[10px]">1</span>
+                        <h5 className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Transaction parameters</h5>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
+                        {/* Date */}
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                            Entry Date
+                          </label>
+                          <input
+                            type="date"
+                            value={selectedDate}
+                            onChange={(e) => setSelectedDate(e.target.value)}
+                            className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                            required
+                          />
+                        </div>
+
+                        {/* Client */}
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                            Select Client
+                          </label>
+                          <select
+                            value={billingClientId}
+                            onChange={(e) => setBillingClientId(e.target.value)}
+                            className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                            required
+                          >
+                            <option value="">-- Select Client --</option>
+                            {clients?.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name} ({c.mobileNumber})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Dept Toggle */}
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                            Product Dept
+                          </label>
+                          <div className="flex border border-zinc-200 rounded-xl p-1 bg-white h-10 items-center">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBillingDept('RE');
+                                setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
+                              }}
+                              className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                                billingDept === 'RE'
+                                  ? 'bg-zinc-900 text-white shadow-sm'
+                                  : 'text-zinc-700 hover:text-zinc-900'
+                              }`}
+                            >
+                              RE
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBillingDept('PHD');
+                                setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
+                              }}
+                              className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                                billingDept === 'PHD'
+                                  ? 'bg-zinc-900 text-white shadow-sm'
+                                  : 'text-zinc-700 hover:text-zinc-900'
+                              }`}
+                            >
+                              PHD
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Bill Number */}
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                            Manual Bill Number
+                          </label>
+                          <input
+                            type="text"
+                            value={billNumber}
+                            onChange={(e) => setBillNumber(e.target.value)}
+                            placeholder="Enter Bill Number manually..."
+                            className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-mono font-bold text-zinc-800"
+                            required
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Section 2: Items Table */}
+                    <div className="border border-zinc-200 rounded-2xl overflow-hidden">
+                      <div className="p-4 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/30">
+                        <div className="flex items-center space-x-2">
+                          <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-indigo-600 font-bold text-[10px]">2</span>
+                          <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Sells entry grid table</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleAddRow}
+                          className="flex items-center px-3 py-1.5 text-2xs font-bold text-indigo-600 border border-indigo-100 hover:bg-indigo-50/50 rounded-lg transition-all bg-white shadow-2xs cursor-pointer"
+                        >
+                          <FiPlus className="mr-1 h-3 w-3" /> Add Row
+                        </button>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                          <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                            <tr>
+                              <th className="px-5 py-3 w-[35%]">Product Specifications</th>
+                              <th className="px-5 py-3 w-[15%]">Serial / SKU</th>
+                              <th className="px-5 py-3 w-[12%] text-right font-semibold">Qty</th>
+                              <th className="px-5 py-3 w-[18%] text-right font-semibold">Amount ($)</th>
+                              <th className="px-5 py-3 w-[12%] text-right font-semibold">Extra ($)</th>
+                              <th className="px-5 py-3 w-[15%] text-right font-semibold">Row Total</th>
+                              <th className="px-5 py-3 text-center w-[8%]">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-zinc-100 bg-white text-zinc-800">
+                            {billingItems.map((item) => {
+                              const selectedProduct = products?.find((p) => p.id === Number(item.productId));
+                              const serial = selectedProduct?.serialNumber || '-';
+                              const unit = selectedProduct?.unit || 'meter';
+                              const rowTotal = (Number(item.amount) || 0) + (Number(item.extraCharges) || 0);
+
+                              return (
+                                <tr key={item.id} className="hover:bg-zinc-50/10 transition-all duration-150">
+                                  <td className="px-5 py-3">
+                                    <select
+                                      value={item.productId}
+                                      onChange={(e) => handleRowChange(item.id, 'productId', e.target.value)}
+                                      className="w-full px-3 py-2 border border-zinc-200 rounded-xl bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                                      required
+                                    >
+                                      <option value="">-- Choose Product --</option>
+                                      {filteredProducts.map((p) => (
+                                        <option key={p.id} value={p.id}>
+                                          {p.name} (${p.purchasePrice.toFixed(2)} / {p.unit}) &bull; Stock: {p.inventory}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </td>
+                                  <td className="px-5 py-3 text-zinc-500 font-mono font-medium text-xs">
+                                    {serial}
+                                  </td>
+                                  <td className="px-5 py-3">
+                                    <div className="flex items-center justify-end space-x-1">
+                                      <input
+                                        type="number"
+                                        step="any"
+                                        min={0.01}
+                                        value={item.quantity}
+                                        onChange={(e) => handleRowChange(item.id, 'quantity', Number(e.target.value))}
+                                        className="w-16 px-2 py-1.5 border border-zinc-200 rounded-lg text-right text-sm font-semibold text-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors"
+                                        required
+                                      />
+                                      <span className="text-[10px] text-zinc-400 font-bold uppercase">{unit}</span>
+                                    </div>
+                                  </td>
+                                  <td className="px-5 py-3">
+                                    <div className="flex items-center justify-end space-x-1.5">
+                                      <input
+                                        type="number"
+                                        step="any"
+                                        min={0}
+                                        value={item.amount}
+                                        onChange={(e) => handleRowChange(item.id, 'amount', Number(e.target.value))}
+                                        className="w-22 px-2 py-1.5 border border-zinc-200 rounded-lg text-right text-sm font-bold text-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors"
+                                        required
+                                      />
+                                    </div>
+                                  </td>
+                                  <td className="px-5 py-3">
+                                    <input
+                                      type="number"
+                                      step="any"
+                                      min={0}
+                                      value={item.extraCharges}
+                                      onChange={(e) => handleRowChange(item.id, 'extraCharges', Number(e.target.value))}
+                                      className="w-16 px-2 py-1.5 border border-zinc-200 rounded-lg text-right text-sm font-semibold text-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors"
+                                      required
+                                    />
+                                  </td>
+                                  <td className="px-5 py-3 text-right font-bold text-zinc-900 font-mono text-xs">
+                                    ${rowTotal.toFixed(2)}
+                                  </td>
+                                  <td className="px-5 py-3 text-center">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveRow(item.id)}
+                                      disabled={billingItems.length === 1}
+                                      className="text-zinc-600 hover:text-rose-600 disabled:text-zinc-300 p-1 rounded-lg hover:bg-rose-50 disabled:bg-transparent transition-all cursor-pointer"
+                                    >
+                                      <FiTrash2 className="h-4 w-4" />
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Modal Footer */}
+                  <div className="p-5 border-t border-zinc-150 bg-zinc-50/30 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <div className="flex space-x-6 text-xs text-zinc-500 font-medium">
+                      <div>
+                        <span>Subtotal: </span>
+                        <span className="font-bold text-zinc-800 font-mono">${totals.sub.toFixed(2)}</span>
+                      </div>
+                      <div>
+                        <span>Extra: </span>
+                        <span className="font-bold text-zinc-800 font-mono">${totals.extra.toFixed(2)}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center space-x-4">
+                      <div className="text-right">
+                        <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Grand Total</span>
+                        <span className="text-xl font-black text-emerald-600 font-mono">${totals.grand.toFixed(2)}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsDailyEntryModalOpen(false)}
+                        className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={generateBillMutation.isPending}
+                        className="flex items-center px-6 py-2.5 bg-gradient-to-r from-zinc-900 to-zinc-800 hover:from-indigo-600 hover:to-indigo-700 disabled:from-zinc-400 disabled:to-zinc-400 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer"
+                      >
+                        {generateBillMutation.isPending && (
+                          <FiLoader className="mr-2 animate-spin" />
+                        )}
+                        Save Entry
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 3. Bills List Tab */}
+      {activeTab === 'bills' && (
+        <div className="space-y-6 animate-in fade-in duration-300 no-print">
+          {/* Bills Control Toolbar */}
+          <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between">
+            {/* Left side: Search & filters */}
+            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+              {/* Search text */}
+              <div className="relative flex-1 md:flex-initial">
+                <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
+                  <FiSearch className="h-4 w-4" />
+                </span>
+                <input
+                  type="text"
+                  placeholder="Search Invoice ID or Product..."
+                  value={billSearchQuery}
+                  onChange={(e) => setBillSearchQuery(e.target.value)}
+                  className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full md:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
+                />
+              </div>
+
+              {/* Client Filter dropdown */}
+              <select
+                value={billClientFilter}
+                onChange={(e) => setBillClientFilter(e.target.value)}
+                className="px-3 py-2 border border-zinc-200 rounded-xl text-xs bg-white text-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all cursor-pointer"
+              >
+                <option value="">-- All Clients --</option>
+                {clients?.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+
+              {/* Payment status filter dropdown */}
+              <select
+                value={billStatusFilter}
+                onChange={(e) => setBillStatusFilter(e.target.value)}
+                className="px-3 py-2 border border-zinc-200 rounded-xl text-xs bg-white text-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all cursor-pointer"
+              >
+                <option value="ALL">All Payments</option>
+                <option value="PAID">PAID only</option>
+                <option value="DUE">DUE only</option>
+              </select>
+            </div>
+
+            {/* Right side: Exports */}
+            <div className="flex space-x-3.5">
+              <button
+                onClick={exportToExcel}
+                className="flex items-center px-4 py-2 border border-zinc-200 hover:border-emerald-200 hover:bg-emerald-50/20 text-emerald-700 bg-white text-xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+              >
+                <FiDownload className="mr-1.5 h-3.5 w-3.5" /> Export Excel
+              </button>
+              <button
+                onClick={() => window.print()}
+                className="flex items-center px-4 py-2 border border-zinc-200 hover:border-indigo-200 hover:bg-indigo-50/20 text-indigo-700 bg-white text-xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+              >
+                <FiPrinter className="mr-1.5 h-3.5 w-3.5" /> Print / PDF
+              </button>
+            </div>
+          </div>
+
+          {/* Bills Grid Ledger */}
+          <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden print-invoice-card">
+            <div className="p-6 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/20">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Invoices registry</h3>
+                <p className="text-xs text-zinc-400 mt-1">Audit ledger of client billing transactions, outstanding days, and status.</p>
+              </div>
+            </div>
+
+            {salesLoading ? (
+              <div className="p-12 text-center text-zinc-400">
+                <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+                <span className="text-xs font-semibold text-zinc-500">Loading invoice registry...</span>
+              </div>
+            ) : filteredSales.length === 0 ? (
+              <div className="p-12 text-center text-zinc-500 text-sm font-semibold">No invoices match the current query filter.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                  <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                    <tr>
+                      <th className="px-6 py-4">Invoice ID</th>
+                      <th className="px-6 py-4">Date</th>
+                      <th className="px-6 py-4">Client Name</th>
+                      <th className="px-6 py-4">Product Specs</th>
+                      <th className="px-6 py-4 text-right">Quantity</th>
+                      <th className="px-6 py-4 text-right">Total Price</th>
+                      <th className="px-6 py-4 text-center">Days Elapsed</th>
+                      <th className="px-6 py-4 text-center">Terms Limit</th>
+                      <th className="px-6 py-4 text-center">Payment status</th>
+                      <th className="px-6 py-4 text-right no-print">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                    {filteredSales.map((sale) => {
+                      // Days elapsed calculation
+                      const daysElapsed = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+                      const isOverdue = !sale.isPaid && daysElapsed > sale.client.maxDueDays;
+
+                      return (
+                        <tr 
+                          key={sale.id} 
+                          className={`transition-colors ${
+                            isOverdue 
+                              ? 'bg-rose-50/30 hover:bg-rose-100/20 border-l-4 border-l-rose-500' 
+                              : 'hover:bg-zinc-50/10'
+                          }`}
+                        >
+                          {/* Bill Number */}
+                          <td className="px-6 py-3.5 font-bold text-zinc-900 font-mono text-xs">{sale.billNumber}</td>
+                          
+                          {/* Date */}
+                          <td className="px-6 py-3.5 text-zinc-400 text-xs">
+                            {new Date(sale.date).toLocaleDateString()}
+                          </td>
+
+                          {/* Client */}
+                          <td className="px-6 py-3.5 font-bold text-zinc-900">
+                            <div>{sale.client.name}</div>
+                            <span className="text-[10px] text-zinc-400 font-mono font-medium">{sale.client.mobileNumber}</span>
+                          </td>
+
+                          {/* Product */}
+                          <td className="px-6 py-3.5 font-medium text-zinc-700">
+                            <div>{sale.product.name}</div>
+                            <span className="inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-zinc-100 text-zinc-500 mt-0.5 border border-zinc-200/50">
+                              {sale.product.productFrom}
+                            </span>
+                          </td>
+
+                          {/* Qty */}
+                          <td className="px-6 py-3.5 text-right font-mono font-medium text-xs">
+                            {sale.quantity} {sale.product.unit}s
+                          </td>
+
+                          {/* Price */}
+                          <td className="px-6 py-3.5 text-right font-bold text-zinc-900 font-mono text-xs">
+                            ${(sale.amount + sale.extraCharges).toFixed(2)}
+                          </td>
+
+                          {/* Days elapsed */}
+                          <td className={`px-6 py-3.5 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
+                            {daysElapsed} day(s)
+                          </td>
+
+                          {/* Term limit */}
+                          <td className="px-6 py-3.5 text-center font-mono font-medium text-xs text-zinc-500">
+                            {sale.client.maxDueDays} Days
+                          </td>
+
+                          {/* Status and status toggle toggle */}
+                          <td className="px-6 py-3.5 text-center">
+                            <button
+                              onClick={() => {
+                                togglePaymentMutation.mutate({ saleId: sale.id, isPaid: !sale.isPaid });
+                              }}
+                              className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ${
+                                sale.isPaid
+                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                  : 'bg-rose-100 text-rose-800 border-rose-200'
+                              }`}
+                              title="Click to toggle status"
+                            >
+                              <span className={`h-1.5 w-1.5 rounded-full ${sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                              <span>{sale.isPaid ? 'PAID' : 'DUE'}</span>
+                            </button>
+                          </td>
+
+                          {/* Actions */}
+                          <td className="px-6 py-3.5 text-right no-print">
+                            <div className="flex items-center justify-end space-x-2">
+                              {/* WhatsApp share */}
+                              <button
+                                onClick={() => shareWhatsApp(sale)}
+                                className="p-1.5 border border-zinc-200 hover:border-emerald-300 hover:bg-emerald-50/20 text-emerald-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
+                                title="Share Invoice on WhatsApp"
+                              >
+                                <FiShare2 className="h-3.5 w-3.5" />
+                              </button>
+                              {/* View invoice printable pop */}
+                              <button
+                                onClick={() => setInvoiceSales([sale])}
+                                className="text-xs font-bold text-indigo-600 hover:text-indigo-800 underline hover:no-underline transition-colors cursor-pointer"
+                              >
+                                Invoice
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 4. Clients Directory Tab */}
+      {activeTab === 'clients' && (
+        <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden animate-in fade-in duration-300">
+          <div className="p-6 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4 bg-zinc-50/20">
+            <div>
+              <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Client Directory</h3>
+              <p className="text-xs text-zinc-400 mt-1">Directory of system accounts and active billing terms.</p>
+            </div>
+            <button
+              onClick={() => setIsClientModalOpen(true)}
+              className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-950 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
+            >
+              <FiPlus className="mr-1.5 h-4 w-4" /> Add Client
+            </button>
+          </div>
+
+          {clientsLoading ? (
+            <div className="p-12 text-center text-zinc-400">
+              <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+              <span className="text-xs font-semibold text-zinc-500">Loading directory...</span>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                  <tr>
+                    <th className="px-6 py-4">Client Name</th>
+                    <th className="px-6 py-4">Mobile Number</th>
+                    <th className="px-6 py-4">Billing Address</th>
+                    <th className="px-6 py-4">State</th>
+                    <th className="px-6 py-4">Pincode</th>
+                    <th className="px-6 py-4 text-right font-semibold">Max Due Days</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                  {clients?.map((c) => (
+                    <tr key={c.id} className="hover:bg-zinc-50/10 transition-colors">
+                      <td className="px-6 py-4 font-bold text-zinc-900">{c.name}</td>
+                      <td className="px-6 py-4 text-zinc-500 font-medium text-xs">{c.mobileNumber}</td>
+                      <td className="px-6 py-4 text-zinc-500 text-xs">{c.address}</td>
+                      <td className="px-6 py-4 text-zinc-700 text-xs font-semibold">{c.state}</td>
+                      <td className="px-6 py-4 text-zinc-700 font-mono text-xs">{c.pincode}</td>
+                      <td className="px-6 py-4 text-right font-bold text-zinc-800 font-mono text-xs">
+                        {c.maxDueDays} Days
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 5. Products Catalog Tab */}
+      {activeTab === 'products' && (
+        <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden animate-in fade-in duration-300">
+          <div className="p-6 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4 bg-zinc-50/20">
+            <div>
+              <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Product Catalog</h3>
+              <p className="text-xs text-zinc-400 mt-1">Manage specifications, pricing levels, and stock balances.</p>
+            </div>
             <button
               onClick={() => {
                 setEditingProduct(null);
@@ -358,356 +1237,46 @@ export default function AccountantPage() {
                 });
                 setIsProductModalOpen(true);
               }}
-              className="flex items-center px-4 py-2 text-sm font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg shadow-sm transition-colors"
+              className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-950 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
             >
-              <FiPlus className="mr-2" /> Add Product
+              <FiPlus className="mr-1.5 h-4 w-4" /> Add Product
             </button>
-          )}
-          {activeTab === 'clients' && (
-            <button
-              onClick={() => setIsClientModalOpen(true)}
-              className="flex items-center px-4 py-2 text-sm font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg shadow-sm transition-colors"
-            >
-              <FiPlus className="mr-2" /> Add Client
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Tab 1: Billing Workspace */}
-      {activeTab === 'billing' && (
-        <div className="space-y-6">
-          <form onSubmit={handleBillingSubmit} className="space-y-6">
-            
-            {/* Header & Meta selection */}
-            <div className="bg-white p-6 rounded-xl border border-zinc-200 shadow-sm space-y-4">
-              <h3 className="text-base font-bold text-zinc-950">1. Select Invoice Parameters</h3>
-              
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                
-                {/* Department toggle */}
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                    Department
-                  </label>
-                  <div className="flex border border-zinc-300 rounded-lg p-1 bg-zinc-50">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBillingDept('RE');
-                        setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0 }]);
-                      }}
-                      className={`flex-1 text-center py-1.5 text-xs font-bold rounded-md transition-colors ${
-                        billingDept === 'RE'
-                          ? 'bg-blue-600 text-white shadow-sm'
-                          : 'text-zinc-600 hover:text-zinc-900'
-                      }`}
-                    >
-                      RE Dept
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBillingDept('PHD');
-                        setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0 }]);
-                      }}
-                      className={`flex-1 text-center py-1.5 text-xs font-bold rounded-md transition-colors ${
-                        billingDept === 'PHD'
-                          ? 'bg-emerald-600 text-white shadow-sm'
-                          : 'text-zinc-600 hover:text-zinc-900'
-                      }`}
-                    >
-                      PHD Dept
-                    </button>
-                  </div>
-                </div>
-
-                {/* Client dropdown */}
-                <div className="md:col-span-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                    Select Client (Shared)
-                  </label>
-                  {clientsLoading ? (
-                    <div className="py-2.5 text-zinc-500 text-sm flex items-center">
-                      <FiLoader className="animate-spin mr-2" /> Loading clients...
-                    </div>
-                  ) : (
-                    <select
-                      value={billingClientId}
-                      onChange={(e) => setBillingClientId(e.target.value)}
-                      className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950 focus:border-zinc-950"
-                      required
-                    >
-                      <option value="">-- Choose Client --</option>
-                      {clients?.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} ({c.mobileNumber})
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-
-                {/* Bill number input */}
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                    Bill / Invoice Number
-                  </label>
-                  <div className="flex space-x-2">
-                    <input
-                      type="text"
-                      value={billNumber}
-                      onChange={(e) => setBillNumber(e.target.value)}
-                      className="flex-1 px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950 focus:border-zinc-950 font-semibold"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={generateBillNumber}
-                      className="px-3 border border-zinc-300 hover:bg-zinc-100 rounded-lg text-zinc-600 transition-colors"
-                      title="Generate new number"
-                    >
-                      <FiRefreshCw />
-                    </button>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-
-            {/* Interactive Billing spreadsheet table */}
-            <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
-              <div className="p-6 border-b border-zinc-200 flex justify-between items-center bg-zinc-50/50">
-                <div>
-                  <h3 className="text-base font-bold text-zinc-950">2. Sales Entries Grid</h3>
-                  <p className="text-sm text-zinc-500 mt-1">
-                    Fill the details. Products are limited to the selected <span className="font-semibold text-zinc-800">{billingDept}</span> department.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleAddRow}
-                  className="flex items-center px-3 py-1.5 text-xs font-semibold border border-zinc-300 hover:bg-zinc-100 rounded-lg transition-colors bg-white shadow-sm"
-                >
-                  <FiPlus className="mr-1.5" /> Add Item
-                </button>
-              </div>
-
-              {billingError && (
-                <div className="m-6 bg-red-50 text-red-800 p-3 rounded-lg text-xs font-semibold border border-red-200">
-                  {billingError}
-                </div>
-              )}
-
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-zinc-200 text-left text-sm">
-                  <thead className="bg-zinc-50 text-zinc-500 font-medium uppercase tracking-wider text-xs">
-                    <tr>
-                      <th className="px-6 py-4 w-[40%]">Product Name</th>
-                      <th className="px-6 py-4 w-[15%]">Serial / SKU</th>
-                      <th className="px-6 py-4 w-[15%] text-right">Qty (Meters)</th>
-                      <th className="px-6 py-4 w-[15%] text-right">Extra Charges ($)</th>
-                      <th className="px-6 py-4 w-[15%] text-right">Total Amount</th>
-                      <th className="px-6 py-4 text-center w-[10%]">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-200 bg-white text-zinc-900">
-                    {billingItems.map((item) => {
-                      const selectedProduct = products?.find((p) => p.id === Number(item.productId));
-                      const serial = selectedProduct?.serialNumber || '-';
-                      const price = selectedProduct?.purchasePrice || 0;
-                      const unit = selectedProduct?.unit || 'meter';
-                      const rowTotal = item.quantity * price + Number(item.extraCharges || 0);
-
-                      return (
-                        <tr key={item.id} className="hover:bg-zinc-50/20 transition-colors">
-                          <td className="px-6 py-3">
-                            <select
-                              value={item.productId}
-                              onChange={(e) => handleRowChange(item.id, 'productId', e.target.value)}
-                              className="w-full px-2 py-1.5 border border-zinc-200 rounded bg-white text-sm focus:outline-none focus:ring-1 focus:ring-zinc-900"
-                              required
-                            >
-                              <option value="">-- Select Product --</option>
-                              {filteredProducts.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.name} (${p.purchasePrice.toFixed(2)} / {p.unit}) - Stock: {p.inventory}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="px-6 py-3 text-zinc-500 font-medium text-xs">
-                            {serial}
-                          </td>
-                          <td className="px-6 py-3 text-right">
-                            <div className="flex items-center justify-end space-x-1">
-                              <input
-                                type="number"
-                                step="any"
-                                min={0.01}
-                                value={item.quantity}
-                                onChange={(e) => handleRowChange(item.id, 'quantity', Number(e.target.value))}
-                                className="w-20 px-2 py-1 border border-zinc-200 rounded text-right text-sm"
-                                required
-                              />
-                              <span className="text-2xs text-zinc-400 font-medium">{unit}s</span>
-                            </div>
-                          </td>
-                          <td className="px-6 py-3 text-right">
-                            <input
-                              type="number"
-                              step="any"
-                              min={0}
-                              value={item.extraCharges}
-                              onChange={(e) => handleRowChange(item.id, 'extraCharges', Number(e.target.value))}
-                              className="w-20 px-2 py-1 border border-zinc-200 rounded text-right text-sm"
-                              required
-                            />
-                          </td>
-                          <td className="px-6 py-3 text-right font-bold text-zinc-950">
-                            ${rowTotal.toFixed(2)}
-                          </td>
-                          <td className="px-6 py-3 text-center">
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveRow(item.id)}
-                              disabled={billingItems.length === 1}
-                              className="text-red-500 hover:text-red-700 disabled:text-zinc-300 p-1 transition-colors"
-                            >
-                              <FiTrash2 className="h-4 w-4" />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Grid footer summary totals */}
-              <div className="p-6 border-t border-zinc-200 bg-zinc-50/50 flex flex-col md:flex-row md:justify-between gap-4 items-center">
-                <div className="flex space-x-6 text-xs text-zinc-500">
-                  <div>
-                    <span>Items Subtotal: </span>
-                    <span className="font-bold text-zinc-900">${totals.sub.toFixed(2)}</span>
-                  </div>
-                  <div>
-                    <span>Total Extra Charges: </span>
-                    <span className="font-bold text-zinc-900">${totals.extra.toFixed(2)}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-6">
-                  <div className="text-right">
-                    <span className="text-xs text-zinc-400 block font-medium">Grand Total</span>
-                    <span className="text-2xl font-black text-emerald-600">${totals.grand.toFixed(2)}</span>
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={generateBillMutation.isPending}
-                    className="flex items-center px-6 py-2.5 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-400 text-white font-bold rounded-lg shadow transition-colors"
-                  >
-                    {generateBillMutation.isPending && (
-                      <FiLoader className="mr-2 animate-spin" />
-                    )}
-                    Generate Bill
-                  </button>
-                </div>
-              </div>
-            </div>
-
-          </form>
-
-          {/* Sales History ledger at the bottom */}
-          <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
-            <div className="p-6 border-b border-zinc-200">
-              <h3 className="text-base font-bold text-zinc-950">Daily Sales Logs</h3>
-              <p className="text-sm text-zinc-500 mt-1">Audit log of sales bookings transacted by this desk.</p>
-            </div>
-            {salesLoading ? (
-              <div className="p-12 text-center text-zinc-400">
-                <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2" /> Loading ledger...
-              </div>
-            ) : salesHistory?.length === 0 ? (
-              <div className="p-12 text-center text-zinc-500">No records found.</div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-zinc-200 text-left text-sm">
-                  <thead className="bg-zinc-50 text-zinc-500 font-medium uppercase tracking-wider text-2xs">
-                    <tr>
-                      <th className="px-6 py-3.5">Bill Number</th>
-                      <th className="px-6 py-3.5">Date</th>
-                      <th className="px-6 py-3.5">Client</th>
-                      <th className="px-6 py-3.5">Product Name</th>
-                      <th className="px-6 py-3.5 text-right">Quantity</th>
-                      <th className="px-6 py-3.5 text-right">Extra Charges</th>
-                      <th className="px-6 py-3.5 text-right">Row Total</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-200 bg-white text-zinc-800">
-                    {salesHistory?.slice(0, 10).map((sale) => (
-                      <tr key={sale.id} className="hover:bg-zinc-50/20 transition-colors">
-                        <td className="px-6 py-3.5 font-bold text-zinc-900">{sale.billNumber}</td>
-                        <td className="px-6 py-3.5 text-zinc-500">
-                          {new Date(sale.date).toLocaleDateString()}
-                        </td>
-                        <td className="px-6 py-3.5 font-semibold text-zinc-950">{sale.client.name}</td>
-                        <td className="px-6 py-3.5">{sale.product.name}</td>
-                        <td className="px-6 py-3.5 text-right">
-                          {sale.quantity} {sale.product.unit}s
-                        </td>
-                        <td className="px-6 py-3.5 text-right text-zinc-500">
-                          ${sale.extraCharges.toFixed(2)}
-                        </td>
-                        <td className="px-6 py-3.5 text-right font-bold text-emerald-600">
-                          ${(sale.amount + sale.extraCharges).toFixed(2)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
           </div>
-        </div>
-      )}
 
-      {/* Tab 2: Product Management */}
-      {activeTab === 'products' && (
-        <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
           {productsLoading ? (
             <div className="p-12 text-center text-zinc-400">
-              <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2" /> Loading catalog...
+              <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+              <span className="text-xs font-semibold text-zinc-500">Loading catalog...</span>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-zinc-200 text-left text-sm">
-                <thead className="bg-zinc-50 text-zinc-500 font-medium uppercase tracking-wider text-xs">
+              <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                   <tr>
-                    <th className="px-6 py-4">Serial Number</th>
+                    <th className="px-6 py-4">Serial / SKU</th>
                     <th className="px-6 py-4">Product Name</th>
-                    <th className="px-6 py-4 text-right">Rate / Price</th>
+                    <th className="px-6 py-4 text-right font-semibold">Rate / Price</th>
                     <th className="px-6 py-4">Unit</th>
                     <th className="px-6 py-4">Department</th>
-                    <th className="px-6 py-4 text-right">Stock / Inventory</th>
-                    <th className="px-6 py-4 text-right">Actions</th>
+                    <th className="px-6 py-4 text-right font-semibold">Inventory Level</th>
+                    <th className="px-6 py-4 text-right font-semibold">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200 bg-white text-zinc-950">
+                <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                   {products?.map((prod) => (
-                    <tr key={prod.id} className="hover:bg-zinc-50/50 transition-colors">
-                      <td className="px-6 py-4 font-mono font-semibold text-zinc-600">{prod.serialNumber}</td>
-                      <td className="px-6 py-4 font-bold text-zinc-950">{prod.name}</td>
-                      <td className="px-6 py-4 text-right font-semibold text-emerald-700">
+                    <tr key={prod.id} className="hover:bg-zinc-50/10 transition-colors">
+                      <td className="px-6 py-4 font-mono font-bold text-zinc-500 text-xs">{prod.serialNumber}</td>
+                      <td className="px-6 py-4 font-bold text-zinc-900">{prod.name}</td>
+                      <td className="px-6 py-4 text-right font-semibold text-indigo-600 font-mono">
                         ${prod.purchasePrice.toFixed(2)}
                       </td>
-                      <td className="px-6 py-4 text-zinc-500">per {prod.unit}</td>
+                      <td className="px-6 py-4 text-zinc-400 font-medium text-xs">per {prod.unit}</td>
                       <td className="px-6 py-4">
                         <span
-                          className={`inline-flex px-2 py-0.5 rounded text-xs font-bold ${
+                          className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
                             prod.productFrom === 'RE'
-                              ? 'bg-blue-100 text-blue-800'
-                              : 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-blue-100 text-blue-800 border-blue-200'
+                              : 'bg-emerald-100 text-emerald-800 border-emerald-200'
                           }`}
                         >
                           {prod.productFrom}
@@ -715,8 +1284,8 @@ export default function AccountantPage() {
                       </td>
                       <td className="px-6 py-4 text-right">
                         <span
-                          className={`font-semibold ${
-                            prod.inventory < 10 ? 'text-red-600 font-bold' : 'text-zinc-900'
+                          className={`font-semibold text-xs ${
+                            prod.inventory < 10 ? 'text-rose-600 font-bold bg-rose-50 border border-rose-100 px-1.5 py-0.5 rounded-md' : 'text-zinc-700'
                           }`}
                         >
                           {prod.inventory} {prod.unit}s
@@ -725,50 +1294,10 @@ export default function AccountantPage() {
                       <td className="px-6 py-4 text-right">
                         <button
                           onClick={() => openEditProduct(prod)}
-                          className="text-xs font-semibold text-zinc-600 hover:text-zinc-900 underline"
+                          className="text-xs font-semibold text-zinc-400 hover:text-indigo-600 underline hover:no-underline transition-colors cursor-pointer"
                         >
                           Update
                         </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Tab 3: Client Directory */}
-      {activeTab === 'clients' && (
-        <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
-          {clientsLoading ? (
-            <div className="p-12 text-center text-zinc-400">
-              <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2" /> Loading clients...
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-zinc-200 text-left text-sm">
-                <thead className="bg-zinc-50 text-zinc-500 font-medium uppercase tracking-wider text-xs">
-                  <tr>
-                    <th className="px-6 py-4">Client Name</th>
-                    <th className="px-6 py-4">Mobile Number</th>
-                    <th className="px-6 py-4">Billing Address</th>
-                    <th className="px-6 py-4">State</th>
-                    <th className="px-6 py-4">Pincode</th>
-                    <th className="px-6 py-4 text-right">Max Due Days</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-200 bg-white text-zinc-950">
-                  {clients?.map((c) => (
-                    <tr key={c.id} className="hover:bg-zinc-50/50 transition-colors">
-                      <td className="px-6 py-4 font-bold text-zinc-950">{c.name}</td>
-                      <td className="px-6 py-4 text-zinc-600">{c.mobileNumber}</td>
-                      <td className="px-6 py-4 text-zinc-500">{c.address}</td>
-                      <td className="px-6 py-4 text-zinc-600">{c.state}</td>
-                      <td className="px-6 py-4 text-zinc-600">{c.pincode}</td>
-                      <td className="px-6 py-4 text-right font-semibold text-zinc-900">
-                        {c.maxDueDays} Days
                       </td>
                     </tr>
                   ))}
@@ -786,15 +1315,15 @@ export default function AccountantPage() {
 
       {/* Product Creation/Edition Modal */}
       {isProductModalOpen && (
-        <div className="fixed inset-0 bg-zinc-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-zinc-200 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-6 border-b border-zinc-200 flex justify-between items-center bg-zinc-50">
-              <h4 className="text-base font-bold text-zinc-950">
-                {editingProduct ? 'Update Product Catalog' : 'Add New Product'}
+        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
+              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
+                {editingProduct ? 'Update Product' : 'Add New Product'}
               </h4>
               <button
                 onClick={() => setIsProductModalOpen(false)}
-                className="text-zinc-400 hover:text-zinc-500 text-lg font-semibold"
+                className="text-zinc-400 hover:text-zinc-800 text-xl font-bold transition-colors cursor-pointer"
               >
                 &times;
               </button>
@@ -812,13 +1341,13 @@ export default function AccountantPage() {
               className="p-6 space-y-4"
             >
               {productError && (
-                <div className="bg-red-50 text-red-800 p-3 rounded-lg text-xs font-semibold border border-red-200">
+                <div className="bg-rose-50 text-rose-800 p-3 rounded-xl text-xs font-semibold border border-rose-100">
                   {productError}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                   Product Name
                 </label>
                 <input
@@ -831,13 +1360,13 @@ export default function AccountantPage() {
                       setProductForm({ ...productForm, name: e.target.value });
                     }
                   }}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                   Serial Number (SKU)
                 </label>
                 <input
@@ -850,14 +1379,14 @@ export default function AccountantPage() {
                       setProductForm({ ...productForm, serialNumber: e.target.value });
                     }
                   }}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-mono font-bold text-zinc-800"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Purchase Price ($)
                   </label>
                   <input
@@ -871,12 +1400,12 @@ export default function AccountantPage() {
                         setProductForm({ ...productForm, purchasePrice: Number(e.target.value) });
                       }
                     }}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Measuring Unit
                   </label>
                   <input
@@ -889,7 +1418,7 @@ export default function AccountantPage() {
                         setProductForm({ ...productForm, unit: e.target.value });
                       }
                     }}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
                     required
                   />
                 </div>
@@ -897,7 +1426,7 @@ export default function AccountantPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Department
                   </label>
                   <select
@@ -910,7 +1439,7 @@ export default function AccountantPage() {
                         setProductForm({ ...productForm, productFrom: val });
                       }
                     }}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
                     required
                   >
                     <option value="RE">RE</option>
@@ -918,7 +1447,7 @@ export default function AccountantPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Inventory Stock
                   </label>
                   <input
@@ -931,7 +1460,7 @@ export default function AccountantPage() {
                         setProductForm({ ...productForm, inventory: Number(e.target.value) });
                       }
                     }}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
                     required
                   />
                 </div>
@@ -941,14 +1470,14 @@ export default function AccountantPage() {
                 <button
                   type="button"
                   onClick={() => setIsProductModalOpen(false)}
-                  className="px-4 py-2 border border-zinc-300 hover:bg-zinc-50 text-zinc-700 text-sm font-semibold rounded-lg transition-colors"
+                  className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={createProductMutation.isPending || updateProductMutation.isPending}
-                  className="flex items-center px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-400 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors"
+                  className="flex items-center px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {(createProductMutation.isPending || updateProductMutation.isPending) && (
                     <FiLoader className="mr-2 animate-spin" />
@@ -963,13 +1492,13 @@ export default function AccountantPage() {
 
       {/* Client Creation Modal */}
       {isClientModalOpen && (
-        <div className="fixed inset-0 bg-zinc-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-zinc-200 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-6 border-b border-zinc-200 flex justify-between items-center bg-zinc-50">
-              <h4 className="text-base font-bold text-zinc-950">Add New Client</h4>
+        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
+              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Add New Client</h4>
               <button
                 onClick={() => setIsClientModalOpen(false)}
-                className="text-zinc-400 hover:text-zinc-500 text-lg font-semibold"
+                className="text-zinc-400 hover:text-zinc-800 text-xl font-bold transition-colors cursor-pointer"
               >
                 &times;
               </button>
@@ -983,13 +1512,13 @@ export default function AccountantPage() {
               className="p-6 space-y-4"
             >
               {clientError && (
-                <div className="bg-red-50 text-red-800 p-3 rounded-lg text-xs font-semibold border border-red-200">
+                <div className="bg-rose-50 text-rose-800 p-3 rounded-xl text-xs font-semibold border border-rose-100">
                   {clientError}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
                   Client Name
                 </label>
                 <input
@@ -997,14 +1526,14 @@ export default function AccountantPage() {
                   value={clientForm.name}
                   onChange={(e) => setClientForm({ ...clientForm, name: e.target.value })}
                   placeholder="e.g. Ramesh Patel"
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 placeholder-zinc-400"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
                     Mobile Number
                   </label>
                   <input
@@ -1012,26 +1541,26 @@ export default function AccountantPage() {
                     value={clientForm.mobileNumber}
                     onChange={(e) => setClientForm({ ...clientForm, mobileNumber: e.target.value })}
                     placeholder="9876543210"
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono placeholder-zinc-400"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
                     Max Due Cycle (Days)
                   </label>
                   <input
                     type="number"
                     value={clientForm.maxDueDays}
                     onChange={(e) => setClientForm({ ...clientForm, maxDueDays: Number(e.target.value) })}
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
                   Billing Address
                 </label>
                 <input
@@ -1039,14 +1568,14 @@ export default function AccountantPage() {
                   value={clientForm.address}
                   onChange={(e) => setClientForm({ ...clientForm, address: e.target.value })}
                   placeholder="100 Main St"
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 placeholder-zinc-400"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
                     State
                   </label>
                   <input
@@ -1054,12 +1583,12 @@ export default function AccountantPage() {
                     value={clientForm.state}
                     onChange={(e) => setClientForm({ ...clientForm, state: e.target.value })}
                     placeholder="Gujarat"
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 placeholder-zinc-400"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
                     Pincode
                   </label>
                   <input
@@ -1067,7 +1596,7 @@ export default function AccountantPage() {
                     value={clientForm.pincode}
                     onChange={(e) => setClientForm({ ...clientForm, pincode: e.target.value })}
                     placeholder="380009"
-                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono placeholder-zinc-400"
                     required
                   />
                 </div>
@@ -1077,14 +1606,14 @@ export default function AccountantPage() {
                 <button
                   type="button"
                   onClick={() => setIsClientModalOpen(false)}
-                  className="px-4 py-2 border border-zinc-300 hover:bg-zinc-50 text-zinc-700 text-sm font-semibold rounded-lg transition-colors"
+                  className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={createClientMutation.isPending}
-                  className="flex items-center px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-400 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors"
+                  className="flex items-center px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {createClientMutation.isPending && (
                     <FiLoader className="mr-2 animate-spin" />
@@ -1096,7 +1625,21 @@ export default function AccountantPage() {
           </div>
         </div>
       )}
-
     </DashboardShell>
+  );
+}
+
+export default function AccountantPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-zinc-50 flex items-center justify-center">
+        <div className="flex flex-col items-center">
+          <FiLoader className="h-8 w-8 text-indigo-600 animate-spin mb-2" />
+          <span className="text-zinc-500 text-xs font-semibold uppercase tracking-wider">Loading Accountant Portal...</span>
+        </div>
+      </div>
+    }>
+      <AccountantDashboard />
+    </Suspense>
   );
 }

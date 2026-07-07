@@ -1,17 +1,36 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from './AuthProvider';
-import { FiLogOut, FiUser } from 'react-icons/fi';
+import { 
+  FiLogOut, 
+  FiUser, 
+  FiChevronDown, 
+  FiMenu, 
+  FiX, 
+  FiFileText, 
+  FiBox, 
+  FiUsers, 
+  FiLayers, 
+  FiActivity,
+  FiShoppingBag
+} from 'react-icons/fi';
+import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
 
 interface DashboardShellProps {
   children: React.ReactNode;
-  sidebarNav: React.ReactNode;
+  sidebarNav?: React.ReactNode; // Optional now
   title: string;
 }
 
 export default function DashboardShell({ children, sidebarNav, title }: DashboardShellProps) {
   const { user, logout } = useAuth();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentTab = searchParams.get('tab') || '';
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const getInitials = (name: string) => {
     return name
@@ -22,80 +41,212 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
       .substring(0, 2);
   };
 
-  const getRoleBadgeColor = (role: string) => {
+  const getRoleBadgeClass = (role: string) => {
     switch (role) {
       case 'ADMIN':
-        return 'bg-red-50 text-red-700 border-red-200';
+        return 'bg-rose-100 text-rose-800 border-rose-200';
       case 'ACCOUNTANT':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        return 'bg-emerald-100 text-emerald-800 border-emerald-200';
       case 'MARKETING':
-        return 'bg-blue-50 text-blue-700 border-blue-200';
+        return 'bg-indigo-100 text-indigo-800 border-indigo-200';
       default:
-        return 'bg-zinc-50 text-zinc-700 border-zinc-200';
+        return 'bg-zinc-100 text-zinc-800 border-zinc-200';
     }
   };
 
+  // Define nav links dynamically based on user role
+  const getNavItems = (role: string) => {
+    switch (role) {
+      case 'ACCOUNTANT':
+        return [
+          { name: 'Dashboard', href: '/accountant?tab=dashboard', tab: 'dashboard', icon: FiActivity },
+          { name: 'Daily Entry', href: '/accountant?tab=daily-entry', tab: 'daily-entry', icon: FiFileText },
+          { name: 'Bills', href: '/accountant?tab=bills', tab: 'bills', icon: FiShoppingBag },
+          { name: 'Clients', href: '/accountant?tab=clients', tab: 'clients', icon: FiUsers },
+          { name: 'Products', href: '/accountant?tab=products', tab: 'products', icon: FiBox },
+        ];
+      case 'ADMIN':
+        return [
+          { name: 'User Directory', href: '/admin?tab=users', tab: 'users', icon: FiUsers },
+          { name: 'System Statistics', href: '/admin?tab=stats', tab: 'stats', icon: FiActivity },
+        ];
+      case 'MARKETING':
+        return [
+          { name: 'Lead Directory', href: '/marketing?tab=leads', tab: 'leads', icon: FiUsers },
+          { name: 'Outreach Campaigns', href: '/marketing?tab=campaigns', tab: 'campaigns', icon: FiLayers },
+        ];
+      default:
+        return [];
+    }
+  };
+
+  const navItems = user ? getNavItems(user.role) : [];
+  
+  // Helper to determine if a tab is active
+  const isTabActive = (item: typeof navItems[0]) => {
+    if (!currentTab) {
+      // If no tab in URL, first tab is active by default
+      return navItems[0]?.tab === item.tab;
+    }
+    return currentTab === item.tab;
+  };
+
   return (
-    <div className="flex h-screen bg-zinc-50 font-sans">
-      {/* Sidebar */}
-      <aside className="w-64 bg-zinc-900 text-zinc-100 flex flex-col border-r border-zinc-800">
-        <div className="p-6 border-b border-zinc-800">
-          <h2 className="text-xl font-bold tracking-tight text-white flex items-center">
-            <span className="text-blue-500 mr-2">♦</span> Raksha & Patel
-          </h2>
-          <p className="text-xs text-zinc-500 mt-1">Enterprise Hub</p>
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans antialiased selection:bg-indigo-500/10 selection:text-indigo-900">
+      {/* Premium Sticky Header */}
+      <header className="sticky top-0 z-40 w-full border-b border-zinc-200/80 bg-white/70 backdrop-blur-md transition-all duration-300">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center justify-between">
+            {/* Left: Brand Logo & Indicator */}
+            <div className="flex items-center space-x-8">
+              <Link href={navItems[0]?.href || '/'} className="flex items-center space-x-2.5 group">
+                <span className="flex items-center justify-center h-9 w-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-bold text-lg shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform duration-300">
+                  ♦
+                </span>
+                <div className="flex flex-col">
+                  <span className="text-sm font-bold tracking-tight text-zinc-900 group-hover:text-zinc-950 transition-colors">
+                    Raksha & Patel
+                  </span>
+                  <span className="text-[10px] font-semibold text-indigo-600 tracking-wider uppercase -mt-0.5">
+                    Hub
+                  </span>
+                </div>
+              </Link>
+
+              {/* Center: Desktop Navigation Tabs */}
+              <nav className="hidden md:flex items-center space-x-1">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = isTabActive(item);
+                  return (
+                    <Link
+                      key={item.name}
+                      href={item.href}
+                      className={`flex items-center px-4 py-2 text-sm font-semibold rounded-xl transition-all duration-200 ${
+                        active
+                          ? 'bg-zinc-900 text-white shadow-sm'
+                          : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+                      }`}
+                    >
+                      <Icon className="mr-2 h-4 w-4" />
+                      {item.name}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Right: User Profile Menu & Sign Out */}
+            <div className="flex items-center space-x-4">
+              {/* Desktop Profile Info & Dropdown Trigger */}
+              <div className="relative">
+                <button
+                  onClick={() => setIsProfileOpen(!isProfileOpen)}
+                  className="flex items-center space-x-3 p-1.5 pr-3 rounded-xl hover:bg-zinc-100/80 transition-colors duration-200"
+                >
+                  {user ? (
+                    <div className="h-8 w-8 rounded-lg bg-gradient-to-tr from-zinc-800 to-zinc-950 text-white flex items-center justify-center font-bold text-xs shadow-sm">
+                      {getInitials(user.name)}
+                    </div>
+                  ) : (
+                    <div className="h-8 w-8 rounded-lg bg-zinc-200 flex items-center justify-center">
+                      <FiUser className="h-4 w-4 text-zinc-500" />
+                    </div>
+                  )}
+                  <div className="hidden sm:flex flex-col text-left">
+                    <span className="text-xs font-semibold text-zinc-900 leading-tight">
+                      {user?.name}
+                    </span>
+                    <span className={`inline-flex px-1.5 py-0.5 text-[9px] font-bold rounded-md border mt-0.5 max-w-max uppercase tracking-wider ${getRoleBadgeClass(user?.role || '')}`}>
+                      {user?.role}
+                    </span>
+                  </div>
+                  <FiChevronDown className={`h-3 w-3 text-zinc-600 transition-transform duration-200 ${isProfileOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {/* Profile Popover / Dropdown */}
+                {isProfileOpen && (
+                  <>
+                    <div 
+                      className="fixed inset-0 z-30" 
+                      onClick={() => setIsProfileOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-56 origin-top-right rounded-2xl border border-zinc-200/80 bg-white p-2.5 shadow-xl shadow-zinc-200/40 focus:outline-none z-40 animate-in fade-in slide-in-from-top-2 duration-200">
+                      <div className="px-3 py-2 border-b border-zinc-100 mb-2">
+                        <p className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Signed in as</p>
+                        <p className="text-sm font-semibold text-zinc-800 truncate mt-0.5">{user?.email}</p>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setIsProfileOpen(false);
+                          logout();
+                        }}
+                        className="flex w-full items-center px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors duration-150"
+                      >
+                        <FiLogOut className="mr-2.5 h-4 w-4" />
+                        Sign Out
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Mobile Hamburger Trigger */}
+              <button
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="flex md:hidden items-center justify-center p-2 rounded-xl text-zinc-500 hover:bg-zinc-100 transition-colors"
+              >
+                {isMobileMenuOpen ? <FiX className="h-5 w-5" /> : <FiMenu className="h-5 w-5" />}
+              </button>
+            </div>
+          </div>
         </div>
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-          {sidebarNav}
-        </nav>
-        <div className="p-4 border-t border-zinc-800 bg-zinc-950">
-          <button
-            onClick={logout}
-            className="flex w-full items-center px-4 py-2 text-sm font-medium text-zinc-400 rounded-md hover:bg-zinc-800 hover:text-white transition-colors"
-          >
-            <FiLogOut className="mr-3 h-4 w-4" />
-            Sign Out
-          </button>
-        </div>
-      </aside>
+
+        {/* Mobile Navigation Drawer */}
+        {isMobileMenuOpen && (
+          <div className="md:hidden border-t border-zinc-200 bg-white px-4 py-3 space-y-1.5 shadow-inner">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = isTabActive(item);
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`flex items-center px-4 py-2.5 text-sm font-medium rounded-xl transition-colors ${
+                    active
+                      ? 'bg-zinc-900 text-white'
+                      : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
+                  }`}
+                >
+                  <Icon className="mr-3 h-5 w-5 text-zinc-500" />
+                  {item.name}
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </header>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Header */}
-        <header className="h-16 bg-white border-b border-zinc-200 flex items-center justify-between px-8 z-10">
-          <div className="flex items-center space-x-3">
-            <h1 className="text-lg font-semibold text-zinc-900">{title}</h1>
-          </div>
-
-          {/* User info */}
-          <div className="flex items-center space-x-4">
-            <div className="flex flex-col text-right">
-              <span className="text-sm font-medium text-zinc-900">{user?.name}</span>
-              <div className="flex items-center justify-end mt-0.5 space-x-1.5">
-                <span className={`px-2 py-0.5 text-xs font-semibold rounded-full border ${getRoleBadgeColor(user?.role || '')}`}>
-                  {user?.role}
-                </span>
-              </div>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <div className="space-y-6">
+          {/* Header Row */}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-zinc-200/60 pb-6">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-zinc-900">{title}</h1>
+              <p className="text-xs font-medium text-zinc-500 mt-1">
+                Raksha & Patel Enterprise Portal &bull; Active Role: {user?.role}
+              </p>
             </div>
-            {user ? (
-              <div className="h-10 w-10 rounded-full bg-zinc-900 text-zinc-100 flex items-center justify-center font-semibold text-sm border border-zinc-700">
-                {getInitials(user.name)}
-              </div>
-            ) : (
-              <div className="h-10 w-10 rounded-full bg-zinc-200 flex items-center justify-center">
-                <FiUser className="h-5 w-5 text-zinc-500" />
-              </div>
-            )}
           </div>
-        </header>
 
-        {/* Scrollable Content Body */}
-        <main className="flex-1 overflow-y-auto p-8 bg-zinc-50">
-          <div className="max-w-7xl mx-auto space-y-8">
+          {/* Body */}
+          <div className="animate-in fade-in duration-300">
             {children}
           </div>
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

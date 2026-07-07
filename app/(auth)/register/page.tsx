@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
-import { FiLoader, FiCheckCircle } from 'react-icons/fi';
+import { FiLoader, FiCheckCircle, FiUser, FiMail, FiLock } from 'react-icons/fi';
 import Link from 'next/link';
 
 export default function RegisterPage() {
@@ -39,74 +39,89 @@ export default function RegisterPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-bold text-zinc-950">Create your account</h3>
-        <p className="text-xs text-zinc-500 mt-1">Join the Raksha & Patel enterprise network.</p>
+        <h3 className="text-lg font-bold text-zinc-900 tracking-tight">Create your account</h3>
+        <p className="text-xs text-zinc-400 mt-1 font-medium">Join the Raksha & Patel enterprise network.</p>
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-800 p-3 rounded-lg text-xs font-semibold">
+        <div className="bg-rose-50 border border-rose-100 text-rose-800 p-3.5 rounded-xl text-xs font-semibold">
           {error}
         </div>
       )}
 
       {success && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 rounded-lg text-xs font-semibold flex items-center">
-          <FiCheckCircle className="mr-1.5 h-4 w-4" />
+        <div className="bg-emerald-55 border border-emerald-100 text-emerald-800 p-3.5 rounded-xl text-xs font-semibold flex items-center">
+          <FiCheckCircle className="mr-1.5 h-4 w-4 text-emerald-600 animate-bounce" />
           {success}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
             Full Name
           </label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Rajesh Patel"
-            className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950 focus:border-zinc-950"
-            required
-          />
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
+              <FiUser className="h-4 w-4" />
+            </div>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Rajesh Patel"
+              className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+              required
+            />
+          </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
             Email Address
           </label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@example.com"
-            className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950 focus:border-zinc-950"
-            required
-          />
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
+              <FiMail className="h-4 w-4" />
+            </div>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+              className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+              required
+            />
+          </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
             Password
           </label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950 focus:border-zinc-950"
-            required
-          />
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
+              <FiLock className="h-4 w-4" />
+            </div>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+              required
+            />
+          </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
             Initial Department / Role
           </label>
           <select
             value={role}
             onChange={(e) => setRole(e.target.value)}
-            className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-zinc-950 focus:border-zinc-950"
+            className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
             required
           >
             <option value="MARKETING">MARKETING (Campaigns & Leads)</option>
@@ -118,16 +133,16 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-400 rounded-lg shadow-sm transition-colors pt-2.5 pb-2.5"
+          className="w-full flex items-center justify-center px-4 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-zinc-900 to-zinc-800 hover:from-indigo-600 hover:to-violet-600 disabled:from-zinc-400 disabled:to-zinc-400 rounded-xl shadow-md transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
         >
           {loading ? <FiLoader className="mr-2 h-4 w-4 animate-spin" /> : null}
           Register
         </button>
       </form>
       
-      <div className="text-center pt-2 text-xs text-zinc-400">
+      <div className="text-center pt-2 text-xs text-zinc-400 font-medium">
         Already have an account?{' '}
-        <Link href="/login" className="text-zinc-600 hover:underline font-semibold">
+        <Link href="/login" className="text-indigo-600 hover:text-indigo-700 hover:underline font-bold transition-colors">
           Sign In
         </Link>
       </div>

@@ -70,6 +70,7 @@ model Sales {
   extraCharges Float    @default(0) @map("extra_charges")
   createdBy    String   @db.Uuid @map("created_by")
   user         User     @relation("UserSales", fields: [createdBy], references: [id], onDelete: Cascade)
+  isPaid       Boolean  @default(false) @map("is_paid")
 
   @@index([billNumber])
   @@index([productId])

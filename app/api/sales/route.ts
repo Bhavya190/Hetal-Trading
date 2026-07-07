@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { billNumber, clientId, items } = await req.json();
+    const { billNumber, clientId, items, date } = await req.json();
 
     if (!billNumber || !clientId || !items || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json(
@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 });
     }
 
-    // Check if billNumber already exists to prevent duplicate bill numbers (optional but good practice)
+    // Check if billNumber already exists to prevent duplicate bill numbers
     const existingBill = await prisma.sales.findFirst({
       where: { billNumber },
     });
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
       const salesRecords = [];
 
       for (const item of items) {
-        const { productId, quantity, extraCharges } = item;
+        const { productId, quantity, extraCharges, amount } = item;
         const qtyVal = Number(quantity);
         const extraVal = extraCharges ? Number(extraCharges) : 0;
 
@@ -146,12 +146,13 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        // Compute amount: quantity * product purchasePrice
-        const amountVal = qtyVal * product.purchasePrice;
+        // Compute amount: quantity * product purchasePrice unless custom amount is passed
+        const amountVal = (amount !== undefined && amount !== null) ? Number(amount) : (qtyVal * product.purchasePrice);
 
         // Create Sale record
         const sale = await tx.sales.create({
           data: {
+            date: date ? new Date(date) : new Date(),
             billNumber,
             productId: Number(productId),
             quantity: qtyVal,
@@ -159,6 +160,7 @@ export async function POST(req: NextRequest) {
             amount: amountVal,
             extraCharges: extraVal,
             createdBy: currentUser.id,
+            isPaid: false, // Default to unpaid (due)
           },
           include: {
             product: true,
@@ -186,6 +188,57 @@ export async function POST(req: NextRequest) {
     console.error('Batch create sales error:', error);
     return NextResponse.json(
       { error: error.message || 'Failed to process sales transaction' },
+      { status: 500 }
+    );
+  }
+}
+
+// PUT toggle payment status (Paid vs Due)
+export async function PUT(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (currentUser.role !== Role.ACCOUNTANT && currentUser.role !== Role.ADMIN) {
+      return NextResponse.json(
+        { error: 'Forbidden: Only Accountants or Admins can modify bills' },
+        { status: 403 }
+      );
+    }
+
+    const { saleId, isPaid } = await req.json();
+
+    if (!saleId) {
+      return NextResponse.json({ error: 'Sale ID is required' }, { status: 400 });
+    }
+
+    const updatedSale = await prisma.sales.update({
+      where: { id: Number(saleId) },
+      data: {
+        isPaid: Boolean(isPaid),
+      },
+      include: {
+        product: true,
+        client: true,
+      },
+    });
+
+    // Audit Log
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'TOGGLE_SALE_PAYMENT_STATUS',
+        meta: { saleId, isPaid },
+      },
+    });
+
+    return NextResponse.json(updatedSale);
+  } catch (error: any) {
+    console.error('Toggle payment status error:', error);
+    return NextResponse.json(
+      { error: error.message || 'Failed to update payment status' },
       { status: 500 }
     );
   }
