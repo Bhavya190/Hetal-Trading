@@ -278,7 +278,7 @@ function MarketingDashboard() {
         'Client Name': selectedClientForBills.name,
         'Product': s.product.name,
         'Serial No.': s.product.serial_number || '',
-        'Shop': s.product.productFrom,
+        'Company': s.product.productFrom,
         'Quantity': s.quantity,
         'Unit': s.product.unit,
         'Amount (₹)': s.amount,
@@ -320,7 +320,7 @@ function MarketingDashboard() {
       case 'bills':
         return 'Bills & Invoices Ledger';
       case 'clients':
-        return 'Clients directory';
+        return 'Customers directory';
       default:
         return 'Marketing Desk';
     }
@@ -1071,7 +1071,7 @@ function MarketingDashboard() {
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Max Due (Days)
+                    Credit Limit (Days)
                   </label>
                   <input
                     type="number"

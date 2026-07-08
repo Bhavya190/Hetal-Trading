@@ -104,7 +104,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '@media print { body { padding:20px; } }' +
       '<\/style><\/head><body>' +
       '<div class="header"><div><div class="brand-name">\u25c6 Raksha &amp; Patel<\/div><div class="brand-sub">Enterprise Business Hub<\/div><\/div>' +
-      '<div class="meta-right"><span class="dept-badge">' + department + ' Shop<\/span><div class="bill-no">Bill No: ' + billNumber + '<\/div><div class="bill-date">Date: ' + billDate + '<\/div><\/div><\/div>' +
+      '<div class="meta-right"><span class="dept-badge">' + department + ' Company<\/span><div class="bill-no">Bill No: ' + billNumber + '<\/div><div class="bill-date">Date: ' + billDate + '<\/div><\/div><\/div>' +
       '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div><\/div>' +
       '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><\/div><\/div>' +
       '<table><thead><tr><th>Product Name / SKU<\/th><th class="right">Quantity<\/th><th class="right">Unit Price<\/th><th class="right">Extra Charges<\/th><th class="right">Row Total<\/th><\/tr><\/thead>' +
@@ -124,7 +124,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
   const handleExportExcel = () => {
     const content: (string | number)[][] = [
       ['RAKSHA & PATEL ENTERPRISE'],
-      ['Shop: ' + department + ' billing board'],
+      ['Company: ' + department + ' billing board'],
       ['Invoice Number: ' + billNumber],
       ['Invoice Date: ' + billDate],
       [''],
@@ -193,7 +193,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
             </div>
             <div className="text-right">
               <span className="text-xs font-bold uppercase tracking-wider bg-zinc-100 px-2.5 py-1 rounded text-zinc-600">
-                {department} Shop
+                {department} Company
               </span>
               <p className="text-sm font-semibold text-zinc-900 mt-2">Bill No: {billNumber}</p>
               <p className="text-xs text-zinc-500">Date: {billDate}</p>

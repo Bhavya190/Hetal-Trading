@@ -116,7 +116,7 @@ export default function RegisterPage() {
 
         <div>
           <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-            Initial Department / Role
+            Initial Company / Role
           </label>
           <select
             value={role}

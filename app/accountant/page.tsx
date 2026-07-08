@@ -28,8 +28,7 @@ import {
   FiAlertCircle,
   FiCheck,
   FiInfo,
-  FiX,
-  FiEdit
+  FiX
 } from 'react-icons/fi';
 
 interface Product {
@@ -84,29 +83,6 @@ function AccountantDashboard() {
   // Custom Searchable Product dropdown states
   const [activeProductDropdownRowId, setActiveProductDropdownRowId] = useState<string | null>(null);
   const [productSearchTerms, setProductSearchTerms] = useState<Record<string, string>>({});
-
-  // Searchable Client dropdown
-  const [clientSearchTerm, setClientSearchTerm] = useState('');
-  const [isClientDropdownOpen, setIsClientDropdownOpen] = useState(false);
-
-  // Edit Sale modal states
-  const [isEditSaleModalOpen, setIsEditSaleModalOpen] = useState(false);
-  const [editingSale, setEditingSale] = useState<any | null>(null);
-  const [editSaleForm, setEditSaleForm] = useState({
-    date: '',
-    billNumber: '',
-    productId: '',
-    clientId: '',
-    quantity: 0,
-    amount: 0,
-    extraCharges: 0,
-    isPaid: false
-  });
-  const [editSaleError, setEditSaleError] = useState('');
-  const [editSaleProductSearch, setEditSaleProductSearch] = useState('');
-  const [isEditSaleProductDropdownOpen, setIsEditSaleProductDropdownOpen] = useState(false);
-  const [editSaleClientSearch, setEditSaleClientSearch] = useState('');
-  const [isEditSaleClientDropdownOpen, setIsEditSaleClientDropdownOpen] = useState(false);
 
   // Bills List Filters
   const [billSearchQuery, setBillSearchQuery] = useState('');
@@ -296,80 +272,6 @@ function AccountantDashboard() {
     }
   });
 
-  const updateSaleMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const res = await axios.put('/api/sales', { ...data, isFullEdit: true });
-      return res.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['clients'] });
-      setIsEditSaleModalOpen(false);
-      setEditingSale(null);
-      setEditSaleError('');
-    },
-    onError: (err: any) => {
-      setEditSaleError(err.response?.data?.error || 'Failed to update sales record');
-    }
-  });
-
-  const deleteSaleMutation = useMutation({
-    mutationFn: async (saleId: number) => {
-      const res = await axios.delete(`/api/sales?saleId=${saleId}`);
-      return res.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['clients'] });
-    },
-    onError: (err: any) => {
-      alert(err.response?.data?.error || 'Failed to delete sales record');
-    }
-  });
-
-  const openEditSale = (sale: any) => {
-    setEditingSale(sale);
-    setEditSaleForm({
-      date: new Date(sale.date).toISOString().split('T')[0],
-      billNumber: sale.billNumber,
-      productId: sale.productId.toString(),
-      clientId: sale.clientId.toString(),
-      quantity: sale.quantity,
-      amount: sale.amount,
-      extraCharges: sale.extraCharges,
-      isPaid: sale.isPaid
-    });
-    setEditSaleProductSearch(sale.product.name);
-    setEditSaleClientSearch(sale.client.name);
-    setEditSaleError('');
-    setIsEditSaleModalOpen(true);
-  };
-
-  const handleEditSaleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setEditSaleError('');
-    if (!editSaleForm.productId || !editSaleForm.clientId || !editSaleForm.billNumber || !editSaleForm.date) {
-      setEditSaleError('Please verify all fields are completed.');
-      return;
-    }
-    if (editSaleForm.quantity <= 0) {
-      setEditSaleError('Quantity must be greater than 0.');
-      return;
-    }
-    updateSaleMutation.mutate({
-      saleId: editingSale.id,
-      ...editSaleForm
-    });
-  };
-
-  const handleDeleteSale = (saleId: number) => {
-    if (confirm('Are you sure you want to delete this sale entry permanently? This will restore the product stock.')) {
-      deleteSaleMutation.mutate(saleId);
-    }
-  };
-
   // Daily entry row manipulators
   const handleAddRow = () => {
     const newId = (billingItems.length + 1).toString();
@@ -478,7 +380,7 @@ function AccountantDashboard() {
         'Mobile Number': s.client.mobileNumber,
         'Product': s.product.name,
         'Serial No.': s.product.serial_number || '',
-        'Shop': s.product.productFrom,
+        'Company': s.product.productFrom,
         'Quantity': s.quantity,
         'Unit': s.product.unit,
         'Amount (₹)': s.amount,
@@ -503,19 +405,19 @@ function AccountantDashboard() {
     const text = 
       `*Raksha & Patel Portal Invoice*\n` +
       `--------------------------------\n` +
-      `*Bill Number:* ${sale.billNumber}\n` +
-      `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
-      `*Client:* ${sale.client.name}\n` +
-      `*Mobile:* ${sale.client.mobileNumber}\n` +
-      `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
-      `*Quantity:* ${sale.quantity} ${sale.product.unit}(s)\n` +
+      `*Bill Number:* ₹{sale.billNumber}\n` +
+      `*Date:* ₹{new Date(sale.date).toLocaleDateString()}\n` +
+      `*Client:* ₹{sale.client.name}\n` +
+      `*Mobile:* ₹{sale.client.mobileNumber}\n` +
+      `*Product:* ₹{sale.product.name} (${sale.product.productFrom})\n` +
+      `*Quantity:* ₹{sale.quantity} ₹{sale.product.unit}(s)\n` +
       `*Subtotal:* ₹${sale.amount.toFixed(2)}\n` +
       `*Extra Charges:* ₹${sale.extraCharges.toFixed(2)}\n` +
       `*Grand Total:* ₹${(sale.amount + sale.extraCharges).toFixed(2)}\n` +
-      `*Payment Status:* ${statusText}\n` +
+      `*Payment Status:* ₹{statusText}\n` +
       `--------------------------------\n` +
       `Thank you for doing business with us!`;
-    window.open(`https://wa.me/91${sale.client.mobileNumber}?text=${encodeURIComponent(text)}`, '_blank');
+    window.open(`https://api.whatsapp.com/send?phone=91${sale.client.mobileNumber}&text=${encodeURIComponent(text)}`, '_blank');
   };
 
   // WhatsApp Share formatter for multiple selected invoices
@@ -534,22 +436,22 @@ function AccountantDashboard() {
       const statusSymbol = s.isPaid ? '✅ PAID' : `❌ DUE (${days} days elapsed)`;
       statementText += 
         `• *Bill #${s.billNumber}* (${new Date(s.date).toLocaleDateString()}):\n` +
-        `  Product: ${s.product.name}\n` +
-        `  Qty: ${s.quantity} ${s.product.unit}\n` +
+        `  Product: ₹{s.product.name}\n` +
+        `  Qty: ₹{s.quantity} ₹{s.product.unit}\n` +
         `  Total: ₹${invoiceTotal.toFixed(2)} (${statusSymbol})\n\n`;
     });
 
     const text = 
       `*Raksha & Patel Portal Invoice Statement*\n` +
       `-------------------------------------------\n` +
-      `*Client:* ${selectedClientForBills.name}\n` +
-      `*Mobile:* ${selectedClientForBills.mobileNumber}\n` +
+      `*Client:* ₹{selectedClientForBills.name}\n` +
+      `*Mobile:* ₹{selectedClientForBills.mobileNumber}\n` +
       `*Statement Outstanding Dues:* ₹${totalDues.toFixed(2)}\n` +
       `-------------------------------------------\n\n` +
       statementText +
       `Please clear any outstanding payments. Thank you for doing business with us!`;
 
-    window.open(`https://wa.me/91${selectedClientForBills.mobileNumber}?text=${encodeURIComponent(text)}`, '_blank');
+    window.open(`https://api.whatsapp.com/send?phone=91${selectedClientForBills.mobileNumber}&text=${encodeURIComponent(text)}`, '_blank');
   };
 
   // Excel Exporter for selected client invoices
@@ -566,7 +468,7 @@ function AccountantDashboard() {
         'Client Name': selectedClientForBills.name,
         'Product': s.product.name,
         'Serial No.': s.product.serial_number || '',
-        'Shop': s.product.productFrom,
+        'Company': s.product.productFrom,
         'Quantity': s.quantity,
         'Unit': s.product.unit,
         'Amount (₹)': s.amount,
@@ -647,11 +549,11 @@ function AccountantDashboard() {
       case 'dashboard':
         return 'Accountant Dashboard';
       case 'daily-entry':
-        return 'Daily Entry desk';
+        return 'Sales desk';
       case 'bills':
         return 'Bills & Invoices Ledger';
       case 'clients':
-        return 'Client Directory';
+        return 'Customer Directory';
       case 'products':
         return 'Product Catalog';
       default:
@@ -831,9 +733,9 @@ function AccountantDashboard() {
                 setBillingError('');
                 setIsDailyEntryModalOpen(true);
               }}
-              className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-black hover:bg-black rounded-xl shadow-sm cursor-pointer"
+              className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-950 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
             >
-              <FiPlus className="mr-1.5 h-4 w-4" /> Record New Entry
+              <FiPlus className="mr-1.5 h-4 w-4" /> New Sales
             </button>
           </div>
 
@@ -846,7 +748,7 @@ function AccountantDashboard() {
               </div>
             ) : salesHistoryList.length === 0 ? (
               <div className="p-12 text-center text-zinc-500 text-sm font-semibold">
-                No daily entry logs recorded yet. Click '+ Record New Entry' to start.
+                No daily entry logs recorded yet. Click '+ New Sales' to start.
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -860,7 +762,6 @@ function AccountantDashboard() {
                       <th className="px-6 py-4 text-right">Quantity</th>
                       <th className="px-6 py-4 text-right">Total Price</th>
                       <th className="px-6 py-4 text-center">Status</th>
-                      <th className="px-6 py-4 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
@@ -881,24 +782,6 @@ function AccountantDashboard() {
                             {sale.isPaid ? 'PAID' : 'DUE'}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-right">
-                          <div className="flex justify-end space-x-2">
-                            <button
-                              onClick={() => openEditSale(sale)}
-                              className="p-1.5 text-blue-650 hover:bg-blue-50 hover:text-blue-800 rounded-xl transition-all cursor-pointer"
-                              title="Edit sale details"
-                            >
-                              <FiEdit className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteSale(sale.id)}
-                              className="p-1.5 text-rose-650 hover:bg-rose-50 hover:text-rose-800 rounded-xl transition-all cursor-pointer"
-                              title="Delete sale entry"
-                            >
-                              <FiTrash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -907,15 +790,15 @@ function AccountantDashboard() {
             )}
           </div>
 
-          {/* Record New Entry POPUP Modal */}
+          {/* New Sales POPUP Modal */}
           {isDailyEntryModalOpen && (
             <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
               <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-7xl overflow-hidden animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
                 {/* Modal Header */}
                 <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
                   <div>
-                    <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Record New Daily Sales Entries</h4>
-                    <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">Fill out sales transaction parameters and product grid rows.</p>
+                    <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">New Sales</h4>
+                    {/* <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">Fill out sales transaction parameters and product grid rows.</p> */}
                   </div>
                   <button
                     onClick={() => setIsDailyEntryModalOpen(false)}
@@ -936,79 +819,17 @@ function AccountantDashboard() {
 
                     {/* Section 1: Transaction Params */}
                     <div className="bg-zinc-50/30 p-5 rounded-2xl border border-zinc-200/50 space-y-5">
-                      <div className="flex items-center space-x-2 pb-2 border-b border-zinc-100">
+                      {/* <div className="flex items-center space-x-2 pb-2 border-b border-zinc-100">
                         <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-indigo-600 font-bold text-[10px]">1</span>
                         <h5 className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Transaction parameters</h5>
-                      </div>
+                      </div> */}
 
                       <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
-                        {/* Date */}
-                        <div>
-                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                            Entry Date
-                          </label>
-                          <input
-                            type="date"
-                            value={selectedDate}
-                            onChange={(e) => setSelectedDate(e.target.value)}
-                            className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
-                            required
-                          />
-                        </div>
-
-                        {/* Client - Searchable Dropdown */}
-                        <div className="relative">
-                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                            Select Client
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="Search client by name..."
-                            value={
-                              isClientDropdownOpen
-                                ? clientSearchTerm
-                                : (clients?.find((c) => c.id === Number(billingClientId))?.name || '')
-                            }
-                            onFocus={() => {
-                              setIsClientDropdownOpen(true);
-                              setClientSearchTerm('');
-                            }}
-                            onChange={(e) => setClientSearchTerm(e.target.value)}
-                            onBlur={() => setTimeout(() => setIsClientDropdownOpen(false), 200)}
-                            className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 placeholder-zinc-400"
-                            required
-                            readOnly={!isClientDropdownOpen && !!billingClientId}
-                          />
-                          {isClientDropdownOpen && (
-                            <div className="absolute left-0 mt-1.5 w-full bg-white border border-zinc-200 rounded-xl shadow-2xl z-[200] max-h-52 overflow-y-auto divide-y divide-zinc-100 py-1 animate-in fade-in slide-in-from-top-1 duration-150">
-                              {(clients || [])
-                                .filter((c) => c.name.toLowerCase().includes(clientSearchTerm.toLowerCase()) || c.mobileNumber.includes(clientSearchTerm))
-                                .map((c) => (
-                                  <button
-                                    key={c.id}
-                                    type="button"
-                                    onMouseDown={() => {
-                                      setBillingClientId(c.id.toString());
-                                      setClientSearchTerm('');
-                                      setIsClientDropdownOpen(false);
-                                    }}
-                                    className="w-full px-4 py-2.5 text-left text-xs font-semibold hover:bg-indigo-50/70 text-zinc-800 hover:text-indigo-900 transition-colors flex flex-col cursor-pointer"
-                                  >
-                                    <span className="font-bold text-zinc-900">{c.name}</span>
-                                    <span className="text-[10px] text-zinc-400 font-mono">{c.mobileNumber}</span>
-                                  </button>
-                                ))}
-                              {(clients || []).filter((c) => c.name.toLowerCase().includes(clientSearchTerm.toLowerCase()) || c.mobileNumber.includes(clientSearchTerm)).length === 0 && (
-                                <div className="px-4 py-3 text-xs text-zinc-400 italic text-center">No matching clients</div>
-                              )}
-                            </div>
-                          )}
-                        </div>
 
                         {/* Dept Toggle */}
                         <div>
                           <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                            Product Dept
+                            Select Company
                           </label>
                           <div className="flex border border-zinc-200 rounded-xl p-1 bg-white h-10 items-center">
                             <button
@@ -1042,6 +863,42 @@ function AccountantDashboard() {
                           </div>
                         </div>
 
+                        {/* Date */}
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                            Entry Date
+                          </label>
+                          <input
+                            type="date"
+                            value={selectedDate}
+                            onChange={(e) => setSelectedDate(e.target.value)}
+                            className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                            required
+                          />
+                        </div>
+
+                        {/* Client */}
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                            Select Client
+                          </label>
+                          <select
+                            value={billingClientId}
+                            onChange={(e) => setBillingClientId(e.target.value)}
+                            className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                            required
+                          >
+                            <option value="">-- Select Client --</option>
+                            {clients?.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name} ({c.mobileNumber})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        
+
                         {/* Bill Number */}
                         <div>
                           <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
@@ -1071,7 +928,7 @@ function AccountantDashboard() {
                           onClick={handleAddRow}
                           className="flex items-center px-3 py-1.5 text-2xs font-bold text-indigo-600 border border-indigo-100 hover:bg-indigo-50/50 rounded-lg transition-all bg-white shadow-2xs cursor-pointer"
                         >
-                          <FiPlus className="mr-1 h-3 w-3" /> Add Row
+                          <FiPlus className="mr-1 h-3 w-3" /> Add Product
                         </button>
                       </div>
 
@@ -1149,9 +1006,9 @@ function AccountantDashboard() {
                                                 </div>
                                                 <div className="flex justify-between items-center text-[10px] text-zinc-500">
                                                   <span>₹{p.purchasePrice.toFixed(2)} / {p.unit}</span>
-                                                  {/* <span className={p.inventory > 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
+                                                  <span className={p.inventory > 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
                                                     Stock: {p.inventory}
-                                                  </span> */}
+                                                  </span>
                                                 </div>
                                               </button>
                                             ))}
@@ -1265,7 +1122,7 @@ function AccountantDashboard() {
                         {generateBillMutation.isPending && (
                           <FiLoader className="mr-2 animate-spin" />
                         )}
-                        Save Entry
+                        Save
                       </button>
                     </div>
                   </div>
@@ -1396,7 +1253,7 @@ function AccountantDashboard() {
                                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">{client.mobileNumber}</div>
                               </td>
                               <td className="px-6 py-4">
-                                <span className={`text-xs font-semibold ${pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
+                                <span className={`text-xs font-semibold ₹{pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
                                   {pendingCount} outstanding bill(s)
                                 </span>
                               </td>
@@ -1408,7 +1265,7 @@ function AccountantDashboard() {
                               </td>
                               <td className="px-6 py-4 text-center">
                                 <span
-                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
+                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ₹{
                                     pendingCount === 0
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                       : hasOverdue
@@ -1645,26 +1502,25 @@ function AccountantDashboard() {
                               <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
                                 ₹{(sale.amount + sale.extraCharges).toFixed(2)}
                               </td>
-                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
+                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ₹{isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                                 {daysElapsed} day(s)
                               </td>
                               <td className="px-6 py-4 text-center font-mono font-medium text-xs text-zinc-500">
                                 {selectedClientForBills.maxDueDays} Days
                               </td>
                               <td className="px-6 py-4 text-center">
-                                <span className="sr-only">Status</span>
                                 <button
                                   onClick={() => {
                                     togglePaymentMutation.mutate({ saleId: sale.id, isPaid: !sale.isPaid });
                                   }}
-                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ${
+                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ₹{
                                     sale.isPaid
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                       : 'bg-rose-100 text-rose-800 border-rose-200'
                                   }`}
                                   title="Click to toggle status"
                                 >
-                                  <span className={`h-1.5 w-1.5 rounded-full ${sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                                  <span className={`h-1.5 w-1.5 rounded-full ₹{sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                                   <span>{sale.isPaid ? 'PAID' : 'DUE'}</span>
                                 </button>
                               </td>
@@ -1793,8 +1649,8 @@ function AccountantDashboard() {
                     <th className="px-6 py-4">Product Name</th>
                     <th className="px-6 py-4 text-right font-semibold">Rate / Price</th>
                     <th className="px-6 py-4">Unit</th>
-                    <th className="px-6 py-4">Shop</th>
-                    {/* <th className="px-6 py-4 text-right font-semibold">Inventory Level</th> */}
+                    <th className="px-6 py-4">Company</th>
+                    <th className="px-6 py-4 text-right font-semibold">Inventory Level</th>
                     <th className="px-6 py-4 text-right font-semibold">Actions</th>
                   </tr>
                 </thead>
@@ -1809,7 +1665,7 @@ function AccountantDashboard() {
                       <td className="px-6 py-4 text-zinc-400 font-medium text-xs">per {prod.unit}</td>
                       <td className="px-6 py-4">
                         <span
-                          className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
+                          className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ₹{
                             prod.productFrom === 'RE'
                               ? 'bg-blue-100 text-blue-800 border-blue-200'
                               : 'bg-emerald-100 text-emerald-800 border-emerald-200'
@@ -1818,15 +1674,15 @@ function AccountantDashboard() {
                           {prod.productFrom}
                         </span>
                       </td>
-                      {/* <td className="px-6 py-4 text-right">
+                      <td className="px-6 py-4 text-right">
                         <span
-                          className={`font-semibold text-xs ${
+                          className={`font-semibold text-xs ₹{
                             prod.inventory < 10 ? 'text-rose-600 font-bold bg-rose-50 border border-rose-100 px-1.5 py-0.5 rounded-md' : 'text-zinc-700'
                           }`}
                         >
                           {prod.inventory} {prod.unit}s
                         </span>
-                      </td> */}
+                      </td>
                       <td className="px-6 py-4 text-right">
                         <button
                           onClick={() => openEditProduct(prod)}
@@ -1963,7 +1819,7 @@ function AccountantDashboard() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Shop
+                    Company
                   </label>
                   <select
                     value={editingProduct ? editingProduct.productFrom : productForm.productFrom}
@@ -1982,7 +1838,7 @@ function AccountantDashboard() {
                     <option value="PHD">PHD</option>
                   </select>
                 </div>
-                {/* <div>
+                <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Inventory Stock
                   </label>
@@ -1999,7 +1855,7 @@ function AccountantDashboard() {
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
                     required
                   />
-                </div> */}
+                </div>
               </div>
 
               <div className="pt-4 flex space-x-3 justify-end">
@@ -2155,263 +2011,6 @@ function AccountantDashboard() {
                     <FiLoader className="mr-2 animate-spin" />
                   )}
                   Save Client
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-      {/* 6. Edit Sale Modal */}
-      {isEditSaleModalOpen && editingSale && (
-        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-zinc-150 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/50">
-              <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Modify Sale Entry</h3>
-                <p className="text-2xs text-zinc-400 mt-1">Update details for Bill #{editingSale.billNumber}</p>
-              </div>
-              <button
-                onClick={() => {
-                  setIsEditSaleModalOpen(false);
-                  setEditingSale(null);
-                }}
-                className="text-zinc-400 hover:text-zinc-800 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
-              >
-                &times;
-              </button>
-            </div>
-
-            <form onSubmit={handleEditSaleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
-              {editSaleError && (
-                <div className="bg-rose-50 text-rose-800 p-3 rounded-xl font-semibold border border-rose-100">
-                  {editSaleError}
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Bill Number
-                  </label>
-                  <input
-                    type="text"
-                    value={editSaleForm.billNumber}
-                    onChange={(e) => setEditSaleForm({ ...editSaleForm, billNumber: e.target.value })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-850 bg-white"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Date
-                  </label>
-                  <input
-                    type="date"
-                    value={editSaleForm.date}
-                    onChange={(e) => setEditSaleForm({ ...editSaleForm, date: e.target.value })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-850 bg-white"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Client Selection (Searchable Dropdown) */}
-              <div className="relative">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                  Client
-                </label>
-                <input
-                  type="text"
-                  placeholder="Search client by name..."
-                  value={
-                    isEditSaleClientDropdownOpen
-                      ? editSaleClientSearch
-                      : (clients?.find((c) => c.id === Number(editSaleForm.clientId))?.name || '')
-                  }
-                  onFocus={() => {
-                    setIsEditSaleClientDropdownOpen(true);
-                    setEditSaleClientSearch('');
-                  }}
-                  onChange={(e) => setEditSaleClientSearch(e.target.value)}
-                  onBlur={() => setTimeout(() => setIsEditSaleClientDropdownOpen(false), 200)}
-                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-855 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
-                  required
-                />
-                {isEditSaleClientDropdownOpen && (
-                  <div className="absolute left-0 mt-1.5 w-full bg-white border border-zinc-200 rounded-xl shadow-2xl z-[200] max-h-40 overflow-y-auto divide-y divide-zinc-100 py-1">
-                    {(clients || [])
-                      .filter((c) => c.name.toLowerCase().includes(editSaleClientSearch.toLowerCase()) || c.mobileNumber.includes(editSaleClientSearch))
-                      .map((c) => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onMouseDown={() => {
-                            setEditSaleForm({ ...editSaleForm, clientId: c.id.toString() });
-                            setEditSaleClientSearch(c.name);
-                            setIsEditSaleClientDropdownOpen(false);
-                          }}
-                          className="w-full px-4 py-2 text-left text-xs font-semibold hover:bg-indigo-50/70 text-zinc-800 hover:text-indigo-900 flex flex-col cursor-pointer"
-                        >
-                          <span className="font-bold text-zinc-900">{c.name}</span>
-                          <span className="text-[10px] text-zinc-400 font-mono">{c.mobileNumber}</span>
-                        </button>
-                      ))}
-                    {(clients || []).filter((c) => c.name.toLowerCase().includes(editSaleClientSearch.toLowerCase()) || c.mobileNumber.includes(editSaleClientSearch)).length === 0 && (
-                      <div className="px-4 py-3 text-xs text-zinc-400 italic text-center">No matching clients</div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Product Selection (Searchable Dropdown) */}
-              <div className="relative">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                  Product Spec / Shop
-                </label>
-                <input
-                  type="text"
-                  placeholder="Search product..."
-                  value={
-                    isEditSaleProductDropdownOpen
-                      ? editSaleProductSearch
-                      : (products?.find((p) => p.id === Number(editSaleForm.productId))?.name || '')
-                  }
-                  onFocus={() => {
-                    setIsEditSaleProductDropdownOpen(true);
-                    setEditSaleProductSearch('');
-                  }}
-                  onChange={(e) => setEditSaleProductSearch(e.target.value)}
-                  onBlur={() => setTimeout(() => setIsEditSaleProductDropdownOpen(false), 200)}
-                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-850 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
-                  required
-                />
-                {isEditSaleProductDropdownOpen && (
-                  <div className="absolute left-0 mt-1.5 w-full bg-white border border-zinc-200 rounded-xl shadow-2xl z-[200] max-h-40 overflow-y-auto divide-y divide-zinc-100 py-1">
-                    {(products || [])
-                      .filter((p) => p.name.toLowerCase().includes(editSaleProductSearch.toLowerCase()) || p.serialNumber.toLowerCase().includes(editSaleProductSearch.toLowerCase()))
-                      .map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onMouseDown={() => {
-                            setEditSaleForm({ 
-                              ...editSaleForm, 
-                              productId: p.id.toString(),
-                              amount: editSaleForm.quantity * p.purchasePrice 
-                            });
-                            setEditSaleProductSearch(p.name);
-                            setIsEditSaleProductDropdownOpen(false);
-                          }}
-                          className="w-full px-4 py-2.5 text-left text-xs font-semibold hover:bg-indigo-50/70 text-zinc-855 hover:text-indigo-900 flex flex-col cursor-pointer"
-                        >
-                          <div className="flex justify-between items-center">
-                            <span className="font-bold text-zinc-900">{p.name}</span>
-                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-zinc-150 text-zinc-650 font-bold uppercase">{p.productFrom}</span>
-                          </div>
-                          <div className="flex justify-between items-center text-[10px] text-zinc-500 mt-0.5">
-                            <span>₹{p.purchasePrice.toFixed(2)} / {p.unit}</span>
-                            {/* <span>Stock: {p.inventory}</span> */}
-                          </div>
-                        </button>
-                      ))}
-                    {(products || []).filter((p) => p.name.toLowerCase().includes(editSaleProductSearch.toLowerCase()) || p.serialNumber.toLowerCase().includes(editSaleProductSearch.toLowerCase())).length === 0 && (
-                      <div className="px-4 py-3 text-xs text-zinc-400 italic text-center">No matching products</div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Quantity
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    min={0.01}
-                    value={editSaleForm.quantity}
-                    onChange={(e) => {
-                      const qty = Number(e.target.value);
-                      const p = products?.find((prod) => prod.id === Number(editSaleForm.productId));
-                      const rate = p ? p.purchasePrice : 0;
-                      setEditSaleForm({ 
-                        ...editSaleForm, 
-                        quantity: qty,
-                        amount: qty * rate
-                      });
-                    }}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-850 bg-white text-right"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Amount (₹)
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    min={0}
-                    value={editSaleForm.amount}
-                    onChange={(e) => setEditSaleForm({ ...editSaleForm, amount: Number(e.target.value) })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-850 bg-white text-right"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Extra Charges (₹)
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    min={0}
-                    value={editSaleForm.extraCharges}
-                    onChange={(e) => setEditSaleForm({ ...editSaleForm, extraCharges: Number(e.target.value) })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-850 bg-white text-right"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Status Paid vs Due toggle */}
-              <div className="flex items-center space-x-2.5 pt-2">
-                <input
-                  type="checkbox"
-                  id="editSaleIsPaid"
-                  checked={editSaleForm.isPaid}
-                  onChange={(e) => setEditSaleForm({ ...editSaleForm, isPaid: e.target.checked })}
-                  className="h-4.5 w-4.5 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500/25 transition-all cursor-pointer"
-                />
-                <label htmlFor="editSaleIsPaid" className="text-xs font-bold text-zinc-700 cursor-pointer select-none">
-                  Mark this transaction as Fully Paid (PAID)
-                </label>
-              </div>
-
-              <div className="pt-4 border-t border-zinc-150 flex space-x-3 justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsEditSaleModalOpen(false);
-                    setEditingSale(null);
-                  }}
-                  className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 font-bold rounded-xl transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={updateSaleMutation.isPending}
-                  className="flex items-center px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-bold rounded-xl shadow transition-colors cursor-pointer"
-                >
-                  {updateSaleMutation.isPending && (
-                    <FiLoader className="mr-1.5 animate-spin h-3.5 w-3.5" />
-                  )}
-                  Save Changes
                 </button>
               </div>
             </form>

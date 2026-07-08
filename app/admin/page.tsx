@@ -717,7 +717,7 @@ function AdminDashboard() {
         'Date': new Date(s.date).toLocaleDateString(),
         'Client Name': selectedClientForBills.name,
         'Product': s.product.name,
-        'Shop': s.product.productFrom,
+        'Company': s.product.productFrom,
         'Quantity': s.quantity,
         'Unit': s.product.unit,
         'Amount (₹)': s.amount,
@@ -808,11 +808,11 @@ function AdminDashboard() {
       case 'dashboard':
         return 'System Operator Dashboard';
       case 'daily-entry':
-        return 'Daily Entry desk';
+        return 'Sales desk';
       case 'bills':
         return 'Bills & Invoices Ledger';
       case 'clients':
-        return 'Client accounts directory';
+        return 'Customer accounts directory';
       case 'products':
         return 'Product Specs Catalog';
       case 'users':
@@ -962,7 +962,7 @@ function AdminDashboard() {
               }}
               className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-black hover:bg-black rounded-xl shadow-sm cursor-pointer"
             >
-              <FiPlus className="mr-1.5 h-4 w-4" /> Record New Entry
+              <FiPlus className="mr-1.5 h-4 w-4" /> New Sales
             </button>
           </div>
 
@@ -1662,7 +1662,7 @@ function AdminDashboard() {
                       <th className="px-6 py-4">Serial Number</th>
                       <th className="px-6 py-4">Product Name</th>
                       <th className="px-6 py-4">Price Spec</th>
-                      <th className="px-6 py-4">Shop</th>
+                      <th className="px-6 py-4">Company</th>
                       {/* <th className="px-6 py-4 text-center">Available Stock</th> */}
                       <th className="px-6 py-4 text-right">Actions</th>
                     </tr>
@@ -1924,7 +1924,7 @@ function AdminDashboard() {
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Max Due (Days)
+                    Credit Limit (Days)
                   </label>
                   <input
                     type="number"
@@ -2029,6 +2029,37 @@ function AdminDashboard() {
               )}
 
               <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Select Company
+                  </label>
+                  <select
+                    value={productForm.productFrom}
+                    onChange={(e) => setProductForm({ ...productForm, productFrom: e.target.value as 'RE' | 'PHD' })}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
+                    required
+                  >
+                    <option value="RE">RE</option>
+                    <option value="PHD">PHD</option>
+                  </select>
+                </div>
+
+<div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Serial Code
+                  </label>
+                  <input
+                    type="text"
+                    value={productForm.serialNumber}
+                    onChange={(e) => setProductForm({ ...productForm, serialNumber: e.target.value })}
+                    placeholder="e.g. SER1001"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    required
+                    disabled={!!editingProduct}
+                  />
+                </div>
+
+                
+              <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                   Product Name
                 </label>
@@ -2043,20 +2074,7 @@ function AdminDashboard() {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Serial Code
-                  </label>
-                  <input
-                    type="text"
-                    value={productForm.serialNumber}
-                    onChange={(e) => setProductForm({ ...productForm, serialNumber: e.target.value })}
-                    placeholder="e.g. SER1001"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
-                    required
-                    disabled={!!editingProduct}
-                  />
-                </div>
+                
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Price Per Unit (₹)
@@ -2070,9 +2088,6 @@ function AdminDashboard() {
                     required
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Measuring Unit
@@ -2086,20 +2101,11 @@ function AdminDashboard() {
                     required
                   />
                 </div>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Shop
-                  </label>
-                  <select
-                    value={productForm.productFrom}
-                    onChange={(e) => setProductForm({ ...productForm, productFrom: e.target.value as 'RE' | 'PHD' })}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
-                    required
-                  >
-                    <option value="RE">RE</option>
-                    <option value="PHD">PHD</option>
-                  </select>
-                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4">
+                
+                
                 {/* <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Inventory level
@@ -2362,8 +2368,8 @@ function AdminDashboard() {
             {/* Modal Header */}
             <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
               <div>
-                <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Record New Daily Sales Entries</h4>
-                <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">Fill out sales transaction parameters and product grid rows.</p>
+                <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">New Sales</h4>
+                {/* <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">Fill out sales transaction parameters and product grid rows.</p> */}
               </div>
               <button
                 onClick={() => setIsDailyEntryModalOpen(false)}
@@ -2384,12 +2390,49 @@ function AdminDashboard() {
 
                 {/* Section 1: Transaction Params */}
                 <div className="bg-zinc-50/30 p-5 rounded-2xl border border-zinc-200/50 space-y-5">
-                  <div className="flex items-center space-x-2 pb-2 border-b border-zinc-100">
+                  {/* <div className="flex items-center space-x-2 pb-2 border-b border-zinc-100">
                     <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-indigo-600 font-bold text-[10px]">1</span>
                     <h5 className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Transaction parameters</h5>
-                  </div>
+                  </div> */}
 
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
+                    {/* Dept Toggle */}
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                          Select Company
+                      </label>
+                      <div className="flex border border-zinc-200 rounded-xl p-1 bg-white h-10 items-center">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBillingDept('RE');
+                            setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
+                          }}
+                          className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                            billingDept === 'RE'
+                              ? 'bg-zinc-900 text-white shadow-sm'
+                              : 'text-zinc-700 hover:text-zinc-900'
+                          }`}
+                        >
+                          RE
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBillingDept('PHD');
+                            setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
+                          }}
+                          className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                            billingDept === 'PHD'
+                              ? 'bg-zinc-900 text-white shadow-sm'
+                              : 'text-zinc-700 hover:text-zinc-900'
+                          }`}
+                        >
+                          PHD
+                        </button>
+                      </div>
+                    </div>
+
                     {/* Date */}
                     <div>
                       <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
@@ -2453,42 +2496,7 @@ function AdminDashboard() {
                       )}
                     </div>
 
-                    {/* Dept Toggle */}
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                        Product Dept
-                      </label>
-                      <div className="flex border border-zinc-200 rounded-xl p-1 bg-white h-10 items-center">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setBillingDept('RE');
-                            setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
-                          }}
-                          className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                            billingDept === 'RE'
-                              ? 'bg-zinc-900 text-white shadow-sm'
-                              : 'text-zinc-700 hover:text-zinc-900'
-                          }`}
-                        >
-                          RE
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setBillingDept('PHD');
-                            setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
-                          }}
-                          className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                            billingDept === 'PHD'
-                              ? 'bg-zinc-900 text-white shadow-sm'
-                              : 'text-zinc-700 hover:text-zinc-900'
-                          }`}
-                        >
-                          PHD
-                        </button>
-                      </div>
-                    </div>
+                    
 
                     {/* Bill Number */}
                     <div>
@@ -2519,7 +2527,7 @@ function AdminDashboard() {
                       onClick={addRow}
                       className="flex items-center px-3 py-1.5 text-2xs font-bold text-indigo-600 border border-indigo-100 hover:bg-indigo-50/50 rounded-lg transition-all bg-white shadow-2xs cursor-pointer"
                     >
-                      <FiPlus className="mr-1 h-3 w-3" /> Add Row
+                      <FiPlus className="mr-1 h-3 w-3" /> Add Product
                     </button>
                   </div>
 
@@ -2675,6 +2683,13 @@ function AdminDashboard() {
                           );
                         })}
                       </tbody>
+                      <button
+                      type="button"
+                      onClick={addRow}
+                      className="flex items-center px-3 py-1.5 text-2xs font-bold text-indigo-600 border border-indigo-100 hover:bg-indigo-50/50 rounded-lg transition-all bg-white shadow-2xs cursor-pointer"
+                    >
+                      <FiPlus className="mr-1 h-3 w-3" /> Add Product
+                    </button>
                     </table>
                   </div>
                 </div>
@@ -2713,7 +2728,7 @@ function AdminDashboard() {
                     {generateBillMutation.isPending && (
                       <FiLoader className="mr-2 animate-spin" />
                     )}
-                    Save Entry
+                    Save
                   </button>
                 </div>
               </div>
@@ -2828,7 +2843,7 @@ function AdminDashboard() {
               {/* Product Selection (Searchable Dropdown) */}
               <div className="relative">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                  Product Spec / Shop
+                  Product Spec / Company
                 </label>
                 <input
                   type="text"

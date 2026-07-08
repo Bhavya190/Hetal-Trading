@@ -60,17 +60,17 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
       case 'ACCOUNTANT':
         return [
           { name: 'Dashboard', href: '/accountant?tab=dashboard', tab: 'dashboard', icon: FiActivity },
-          { name: 'Daily Entry', href: '/accountant?tab=daily-entry', tab: 'daily-entry', icon: FiFileText },
+          { name: 'Sales', href: '/accountant?tab=daily-entry', tab: 'daily-entry', icon: FiFileText },
           { name: 'Bills', href: '/accountant?tab=bills', tab: 'bills', icon: FiShoppingBag },
-          { name: 'Clients', href: '/accountant?tab=clients', tab: 'clients', icon: FiUsers },
+          { name: 'Customers', href: '/accountant?tab=clients', tab: 'clients', icon: FiUsers },
           { name: 'Products', href: '/accountant?tab=products', tab: 'products', icon: FiBox },
         ];
       case 'ADMIN':
         return [
           { name: 'Dashboard', href: '/admin?tab=dashboard', tab: 'dashboard', icon: FiActivity },
-          { name: 'Daily Entry', href: '/admin?tab=daily-entry', tab: 'daily-entry', icon: FiFileText },
+          { name: 'Sales', href: '/admin?tab=daily-entry', tab: 'daily-entry', icon: FiFileText },
           { name: 'Bills', href: '/admin?tab=bills', tab: 'bills', icon: FiShoppingBag },
-          { name: 'Clients', href: '/admin?tab=clients', tab: 'clients', icon: FiUsers },
+          { name: 'Customers', href: '/admin?tab=clients', tab: 'clients', icon: FiUsers },
           { name: 'Products', href: '/admin?tab=products', tab: 'products', icon: FiBox },
           { name: 'Manage Users', href: '/admin?tab=users', tab: 'users', icon: FiUser },
         ];
@@ -78,7 +78,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
         return [
           { name: 'Dashboard', href: '/marketing?tab=dashboard', tab: 'dashboard', icon: FiActivity },
           { name: 'Bills', href: '/marketing?tab=bills', tab: 'bills', icon: FiShoppingBag },
-          { name: 'Clients', href: '/marketing?tab=clients', tab: 'clients', icon: FiUsers },
+          { name: 'Customers', href: '/marketing?tab=clients', tab: 'clients', icon: FiUsers },
         ];
       default:
         return [];
