@@ -1396,7 +1396,7 @@ function AccountantDashboard() {
                                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">{client.mobileNumber}</div>
                               </td>
                               <td className="px-6 py-4">
-                                <span className={`text-xs font-semibold ₹{pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
+                                <span className={`text-xs font-semibold ${pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
                                   {pendingCount} outstanding bill(s)
                                 </span>
                               </td>
@@ -1408,7 +1408,7 @@ function AccountantDashboard() {
                               </td>
                               <td className="px-6 py-4 text-center">
                                 <span
-                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ₹{
+                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
                                     pendingCount === 0
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                       : hasOverdue
@@ -1645,25 +1645,26 @@ function AccountantDashboard() {
                               <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
                                 ₹{(sale.amount + sale.extraCharges).toFixed(2)}
                               </td>
-                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ₹{isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
+                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                                 {daysElapsed} day(s)
                               </td>
                               <td className="px-6 py-4 text-center font-mono font-medium text-xs text-zinc-500">
                                 {selectedClientForBills.maxDueDays} Days
                               </td>
                               <td className="px-6 py-4 text-center">
+                                <span className="sr-only">Status</span>
                                 <button
                                   onClick={() => {
                                     togglePaymentMutation.mutate({ saleId: sale.id, isPaid: !sale.isPaid });
                                   }}
-                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ₹{
+                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ${
                                     sale.isPaid
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                       : 'bg-rose-100 text-rose-800 border-rose-200'
                                   }`}
                                   title="Click to toggle status"
                                 >
-                                  <span className={`h-1.5 w-1.5 rounded-full ₹{sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                                  <span className={`h-1.5 w-1.5 rounded-full ${sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                                   <span>{sale.isPaid ? 'PAID' : 'DUE'}</span>
                                 </button>
                               </td>
