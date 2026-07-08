@@ -278,7 +278,7 @@ function MarketingDashboard() {
         'Client Name': selectedClientForBills.name,
         'Product': s.product.name,
         'Serial No.': s.product.serial_number || '',
-        'Department': s.product.productFrom,
+        'Shop': s.product.productFrom,
         'Quantity': s.quantity,
         'Unit': s.product.unit,
         'Amount (₹)': s.amount,

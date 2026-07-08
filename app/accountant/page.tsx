@@ -380,7 +380,7 @@ function AccountantDashboard() {
         'Mobile Number': s.client.mobileNumber,
         'Product': s.product.name,
         'Serial No.': s.product.serial_number || '',
-        'Department': s.product.productFrom,
+        'Shop': s.product.productFrom,
         'Quantity': s.quantity,
         'Unit': s.product.unit,
         'Amount (₹)': s.amount,
@@ -468,7 +468,7 @@ function AccountantDashboard() {
         'Client Name': selectedClientForBills.name,
         'Product': s.product.name,
         'Serial No.': s.product.serial_number || '',
-        'Department': s.product.productFrom,
+        'Shop': s.product.productFrom,
         'Quantity': s.quantity,
         'Unit': s.product.unit,
         'Amount (₹)': s.amount,
@@ -1646,7 +1646,7 @@ function AccountantDashboard() {
                     <th className="px-6 py-4">Product Name</th>
                     <th className="px-6 py-4 text-right font-semibold">Rate / Price</th>
                     <th className="px-6 py-4">Unit</th>
-                    <th className="px-6 py-4">Department</th>
+                    <th className="px-6 py-4">Shop</th>
                     <th className="px-6 py-4 text-right font-semibold">Inventory Level</th>
                     <th className="px-6 py-4 text-right font-semibold">Actions</th>
                   </tr>
@@ -1816,7 +1816,7 @@ function AccountantDashboard() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Department
+                    Shop
                   </label>
                   <select
                     value={editingProduct ? editingProduct.productFrom : productForm.productFrom}

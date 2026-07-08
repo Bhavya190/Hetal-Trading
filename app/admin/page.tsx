@@ -603,7 +603,7 @@ function AdminDashboard() {
         'Date': new Date(s.date).toLocaleDateString(),
         'Client Name': selectedClientForBills.name,
         'Product': s.product.name,
-        'Department': s.product.productFrom,
+        'Shop': s.product.productFrom,
         'Quantity': s.quantity,
         'Unit': s.product.unit,
         'Amount (₹)': s.amount,
@@ -1491,7 +1491,7 @@ function AdminDashboard() {
             <div className="p-6 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4 bg-zinc-50/20">
               <div>
                 <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Product specs catalog</h3>
-                <p className="text-xs text-zinc-400 mt-1">Manage price specs, departments (RE/PHD), and stock levels.</p>
+                <p className="text-xs text-zinc-400 mt-1">Manage price specs, shops (RE/PHD), and stock levels.</p>
               </div>
               <div className="flex items-center space-x-3 w-full sm:w-auto">
                 <div className="relative flex-1 sm:flex-initial">
@@ -1533,7 +1533,7 @@ function AdminDashboard() {
                       <th className="px-6 py-4">Serial Number</th>
                       <th className="px-6 py-4">Product Name</th>
                       <th className="px-6 py-4">Price Spec</th>
-                      <th className="px-6 py-4">Department</th>
+                      <th className="px-6 py-4">Shop</th>
                       <th className="px-6 py-4 text-center">Available Stock</th>
                       <th className="px-6 py-4 text-right">Actions</th>
                     </tr>
@@ -1953,7 +1953,7 @@ function AdminDashboard() {
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Department
+                    Shop
                   </label>
                   <select
                     value={productForm.productFrom}
