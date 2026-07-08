@@ -831,7 +831,7 @@ function AccountantDashboard() {
                 setBillingError('');
                 setIsDailyEntryModalOpen(true);
               }}
-              className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-950 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
+              className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-black hover:bg-black rounded-xl shadow-sm cursor-pointer"
             >
               <FiPlus className="mr-1.5 h-4 w-4" /> Record New Entry
             </button>
@@ -1017,7 +1017,7 @@ function AccountantDashboard() {
                                 setBillingDept('RE');
                                 setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
                               }}
-                              className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ₹{
+                              className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                                 billingDept === 'RE'
                                   ? 'bg-zinc-900 text-white shadow-sm'
                                   : 'text-zinc-700 hover:text-zinc-900'
@@ -1031,7 +1031,7 @@ function AccountantDashboard() {
                                 setBillingDept('PHD');
                                 setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
                               }}
-                              className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ₹{
+                              className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                                 billingDept === 'PHD'
                                   ? 'bg-zinc-900 text-white shadow-sm'
                                   : 'text-zinc-700 hover:text-zinc-900'

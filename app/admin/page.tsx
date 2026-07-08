@@ -928,12 +928,14 @@ function AdminDashboard() {
       {/* ====================================================
           TAB 2: DAILY ENTRY (ACCOUNTANT FUNCTION)
           ==================================================== */}
+      {/* 2. Daily Entry Tab */}
       {activeTab === 'daily-entry' && (
         <div className="space-y-6 animate-in fade-in duration-300">
-          <div className="flex justify-between items-center border-b border-zinc-200 pb-4">
+          {/* Daily Sells Toolbar */}
+          <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4">
             <div>
-              <h2 className="text-base font-black text-zinc-900 uppercase tracking-wide">Daily Sales entries log</h2>
-              <p className="text-xs text-zinc-500 mt-0.5">Review recent daily sells logs and record new transactions.</p>
+              <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Daily Sales Log</h3>
+              <p className="text-xs text-zinc-400 mt-1">Detailed history logs of sells entry records for this period.</p>
             </div>
             <button
               onClick={() => {
@@ -943,21 +945,21 @@ function AdminDashboard() {
                 setBillingError('');
                 setIsDailyEntryModalOpen(true);
               }}
-              className="flex items-center px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow transition-all cursor-pointer"
+              className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-black hover:bg-black rounded-xl shadow-sm cursor-pointer"
             >
               <FiPlus className="mr-1.5 h-4 w-4" /> Record New Entry
             </button>
           </div>
 
-          {/* Sales History Log Table */}
+          {/* Daily Logs Table */}
           <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
             {salesLoading ? (
               <div className="p-12 text-center text-zinc-400">
                 <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
-                <span className="text-xs font-semibold text-zinc-500">Loading daily sales...</span>
+                <span className="text-xs font-semibold text-zinc-500">Loading daily sales log...</span>
               </div>
             ) : salesHistoryList.length === 0 ? (
-              <div className="p-12 text-center text-zinc-500 text-sm font-semibold">No daily sales logged yet.</div>
+              <div className="p-12 text-center text-zinc-550 text-sm font-semibold">No daily sales logged yet.</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
@@ -965,8 +967,8 @@ function AdminDashboard() {
                     <tr>
                       <th className="px-6 py-4">Bill No</th>
                       <th className="px-6 py-4">Date</th>
-                      <th className="px-6 py-4">Client Name</th>
-                      <th className="px-6 py-4">Product Specs</th>
+                      <th className="px-6 py-4">Client</th>
+                      <th className="px-6 py-4">Product Name</th>
                       <th className="px-6 py-4 text-right">Quantity</th>
                       <th className="px-6 py-4 text-right">Total Price</th>
                       <th className="px-6 py-4 text-center">Status</th>
@@ -974,27 +976,20 @@ function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
-                    {salesHistoryList.slice(0, 15).map((sale) => (
+                    {salesHistoryList.slice(0, 30).map((sale) => (
                       <tr key={sale.id} className="hover:bg-zinc-50/10 transition-colors">
-                        <td className="px-6 py-4 font-mono font-bold text-zinc-900 text-xs">#{sale.billNumber}</td>
-                        <td className="px-6 py-4 text-zinc-500 font-mono text-xs">{new Date(sale.date).toLocaleDateString()}</td>
+                        <td className="px-6 py-4 font-mono font-bold text-zinc-900 text-xs">{sale.billNumber}</td>
+                        <td className="px-6 py-4 text-zinc-450 text-xs">{new Date(sale.date).toLocaleDateString()}</td>
                         <td className="px-6 py-4 font-bold text-zinc-900">{sale.client.name}</td>
-                        <td className="px-6 py-4 font-medium text-zinc-700">
-                          <div>{sale.product.name}</div>
-                          <span className="inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-zinc-100 text-zinc-500 mt-0.5 border border-zinc-200/50">
-                            {sale.product.productFrom}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-right font-mono font-medium text-xs">{sale.quantity} {sale.product.unit}s</td>
-                        <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">₹{(sale.amount + sale.extraCharges).toFixed(2)}</td>
+                        <td className="px-6 py-4 font-medium text-zinc-700">{sale.product.name} ({sale.product.productFrom})</td>
+                        <td className="px-6 py-4 text-right font-mono text-xs">{sale.quantity} {sale.product.unit}s</td>
+                        <td className="px-6 py-4 text-right font-bold font-mono text-xs">₹{(sale.amount + sale.extraCharges).toFixed(2)}</td>
                         <td className="px-6 py-4 text-center">
-                          <span
-                            className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
-                              sale.isPaid
-                                ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                                : 'bg-rose-100 text-rose-800 border-rose-200'
-                            }`}
-                          >
+                          <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${
+                            sale.isPaid
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                              : 'bg-rose-100 text-rose-800 border-rose-200'
+                          }`}>
                             {sale.isPaid ? 'PAID' : 'DUE'}
                           </span>
                         </td>
@@ -1055,7 +1050,7 @@ function AdminDashboard() {
                 <div className="flex space-x-4">
                   <button
                     onClick={exportToExcelTotal}
-                    className="flex items-center px-4 py-2 border border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50 text-indigo-600 bg-white text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer"
+                    className="flex items-center px-4 py-2 bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold rounded-xl transition-all shadow-md cursor-pointer border border-transparent"
                   >
                     <FiDownload className="mr-1.5 h-3.5 w-3.5" /> Export All Ledger
                   </button>
@@ -1149,7 +1144,7 @@ function AdminDashboard() {
                                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">{client.mobileNumber}</div>
                               </td>
                               <td className="px-6 py-4">
-                                <span className={`text-xs font-semibold ₹{pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
+                                <span className={`text-xs font-semibold ${pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
                                   {pendingCount} outstanding bill(s)
                                 </span>
                               </td>
@@ -1161,7 +1156,7 @@ function AdminDashboard() {
                               </td>
                               <td className="px-6 py-4 text-center">
                                 <span
-                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ₹{
+                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
                                     pendingCount === 0
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                       : hasOverdue
@@ -1411,7 +1406,7 @@ function AdminDashboard() {
                               <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
                                 ₹{(sale.amount + sale.extraCharges).toFixed(2)}
                               </td>
-                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ₹{isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
+                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                                 {daysElapsed} day(s)
                               </td>
                               <td className="px-6 py-4 text-center font-mono font-medium text-xs text-zinc-500">
@@ -1422,13 +1417,13 @@ function AdminDashboard() {
                                   onClick={() => {
                                     togglePaymentMutation.mutate({ saleId: sale.id, isPaid: !sale.isPaid });
                                   }}
-                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ₹{
+                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ${
                                     sale.isPaid
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                       : 'bg-rose-100 text-rose-800 border-rose-200'
                                   }`}
                                 >
-                                  <span className={`h-1.5 w-1.5 rounded-full ₹{sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                                  <span className={`h-1.5 w-1.5 rounded-full ${sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                                   <span>{sale.isPaid ? 'PAID' : 'DUE'}</span>
                                 </button>
                               </td>
@@ -1684,7 +1679,7 @@ function AdminDashboard() {
                               {prod.productFrom}
                             </span>
                           </td>
-                          <td className={`px-6 py-4 text-center font-mono font-bold text-xs ₹{prod.inventory <= 5 ? 'text-rose-600' : 'text-zinc-750'}`}>
+                          <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${prod.inventory <= 5 ? 'text-rose-600' : 'text-zinc-750'}`}>
                             {prod.inventory} {prod.unit}s
                           </td>
                           <td className="px-6 py-4 text-right">
@@ -1710,7 +1705,7 @@ function AdminDashboard() {
                               </button>
                               <button
                                 onClick={() => {
-                                  if (confirm(`Delete product ₹{prod.name}?`)) {
+                                  if (confirm(`Delete product ${prod.name}?`)) {
                                     deleteProductMutation.mutate(prod.id);
                                   }
                                 }}
@@ -1780,7 +1775,7 @@ function AdminDashboard() {
                         <td className="px-6 py-4 text-zinc-550 font-medium text-xs font-mono">{userItem.email}</td>
                         <td className="px-6 py-4">
                           <span
-                            className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ₹{
+                            className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ${
                               userItem.role === 'ADMIN'
                                 ? 'bg-rose-100 text-rose-800 border-rose-200'
                                 : userItem.role === 'ACCOUNTANT'
@@ -1814,7 +1809,7 @@ function AdminDashboard() {
                                   isActive: !userItem.isActive,
                                 })
                               }
-                              className={`text-xs font-bold underline hover:no-underline transition-colors cursor-pointer ₹{
+                              className={`text-xs font-bold underline hover:no-underline transition-colors cursor-pointer ${
                                 userItem.isActive
                                   ? 'text-rose-600 hover:text-rose-800'
                                   : 'text-emerald-600 hover:text-emerald-800'
@@ -1824,7 +1819,7 @@ function AdminDashboard() {
                             </button>
                             <button
                               onClick={() => {
-                                if (confirm(`Are you sure you want to delete system user ₹{userItem.name}?`)) {
+                                if (confirm(`Are you sure you want to delete system user ${userItem.name}?`)) {
                                   deleteUserMutation.mutate(userItem.id);
                                 }
                               }}
