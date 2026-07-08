@@ -151,10 +151,10 @@ function AccountantDashboard() {
   const totalClients = clients?.length || 0;
   const totalProducts = products?.length || 0;
 
-  // Total Due Payment (Sum of amount + extraCharges for unpaid sales)
+  // Total Due Payment (Sum of amount + extraCharges - receivedAmount for unpaid sales)
   const totalDuePayment = salesHistoryList
     .filter((s) => !s.isPaid)
-    .reduce((sum, s) => sum + s.amount + s.extraCharges, 0);
+    .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0);
 
   // Revenue this month
   const currentMonth = new Date().getMonth();
@@ -761,6 +761,8 @@ function AccountantDashboard() {
                       <th className="px-6 py-4">Product Name</th>
                       <th className="px-6 py-4 text-right">Quantity</th>
                       <th className="px-6 py-4 text-right">Total Price</th>
+                      <th className="px-6 py-4 text-right">Received</th>
+                      <th className="px-6 py-4 text-right">Due</th>
                       <th className="px-6 py-4 text-center">Status</th>
                     </tr>
                   </thead>
@@ -773,6 +775,10 @@ function AccountantDashboard() {
                         <td className="px-6 py-4 font-medium text-zinc-700">{sale.product.name} ({sale.product.productFrom})</td>
                         <td className="px-6 py-4 text-right font-mono text-xs">{sale.quantity} {sale.product.unit}s</td>
                         <td className="px-6 py-4 text-right font-bold font-mono text-xs">₹{(sale.amount + sale.extraCharges).toFixed(2)}</td>
+                        <td className="px-6 py-4 text-right font-bold font-mono text-xs text-emerald-600">₹{(sale.receivedAmount || 0).toFixed(2)}</td>
+                        <td className="px-6 py-4 text-right font-bold font-mono text-xs text-rose-600">
+                          ₹{Math.max(0, (sale.amount + sale.extraCharges) - (sale.receivedAmount || 0)).toFixed(2)}
+                        </td>
                         <td className="px-6 py-4 text-center">
                           <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${
                             sale.isPaid
@@ -920,7 +926,7 @@ function AccountantDashboard() {
                     <div className="border border-zinc-200 rounded-2xl overflow-visible">
                       <div className="p-4 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/30">
                         <div className="flex items-center space-x-2">
-                          <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-indigo-600 font-bold text-[10px]">2</span>
+                          {/* <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-indigo-600 font-bold text-[10px]">2</span> */}
                           <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Sells entry grid table</span>
                         </div>
                         <button
@@ -1163,7 +1169,7 @@ function AccountantDashboard() {
                     <span className="font-bold text-rose-600 font-mono">
                       ₹{salesHistoryList
                         .filter((s) => !s.isPaid)
-                        .reduce((sum, s) => sum + s.amount + s.extraCharges, 0)
+                        .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0)
                         .toFixed(2)}
                     </span>
                   </div>
@@ -1208,7 +1214,7 @@ function AccountantDashboard() {
                           const clientBillsSummary = (clients || []).map((client) => {
                             const clientSales = salesHistoryList.filter((s) => s.clientId === client.id);
                             const dueSales = clientSales.filter((s) => !s.isPaid);
-                            const totalDue = dueSales.reduce((acc, curr) => acc + curr.amount + curr.extraCharges, 0);
+                            const totalDue = dueSales.reduce((acc, curr) => acc + (curr.amount + curr.extraCharges - (curr.receivedAmount || 0)), 0);
                             const pendingCount = dueSales.length;
 
                             // Check if overdue
@@ -1334,7 +1340,7 @@ function AccountantDashboard() {
                     <span className="text-lg font-black text-rose-600 font-mono">
                       ₹{salesHistoryList
                         .filter((s) => s.clientId === selectedClientForBills.id && !s.isPaid)
-                        .reduce((sum, s) => sum + s.amount + s.extraCharges, 0)
+                        .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0)
                         .toFixed(2)}
                     </span>
                   </div>
@@ -1457,7 +1463,9 @@ function AccountantDashboard() {
                           <th className="px-6 py-4">Date</th>
                           <th className="px-6 py-4">Product Specs</th>
                           <th className="px-6 py-4 text-right font-semibold">Quantity</th>
-                          <th className="px-6 py-4 text-right font-semibold">Price</th>
+                          <th className="px-6 py-4 text-right font-semibold">Total Price</th>
+                          <th className="px-6 py-4 text-right font-semibold">Received</th>
+                          <th className="px-6 py-4 text-right font-semibold">Due</th>
                           <th className="px-6 py-4 text-center font-semibold">Days Elapsed</th>
                           <th className="px-6 py-4 text-center font-semibold">Credit Limit</th>
                           <th className="px-6 py-4 text-center font-semibold">Payment Status</th>
@@ -1502,7 +1510,13 @@ function AccountantDashboard() {
                               <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
                                 ₹{(sale.amount + sale.extraCharges).toFixed(2)}
                               </td>
-                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ₹{isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
+                              <td className="px-6 py-4 text-right font-bold font-mono text-xs text-emerald-600">
+                                ₹{(sale.receivedAmount || 0).toFixed(2)}
+                              </td>
+                              <td className="px-6 py-4 text-right font-bold font-mono text-xs text-rose-600">
+                                ₹{Math.max(0, (sale.amount + sale.extraCharges) - (sale.receivedAmount || 0)).toFixed(2)}
+                              </td>
+                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                                 {daysElapsed} day(s)
                               </td>
                               <td className="px-6 py-4 text-center font-mono font-medium text-xs text-zinc-500">
@@ -1513,14 +1527,14 @@ function AccountantDashboard() {
                                   onClick={() => {
                                     togglePaymentMutation.mutate({ saleId: sale.id, isPaid: !sale.isPaid });
                                   }}
-                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ₹{
+                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ${
                                     sale.isPaid
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                       : 'bg-rose-100 text-rose-800 border-rose-200'
                                   }`}
                                   title="Click to toggle status"
                                 >
-                                  <span className={`h-1.5 w-1.5 rounded-full ₹{sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                                  <span className={`h-1.5 w-1.5 rounded-full ${sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                                   <span>{sale.isPaid ? 'PAID' : 'DUE'}</span>
                                 </button>
                               </td>

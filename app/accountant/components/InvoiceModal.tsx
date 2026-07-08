@@ -11,6 +11,7 @@ interface SaleItem {
   quantity: number;
   amount: number;
   extraCharges: number;
+  receivedAmount?: number;
   client: {
     name: string;
     mobileNumber: string;
@@ -49,6 +50,8 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
   const subtotal = sales.reduce((acc, item) => acc + item.amount, 0);
   const totalExtra = sales.reduce((acc, item) => acc + item.extraCharges, 0);
   const grandTotal = subtotal + totalExtra;
+  const totalReceived = sales.reduce((acc, item) => acc + (item.receivedAmount || 0), 0);
+  const totalDue = Math.max(0, grandTotal - totalReceived);
 
   const handlePrint = () => {
     const itemRows = sales
@@ -112,7 +115,9 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '<div class="totals"><div class="totals-box">' +
       '<div class="totals-row"><span>Subtotal:<\/span><span>\u20b9' + subtotal.toFixed(2) + '<\/span><\/div>' +
       '<div class="totals-row"><span>Total Extra Charges:<\/span><span>\u20b9' + totalExtra.toFixed(2) + '<\/span><\/div>' +
-      '<div class="totals-row grand"><span>Grand Total:<\/span><span class="grand-amount">\u20b9' + grandTotal.toFixed(2) + '<\/span><\/div>' +
+      '<div class="totals-row"><span>Grand Total:<\/span><span>\u20b9' + grandTotal.toFixed(2) + '<\/span><\/div>' +
+      '<div class="totals-row"><span>Received Amount:<\/span><span style="color:#059669;font-weight:700;">\u20b9' + totalReceived.toFixed(2) + '<\/span><\/div>' +
+      '<div class="totals-row grand"><span>Remaining Due:<\/span><span class="grand-amount" style="color:#dc2626;">\u20b9' + totalDue.toFixed(2) + '<\/span><\/div>' +
       '<\/div><\/div>' +
       '<div class="footer">Raksha &amp; Patel Enterprise \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '<\/div>' +
       '<script>window.onload=function(){window.print();};<\/script>' +
@@ -193,7 +198,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
             </div>
             <div className="text-right">
               <span className="text-xs font-bold uppercase tracking-wider bg-zinc-100 px-2.5 py-1 rounded text-zinc-600">
-                {department} Company
+                {department}
               </span>
               <p className="text-sm font-semibold text-zinc-900 mt-2">Bill No: {billNumber}</p>
               <p className="text-xs text-zinc-500">Date: {billDate}</p>
@@ -256,9 +261,17 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
                 <span>Total Extra Charges:</span>
                 <span className="font-medium text-zinc-900">₹{totalExtra.toFixed(2)}</span>
               </div>
-              <div className="flex justify-between border-t border-zinc-200 pt-2.5 text-base font-extrabold text-zinc-950">
+              <div className="flex justify-between">
                 <span>Grand Total:</span>
-                <span className="text-emerald-600">₹{grandTotal.toFixed(2)}</span>
+                <span className="font-bold text-zinc-900">₹{grandTotal.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-emerald-600 font-semibold">
+                <span>Received Amount:</span>
+                <span>₹{totalReceived.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between border-t border-zinc-200 pt-2.5 text-base font-extrabold text-zinc-950">
+                <span>Remaining Due:</span>
+                <span className="text-rose-650">₹{totalDue.toFixed(2)}</span>
               </div>
             </div>
           </div>

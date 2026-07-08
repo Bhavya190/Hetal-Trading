@@ -310,7 +310,10 @@ export async function PUT(req: NextRequest) {
             quantity: parsedQuantity,
             amount: parsedAmount,
             extraCharges: parsedExtraCharges,
-            isPaid: isPaid !== undefined ? Boolean(isPaid) : existingSale.isPaid
+            isPaid: isPaid !== undefined ? Boolean(isPaid) : existingSale.isPaid,
+            receivedAmount: isPaid !== undefined 
+              ? (Boolean(isPaid) ? (parsedAmount + parsedExtraCharges) : 0)
+              : Math.min(existingSale.receivedAmount, parsedAmount + parsedExtraCharges)
           },
           include: {
             product: true,
@@ -334,10 +337,18 @@ export async function PUT(req: NextRequest) {
 
       return NextResponse.json(updatedSale);
     } else {
+      const existingSale = await prisma.sales.findUnique({
+        where: { id: Number(saleId) }
+      });
+      if (!existingSale) {
+        return NextResponse.json({ error: 'Sale record not found' }, { status: 404 });
+      }
+
       const updatedSale = await prisma.sales.update({
         where: { id: Number(saleId) },
         data: {
           isPaid: Boolean(isPaid),
+          receivedAmount: Boolean(isPaid) ? (existingSale.amount + existingSale.extraCharges) : 0,
         },
         include: {
           product: true,

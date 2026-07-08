@@ -339,7 +339,7 @@ function MarketingDashboard() {
                 <span className="text-2xl font-black text-zinc-900 mt-1 font-mono block">
                   ₹{salesHistoryList
                     .filter((s) => !s.isPaid)
-                    .reduce((sum, s) => sum + s.amount + s.extraCharges, 0)
+                    .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0)
                     .toFixed(2)}
                 </span>
               </div>
@@ -392,7 +392,7 @@ function MarketingDashboard() {
                     const clientDues = clients.map((c) => {
                       const due = salesHistoryList
                         .filter((s) => s.clientId === c.id && !s.isPaid)
-                        .reduce((sum, s) => sum + s.amount + s.extraCharges, 0);
+                        .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0);
                       return { name: c.name, due };
                     })
                     .filter((c) => c.due > 0)
@@ -511,7 +511,7 @@ function MarketingDashboard() {
                     <span className="font-bold text-rose-600 font-mono">
                       ₹{salesHistoryList
                         .filter((s) => !s.isPaid)
-                        .reduce((sum, s) => sum + s.amount + s.extraCharges, 0)
+                        .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0)
                         .toFixed(2)}
                     </span>
                   </div>
@@ -556,7 +556,7 @@ function MarketingDashboard() {
                           const clientBillsSummary = (clients || []).map((client) => {
                             const clientSales = salesHistoryList.filter((s) => s.clientId === client.id);
                             const dueSales = clientSales.filter((s) => !s.isPaid);
-                            const totalDue = dueSales.reduce((acc, curr) => acc + curr.amount + curr.extraCharges, 0);
+                            const totalDue = dueSales.reduce((acc, curr) => acc + (curr.amount + curr.extraCharges - (curr.receivedAmount || 0)), 0);
                             const pendingCount = dueSales.length;
 
                             // Check if overdue
@@ -699,7 +699,7 @@ function MarketingDashboard() {
                       <span className="text-lg font-black text-rose-600 font-mono">
                         ₹{salesHistoryList
                           .filter((s) => s.clientId === selectedClientForBills.id && !s.isPaid)
-                          .reduce((sum, s) => sum + s.amount + s.extraCharges, 0)
+                          .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0)
                           .toFixed(2)}
                       </span>
                     </div>
@@ -808,14 +808,16 @@ function MarketingDashboard() {
                                 });
                                 setCheckedInvoices(updated);
                               }}
-                              className="rounded border-zinc-300 text-indigo-650 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
+                              className="rounded border-zinc-300 text-indigo-655 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
                             />
                           </th>
                           <th className="px-6 py-4">Bill No</th>
                           <th className="px-6 py-4">Date</th>
                           <th className="px-6 py-4">Product Specs</th>
                           <th className="px-6 py-4 text-right font-semibold">Quantity</th>
-                          <th className="px-6 py-4 text-right font-semibold">Price</th>
+                          <th className="px-6 py-4 text-right font-semibold">Total Price</th>
+                          <th className="px-6 py-4 text-right font-semibold">Received</th>
+                          <th className="px-6 py-4 text-right font-semibold">Due</th>
                           <th className="px-6 py-4 text-center font-semibold">Days Elapsed</th>
                           <th className="px-6 py-4 text-center font-semibold">Credit Limit</th>
                           <th className="px-6 py-4 text-center font-semibold">Payment Status</th>
@@ -839,7 +841,7 @@ function MarketingDashboard() {
                                       [sale.id]: e.target.checked,
                                     });
                                   }}
-                                  className="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
+                                  className="rounded border-zinc-300 text-indigo-655 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
                                 />
                               </td>
                               <td className="px-6 py-4 font-mono font-bold text-zinc-900 text-xs">
@@ -859,6 +861,12 @@ function MarketingDashboard() {
                               </td>
                               <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
                                 ₹{(sale.amount + sale.extraCharges).toFixed(2)}
+                              </td>
+                              <td className="px-6 py-4 text-right font-bold font-mono text-xs text-emerald-600">
+                                ₹{(sale.receivedAmount || 0).toFixed(2)}
+                              </td>
+                              <td className="px-6 py-4 text-right font-bold font-mono text-xs text-rose-600">
+                                ₹{Math.max(0, (sale.amount + sale.extraCharges) - (sale.receivedAmount || 0)).toFixed(2)}
                               </td>
                               <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                                 {daysElapsed} day(s)

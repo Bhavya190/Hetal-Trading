@@ -62,34 +62,35 @@ export async function POST(req: NextRequest) {
 
       for (const sale of unpaidSales) {
         const saleTotal = sale.amount + sale.extraCharges;
+        const alreadyPaid = sale.receivedAmount || 0;
+        const remainingDue = Math.max(0, saleTotal - alreadyPaid);
 
-        if (remainingPayment >= saleTotal) {
-          // Fully pay this sale
-          const updated = await tx.sales.update({
+        if (remainingDue <= 0) {
+          await tx.sales.update({
             where: { id: sale.id },
             data: { isPaid: true },
           });
-          updatedSales.push(updated);
-          remainingPayment -= saleTotal;
-        } else {
-          // Partially pay this sale
-          // Subtract from amount or extraCharges
-          let newAmount = sale.amount;
-          let newExtraCharges = sale.extraCharges;
+          continue;
+        }
 
-          if (remainingPayment <= sale.amount) {
-            newAmount = sale.amount - remainingPayment;
-          } else {
-            const excess = remainingPayment - sale.amount;
-            newAmount = 0;
-            newExtraCharges = Math.max(0, sale.extraCharges - excess);
-          }
-
+        if (remainingPayment >= remainingDue) {
+          // Fully pay this sale
           const updated = await tx.sales.update({
             where: { id: sale.id },
             data: {
-              amount: newAmount,
-              extraCharges: newExtraCharges,
+              receivedAmount: saleTotal,
+              isPaid: true
+            },
+          });
+          updatedSales.push(updated);
+          remainingPayment -= remainingDue;
+        } else {
+          // Partially pay this sale
+          const updated = await tx.sales.update({
+            where: { id: sale.id },
+            data: {
+              receivedAmount: alreadyPaid + remainingPayment,
+              isPaid: false
             },
           });
           updatedSales.push(updated);
