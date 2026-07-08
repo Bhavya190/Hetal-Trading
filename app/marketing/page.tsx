@@ -227,7 +227,7 @@ function MarketingDashboard() {
       `*Payment Status:* ${statusText}\n` +
       `--------------------------------\n` +
       `Thank you for doing business with us!`;
-    window.open(`https://api.whatsapp.com/send?phone=91${sale.client.mobileNumber}&text=${encodeURIComponent(text)}`, '_blank');
+    window.open(`https://wa.me/91${sale.client.mobileNumber}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   // WhatsApp Share statement for multiple selected invoices
@@ -261,7 +261,7 @@ function MarketingDashboard() {
       statementText +
       `Please clear any outstanding payments. Thank you for doing business with us!`;
 
-    window.open(`https://api.whatsapp.com/send?phone=91${selectedClientForBills.mobileNumber}&text=${encodeURIComponent(text)}`, '_blank');
+    window.open(`https://wa.me/91${selectedClientForBills.mobileNumber}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   // Excel Exporter for selected client invoices

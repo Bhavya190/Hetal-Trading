@@ -228,38 +228,210 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const { saleId, isPaid } = await req.json();
+    const body = await req.json();
+    const { saleId, isPaid } = body;
 
     if (!saleId) {
       return NextResponse.json({ error: 'Sale ID is required' }, { status: 400 });
     }
 
-    const updatedSale = await prisma.sales.update({
-      where: { id: Number(saleId) },
-      data: {
-        isPaid: Boolean(isPaid),
-      },
-      include: {
-        product: true,
-        client: true,
-      },
-    });
+    const isFullEdit = body.isFullEdit || body.productId !== undefined;
 
-    // Audit Log
-    await prisma.auditLog.create({
-      data: {
-        userId: currentUser.id,
-        action: 'TOGGLE_SALE_PAYMENT_STATUS',
-        meta: { saleId, isPaid },
-      },
-    });
+    if (isFullEdit) {
+      if (currentUser.role !== Role.ACCOUNTANT && currentUser.role !== Role.ADMIN) {
+        return NextResponse.json(
+          { error: 'Forbidden: Only Accountants or Admins can modify daily sale entry details' },
+          { status: 403 }
+        );
+      }
 
-    return NextResponse.json(updatedSale);
+      const { date, billNumber, productId, quantity, clientId, amount, extraCharges } = body;
+      const parsedSaleId = Number(saleId);
+      const parsedProductId = Number(productId);
+      const parsedClientId = Number(clientId);
+      const parsedQuantity = Number(quantity);
+      const parsedAmount = Number(amount);
+      const parsedExtraCharges = extraCharges ? Number(extraCharges) : 0;
+
+      // 1. Fetch current sale record to see old product & old quantity
+      const existingSale = await prisma.sales.findUnique({
+        where: { id: parsedSaleId },
+        include: { product: true }
+      });
+
+      if (!existingSale) {
+        return NextResponse.json({ error: 'Sale record not found' }, { status: 404 });
+      }
+
+      // 2. Perform database transaction to adjust stock and update sale details
+      const updatedSale = await prisma.$transaction(async (tx) => {
+        // Revert inventory of the old product
+        await tx.product.update({
+          where: { id: existingSale.productId },
+          data: {
+            inventory: {
+              increment: existingSale.quantity
+            }
+          }
+        });
+
+        // Fetch the new product to check stock
+        const newProduct = await tx.product.findUnique({
+          where: { id: parsedProductId }
+        });
+
+        if (!newProduct) {
+          throw new Error(`Product with ID ${parsedProductId} not found`);
+        }
+
+        // Validate inventory after revert (since same product might have been incremented)
+        if (newProduct.inventory < parsedQuantity) {
+          throw new Error(`Insufficient stock for '${newProduct.name}'. Available after adjustment: ${newProduct.inventory}`);
+        }
+
+        // Deduct inventory of the new product
+        await tx.product.update({
+          where: { id: parsedProductId },
+          data: {
+            inventory: {
+              decrement: parsedQuantity
+            }
+          }
+        });
+
+        // Update the sale
+        return await tx.sales.update({
+          where: { id: parsedSaleId },
+          data: {
+            date: date ? new Date(date) : existingSale.date,
+            billNumber: billNumber || existingSale.billNumber,
+            productId: parsedProductId,
+            clientId: parsedClientId,
+            quantity: parsedQuantity,
+            amount: parsedAmount,
+            extraCharges: parsedExtraCharges,
+            isPaid: isPaid !== undefined ? Boolean(isPaid) : existingSale.isPaid
+          },
+          include: {
+            product: true,
+            client: true
+          }
+        });
+      }, { timeout: 15000 });
+
+      // Audit Log
+      await prisma.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          action: 'UPDATE_SALE_DETAILS_SUCCESS',
+          meta: { 
+            saleId: parsedSaleId, 
+            oldSale: { productId: existingSale.productId, quantity: existingSale.quantity }, 
+            newSale: { productId: parsedProductId, quantity: parsedQuantity } 
+          }
+        }
+      });
+
+      return NextResponse.json(updatedSale);
+    } else {
+      const updatedSale = await prisma.sales.update({
+        where: { id: Number(saleId) },
+        data: {
+          isPaid: Boolean(isPaid),
+        },
+        include: {
+          product: true,
+          client: true,
+        },
+      });
+
+      // Audit Log
+      await prisma.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          action: 'TOGGLE_SALE_PAYMENT_STATUS',
+          meta: { saleId, isPaid },
+        },
+      });
+
+      return NextResponse.json(updatedSale);
+    }
   } catch (error: any) {
-    console.error('Toggle payment status error:', error);
+    console.error('Update sale error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to update payment status' },
+      { error: error.message || 'Failed to update sale details' },
       { status: 500 }
     );
   }
 }
+
+// DELETE sale entry (Only Admin or Accountant)
+export async function DELETE(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (currentUser.role !== Role.ACCOUNTANT && currentUser.role !== Role.ADMIN) {
+      return NextResponse.json(
+        { error: 'Forbidden: Only Accountants or Admins can delete sales entries' },
+        { status: 403 }
+      );
+    }
+
+    const { searchParams } = new URL(req.url);
+    const saleId = searchParams.get('saleId');
+
+    if (!saleId) {
+      return NextResponse.json({ error: 'Sale ID is required' }, { status: 400 });
+    }
+
+    const parsedSaleId = Number(saleId);
+
+    // Fetch existing sale
+    const existingSale = await prisma.sales.findUnique({
+      where: { id: parsedSaleId }
+    });
+
+    if (!existingSale) {
+      return NextResponse.json({ error: 'Sale record not found' }, { status: 404 });
+    }
+
+    // Run transaction: revert product inventory & delete sale
+    await prisma.$transaction(async (tx) => {
+      // Revert product inventory
+      await tx.product.update({
+        where: { id: existingSale.productId },
+        data: {
+          inventory: {
+            increment: existingSale.quantity
+          }
+        }
+      });
+
+      // Delete sale
+      await tx.sales.delete({
+        where: { id: parsedSaleId }
+      });
+    });
+
+    // Create Audit Log
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'DELETE_SALE_SUCCESS',
+        meta: { saleId: parsedSaleId, billNumber: existingSale.billNumber }
+      }
+    });
+
+    return NextResponse.json({ message: 'Sale entry deleted successfully' });
+  } catch (error: any) {
+    console.error('Delete sale error:', error);
+    return NextResponse.json(
+      { error: error.message || 'Failed to delete sale entry' },
+      { status: 500 }
+    );
+  }
+}
+
