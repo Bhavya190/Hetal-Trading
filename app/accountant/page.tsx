@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -379,6 +379,7 @@ function AccountantDashboard() {
         'Client Name': s.client.name,
         'Mobile Number': s.client.mobileNumber,
         'Product': s.product.name,
+        'Serial No.': s.product.serial_number || '',
         'Department': s.product.productFrom,
         'Quantity': s.quantity,
         'Unit': s.product.unit,
@@ -404,16 +405,16 @@ function AccountantDashboard() {
     const text = 
       `*Raksha & Patel Portal Invoice*\n` +
       `--------------------------------\n` +
-      `*Bill Number:* ₹{sale.billNumber}\n` +
-      `*Date:* ₹{new Date(sale.date).toLocaleDateString()}\n` +
-      `*Client:* ₹{sale.client.name}\n` +
-      `*Mobile:* ₹{sale.client.mobileNumber}\n` +
-      `*Product:* ₹{sale.product.name} (${sale.product.productFrom})\n` +
-      `*Quantity:* ₹{sale.quantity} ₹{sale.product.unit}(s)\n` +
+      `*Bill Number:* ${sale.billNumber}\n` +
+      `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
+      `*Client:* ${sale.client.name}\n` +
+      `*Mobile:* ${sale.client.mobileNumber}\n` +
+      `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
+      `*Quantity:* ${sale.quantity} ${sale.product.unit}(s)\n` +
       `*Subtotal:* ₹${sale.amount.toFixed(2)}\n` +
       `*Extra Charges:* ₹${sale.extraCharges.toFixed(2)}\n` +
       `*Grand Total:* ₹${(sale.amount + sale.extraCharges).toFixed(2)}\n` +
-      `*Payment Status:* ₹{statusText}\n` +
+      `*Payment Status:* ${statusText}\n` +
       `--------------------------------\n` +
       `Thank you for doing business with us!`;
     window.open(`https://api.whatsapp.com/send?phone=91${sale.client.mobileNumber}&text=${encodeURIComponent(text)}`, '_blank');
@@ -435,16 +436,16 @@ function AccountantDashboard() {
       const statusSymbol = s.isPaid ? '✅ PAID' : `❌ DUE (${days} days elapsed)`;
       statementText += 
         `• *Bill #${s.billNumber}* (${new Date(s.date).toLocaleDateString()}):\n` +
-        `  Product: ₹{s.product.name}\n` +
-        `  Qty: ₹{s.quantity} ₹{s.product.unit}\n` +
+        `  Product: ${s.product.name}\n` +
+        `  Qty: ${s.quantity} ${s.product.unit}\n` +
         `  Total: ₹${invoiceTotal.toFixed(2)} (${statusSymbol})\n\n`;
     });
 
     const text = 
       `*Raksha & Patel Portal Invoice Statement*\n` +
       `-------------------------------------------\n` +
-      `*Client:* ₹{selectedClientForBills.name}\n` +
-      `*Mobile:* ₹{selectedClientForBills.mobileNumber}\n` +
+      `*Client:* ${selectedClientForBills.name}\n` +
+      `*Mobile:* ${selectedClientForBills.mobileNumber}\n` +
       `*Statement Outstanding Dues:* ₹${totalDues.toFixed(2)}\n` +
       `-------------------------------------------\n\n` +
       statementText +
@@ -466,6 +467,7 @@ function AccountantDashboard() {
         'Date': new Date(s.date).toLocaleDateString(),
         'Client Name': selectedClientForBills.name,
         'Product': s.product.name,
+        'Serial No.': s.product.serial_number || '',
         'Department': s.product.productFrom,
         'Quantity': s.quantity,
         'Unit': s.product.unit,

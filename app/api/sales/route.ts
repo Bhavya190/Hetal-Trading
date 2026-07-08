@@ -110,69 +110,89 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Run transaction
-    const createdSales = await prisma.$transaction(async (tx) => {
-      const salesRecords = [];
+    // Pre-fetch and validate all products BEFORE the transaction (reads outside = faster transaction)
+    const validatedItems: Array<{
+      productId: number;
+      qtyVal: number;
+      extraVal: number;
+      amountVal: number;
+    }> = [];
 
-      for (const item of items) {
-        const { productId, quantity, extraCharges, amount } = item;
-        const qtyVal = Number(quantity);
-        const extraVal = extraCharges ? Number(extraCharges) : 0;
+    for (const item of items) {
+      const { productId, quantity, extraCharges, amount } = item;
+      const qtyVal = Number(quantity);
+      const extraVal = extraCharges ? Number(extraCharges) : 0;
 
-        if (!productId || isNaN(qtyVal) || qtyVal <= 0) {
-          throw new Error('Invalid product selection or quantity value');
-        }
-
-        // Fetch product to verify stock and price
-        const product = await tx.product.findUnique({
-          where: { id: Number(productId) },
-        });
-
-        if (!product) {
-          throw new Error(`Product with ID ${productId} not found`);
-        }
-
-        if (product.inventory < qtyVal) {
-          throw new Error(`Insufficient stock for '${product.name}'. Available: ${product.inventory}`);
-        }
-
-        // Deduct inventory
-        await tx.product.update({
-          where: { id: Number(productId) },
-          data: {
-            inventory: {
-              decrement: qtyVal,
-            },
-          },
-        });
-
-        // Compute amount: quantity * product purchasePrice unless custom amount is passed
-        const amountVal = (amount !== undefined && amount !== null) ? Number(amount) : (qtyVal * product.purchasePrice);
-
-        // Create Sale record
-        const sale = await tx.sales.create({
-          data: {
-            date: date ? new Date(date) : new Date(),
-            billNumber,
-            productId: Number(productId),
-            quantity: qtyVal,
-            clientId: Number(clientId),
-            amount: amountVal,
-            extraCharges: extraVal,
-            createdBy: currentUser.id,
-            isPaid: false, // Default to unpaid (due)
-          },
-          include: {
-            product: true,
-            client: true,
-          },
-        });
-
-        salesRecords.push(sale);
+      if (!productId || isNaN(qtyVal) || qtyVal <= 0) {
+        return NextResponse.json(
+          { error: 'Invalid product selection or quantity value' },
+          { status: 400 }
+        );
       }
 
-      return salesRecords;
-    });
+      const product = await prisma.product.findUnique({
+        where: { id: Number(productId) },
+      });
+
+      if (!product) {
+        return NextResponse.json(
+          { error: `Product with ID ${productId} not found` },
+          { status: 404 }
+        );
+      }
+
+      if (product.inventory < qtyVal) {
+        return NextResponse.json(
+          { error: `Insufficient stock for '${product.name}'. Available: ${product.inventory}` },
+          { status: 400 }
+        );
+      }
+
+      const amountVal = (amount !== undefined && amount !== null)
+        ? Number(amount)
+        : qtyVal * product.purchasePrice;
+
+      validatedItems.push({ productId: Number(productId), qtyVal, extraVal, amountVal });
+    }
+
+    // Run transaction — now only fast write operations inside, no reads
+    const createdSales = await prisma.$transaction(
+      async (tx) => {
+        const salesRecords = [];
+
+        for (const { productId, qtyVal, extraVal, amountVal } of validatedItems) {
+          // Deduct inventory
+          await tx.product.update({
+            where: { id: productId },
+            data: { inventory: { decrement: qtyVal } },
+          });
+
+          // Create Sale record
+          const sale = await tx.sales.create({
+            data: {
+              date: date ? new Date(date) : new Date(),
+              billNumber,
+              productId,
+              quantity: qtyVal,
+              clientId: Number(clientId),
+              amount: amountVal,
+              extraCharges: extraVal,
+              createdBy: currentUser.id,
+              isPaid: false,
+            },
+            include: {
+              product: true,
+              client: true,
+            },
+          });
+
+          salesRecords.push(sale);
+        }
+
+        return salesRecords;
+      },
+      { timeout: 30000 } // 30 second timeout as safety net for large batches
+    );
 
     // Create Audit Log
     await prisma.auditLog.create({
