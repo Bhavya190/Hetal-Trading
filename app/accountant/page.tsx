@@ -166,16 +166,16 @@ function AccountantDashboard() {
   });
   const monthlyRevenue = monthlySales.reduce((sum, s) => sum + s.amount + s.extraCharges, 0);
 
-  // Profit calculation (Sale amount - cost price calculated using product purchasePrice)
+  // Profit calculation (Sale amount + extra charges - cost price calculated using product purchasePrice)
   const monthlyProfit = monthlySales.reduce((sum, s) => {
     const costPrice = s.product ? s.product.purchasePrice : 0;
-    const saleProfit = s.amount - (s.quantity * costPrice);
+    const saleProfit = (s.amount + s.extraCharges) - (s.quantity * costPrice);
     return sum + saleProfit;
   }, 0);
 
   const totalProfitAllTime = salesHistoryList.reduce((sum, s) => {
     const costPrice = s.product ? s.product.purchasePrice : 0;
-    const saleProfit = s.amount - (s.quantity * costPrice);
+    const saleProfit = (s.amount + s.extraCharges) - (s.quantity * costPrice);
     return sum + saleProfit;
   }, 0);
 
