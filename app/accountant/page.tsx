@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import DashboardShell from '@/components/DashboardShell';
 import InvoiceModal from './components/InvoiceModal';
+import LedgersTab from '@/app/admin/components/LedgersTab';
 import { useSearchParams, useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import {
@@ -65,7 +66,7 @@ function AccountantDashboard() {
   const router = useRouter();
 
   // Tab from URL query params (default is 'dashboard')
-  const activeTab = (searchParams.get('tab') as 'dashboard' | 'daily-entry' | 'bills' | 'clients' | 'products') || 'dashboard';
+  const activeTab = (searchParams.get('tab') as 'dashboard' | 'daily-entry' | 'bills' | 'clients' | 'products' | 'ledgers') || 'dashboard';
   
   const [billingDept, setBillingDept] = useState<'RE' | 'PHD'>('RE');
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
@@ -1712,6 +1713,10 @@ function AccountantDashboard() {
             </div>
           )}
         </div>
+      )}
+
+      {activeTab === 'ledgers' && (
+        <LedgersTab clients={clients || []} />
       )}
 
       {/* Printable Invoice Overlay Modal */}

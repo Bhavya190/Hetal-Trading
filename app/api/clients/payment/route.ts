@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
 
       for (const sale of unpaidSales) {
         const saleTotal = sale.amount + sale.extraCharges;
-        const alreadyPaid = sale.receivedAmount || 0;
+        const alreadyPaid = (sale as any).receivedAmount || 0;
         const remainingDue = Math.max(0, saleTotal - alreadyPaid);
 
         if (remainingDue <= 0) {
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
             data: {
               receivedAmount: saleTotal,
               isPaid: true
-            },
+            } as any,
           });
           updatedSales.push(updated);
           remainingPayment -= remainingDue;
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
             data: {
               receivedAmount: alreadyPaid + remainingPayment,
               isPaid: false
-            },
+            } as any,
           });
           updatedSales.push(updated);
           remainingPayment = 0;

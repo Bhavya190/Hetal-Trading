@@ -64,6 +64,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
           { name: 'Bills', href: '/accountant?tab=bills', tab: 'bills', icon: FiShoppingBag },
           { name: 'Customers', href: '/accountant?tab=clients', tab: 'clients', icon: FiUsers },
           { name: 'Products', href: '/accountant?tab=products', tab: 'products', icon: FiBox },
+          { name: 'Ledgers', href: '/accountant?tab=ledgers', tab: 'ledgers', icon: FiLayers },
         ];
       case 'ADMIN':
         return [
@@ -72,6 +73,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
           { name: 'Bills', href: '/admin?tab=bills', tab: 'bills', icon: FiShoppingBag },
           { name: 'Customers', href: '/admin?tab=clients', tab: 'clients', icon: FiUsers },
           { name: 'Products', href: '/admin?tab=products', tab: 'products', icon: FiBox },
+          { name: 'Ledgers', href: '/admin?tab=ledgers', tab: 'ledgers', icon: FiLayers },
           { name: 'Manage Users', href: '/admin?tab=users', tab: 'users', icon: FiUser },
         ];
       case 'MARKETING':

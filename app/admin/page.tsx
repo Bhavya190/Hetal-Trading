@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import DashboardShell from '@/components/DashboardShell';
 import InvoiceModal from '@/app/accountant/components/InvoiceModal';
+import LedgersTab from './components/LedgersTab';
 import { useSearchParams } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { 
@@ -1873,6 +1874,10 @@ function AdminDashboard() {
             )}
           </div>
         </div>
+      )}
+
+      {activeTab === 'ledgers' && (
+        <LedgersTab clients={clients || []} />
       )}
 
       {/* ====================================================

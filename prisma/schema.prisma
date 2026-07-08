@@ -28,6 +28,7 @@ model User {
   isActive  Boolean    @default(true)
   createdAt DateTime   @default(now())
   sales     Sales[]    @relation("UserSales")
+  ledgers   Ledger[]   @relation("UserLedgers")
   auditLogs AuditLog[]
 
   @@index([email])
@@ -47,14 +48,15 @@ model Product {
 }
 
 model Client {
-  id           Int     @id @default(autoincrement())
+  id           Int      @id @default(autoincrement())
   name         String
-  mobileNumber String  @map("mobile_number")
+  mobileNumber String   @map("mobile_number")
   address      String
   state        String
   pincode      String
-  maxDueDays   Int     @default(30) @map("max_due_days")
+  maxDueDays   Int      @default(30) @map("max_due_days")
   sales        Sales[]
+  ledgers      Ledger[]
 }
 
 model Sales {
@@ -75,6 +77,21 @@ model Sales {
 
   @@index([billNumber])
   @@index([productId])
+  @@index([clientId])
+  @@index([createdBy])
+}
+
+model Ledger {
+  id        Int      @id @default(autoincrement())
+  type      String   // "CREDIT" or "DEBIT"
+  clientId  Int      @map("client_id")
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  amount    Float
+  date      DateTime @default(now())
+  summary   String   @default("")
+  createdBy String   @db.Uuid @map("created_by")
+  user      User     @relation("UserLedgers", fields: [createdBy], references: [id], onDelete: Cascade)
+
   @@index([clientId])
   @@index([createdBy])
 }
