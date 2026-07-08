@@ -1149,9 +1149,9 @@ function AccountantDashboard() {
                                                 </div>
                                                 <div className="flex justify-between items-center text-[10px] text-zinc-500">
                                                   <span>₹{p.purchasePrice.toFixed(2)} / {p.unit}</span>
-                                                  <span className={p.inventory > 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
+                                                  {/* <span className={p.inventory > 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
                                                     Stock: {p.inventory}
-                                                  </span>
+                                                  </span> */}
                                                 </div>
                                               </button>
                                             ))}
@@ -1794,7 +1794,7 @@ function AccountantDashboard() {
                     <th className="px-6 py-4 text-right font-semibold">Rate / Price</th>
                     <th className="px-6 py-4">Unit</th>
                     <th className="px-6 py-4">Shop</th>
-                    <th className="px-6 py-4 text-right font-semibold">Inventory Level</th>
+                    {/* <th className="px-6 py-4 text-right font-semibold">Inventory Level</th> */}
                     <th className="px-6 py-4 text-right font-semibold">Actions</th>
                   </tr>
                 </thead>
@@ -1809,7 +1809,7 @@ function AccountantDashboard() {
                       <td className="px-6 py-4 text-zinc-400 font-medium text-xs">per {prod.unit}</td>
                       <td className="px-6 py-4">
                         <span
-                          className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ₹{
+                          className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
                             prod.productFrom === 'RE'
                               ? 'bg-blue-100 text-blue-800 border-blue-200'
                               : 'bg-emerald-100 text-emerald-800 border-emerald-200'
@@ -1818,15 +1818,15 @@ function AccountantDashboard() {
                           {prod.productFrom}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      {/* <td className="px-6 py-4 text-right">
                         <span
-                          className={`font-semibold text-xs ₹{
+                          className={`font-semibold text-xs ${
                             prod.inventory < 10 ? 'text-rose-600 font-bold bg-rose-50 border border-rose-100 px-1.5 py-0.5 rounded-md' : 'text-zinc-700'
                           }`}
                         >
                           {prod.inventory} {prod.unit}s
                         </span>
-                      </td>
+                      </td> */}
                       <td className="px-6 py-4 text-right">
                         <button
                           onClick={() => openEditProduct(prod)}
@@ -1982,7 +1982,7 @@ function AccountantDashboard() {
                     <option value="PHD">PHD</option>
                   </select>
                 </div>
-                <div>
+                {/* <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Inventory Stock
                   </label>
@@ -1999,7 +1999,7 @@ function AccountantDashboard() {
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
                     required
                   />
-                </div>
+                </div> */}
               </div>
 
               <div className="pt-4 flex space-x-3 justify-end">
@@ -2311,7 +2311,7 @@ function AccountantDashboard() {
                           </div>
                           <div className="flex justify-between items-center text-[10px] text-zinc-500 mt-0.5">
                             <span>₹{p.purchasePrice.toFixed(2)} / {p.unit}</span>
-                            <span>Stock: {p.inventory}</span>
+                            {/* <span>Stock: {p.inventory}</span> */}
                           </div>
                         </button>
                       ))}
