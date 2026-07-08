@@ -125,12 +125,12 @@ export default function LoginPage() {
         </div>
       </div>
       
-      <div className="text-center pt-2 text-xs text-zinc-400 font-medium">
+      {/* <div className="text-center pt-2 text-xs text-zinc-400 font-medium">
         Need to register a new user?{' '}
         <Link href="/register" className="text-indigo-600 hover:text-indigo-700 hover:underline font-bold transition-colors">
           Create Account
         </Link>
-      </div>
+      </div> */}
     </div>
   );
 }
