@@ -61,19 +61,17 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
         return [
           { name: 'Dashboard', href: '/accountant?tab=dashboard', tab: 'dashboard', icon: FiActivity },
           { name: 'Sales', href: '/accountant?tab=daily-entry', tab: 'daily-entry', icon: FiFileText },
-          { name: 'Bills', href: '/accountant?tab=bills', tab: 'bills', icon: FiShoppingBag },
+          { name: 'Ledgers', href: '/accountant?tab=bills', tab: 'bills', icon: FiShoppingBag },
           { name: 'Customers', href: '/accountant?tab=clients', tab: 'clients', icon: FiUsers },
           { name: 'Products', href: '/accountant?tab=products', tab: 'products', icon: FiBox },
-          { name: 'Ledgers', href: '/accountant?tab=ledgers', tab: 'ledgers', icon: FiLayers },
         ];
       case 'ADMIN':
         return [
           { name: 'Dashboard', href: '/admin?tab=dashboard', tab: 'dashboard', icon: FiActivity },
           { name: 'Sales', href: '/admin?tab=daily-entry', tab: 'daily-entry', icon: FiFileText },
-          { name: 'Bills', href: '/admin?tab=bills', tab: 'bills', icon: FiShoppingBag },
+          { name: 'Ledgers', href: '/admin?tab=bills', tab: 'bills', icon: FiShoppingBag },
           { name: 'Customers', href: '/admin?tab=clients', tab: 'clients', icon: FiUsers },
           { name: 'Products', href: '/admin?tab=products', tab: 'products', icon: FiBox },
-          { name: 'Ledgers', href: '/admin?tab=ledgers', tab: 'ledgers', icon: FiLayers },
           { name: 'Manage Users', href: '/admin?tab=users', tab: 'users', icon: FiUser },
         ];
       case 'MARKETING':

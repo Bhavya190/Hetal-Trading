@@ -552,7 +552,7 @@ function AccountantDashboard() {
       case 'daily-entry':
         return 'Sales desk';
       case 'bills':
-        return 'Bills & Invoices Ledger';
+        return 'Ledgers';
       case 'clients':
         return 'Customer Directory';
       case 'products':

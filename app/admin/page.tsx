@@ -811,7 +811,7 @@ function AdminDashboard() {
       case 'daily-entry':
         return 'Sales desk';
       case 'bills':
-        return 'Bills & Invoices Ledger';
+        return 'Ledgers';
       case 'clients':
         return 'Customer accounts directory';
       case 'products':
