@@ -39,7 +39,7 @@ model Product {
   serialNumber  String     @unique @map("serial_number")
   name          String     @map("product_name")
   purchasePrice Float      @map("purchase_price")
-  unit          String     @default("meter")
+  unit          String     @default("mtr")
   productFrom   Department @map("product_from") // RE or PHD
   inventory     Int        @default(0) // stock level
   sales         Sales[]

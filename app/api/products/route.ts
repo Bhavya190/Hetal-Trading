@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
         name,
         serialNumber,
         purchasePrice: Number(purchasePrice),
-        unit: unit || 'meter',
+        unit: unit || 'mtr',
         productFrom: productFrom as Department,
         inventory: inventory ? Number(inventory) : 0,
       },

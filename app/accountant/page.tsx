@@ -99,7 +99,7 @@ function AccountantDashboard() {
     name: '',
     serialNumber: '',
     purchasePrice: 0,
-    unit: 'meter',
+    unit: 'mtr',
     productFrom: 'RE' as 'RE' | 'PHD',
     inventory: 0
   });
@@ -192,7 +192,7 @@ function AccountantDashboard() {
         name: '',
         serialNumber: '',
         purchasePrice: 0,
-        unit: 'meter',
+        unit: 'mtr',
         productFrom: 'RE',
         inventory: 0
       });
@@ -956,7 +956,7 @@ function AccountantDashboard() {
                             {billingItems.map((item) => {
                               const selectedProduct = products?.find((p) => p.id === Number(item.productId));
                               const serial = selectedProduct?.serialNumber || '-';
-                              const unit = selectedProduct?.unit || 'meter';
+                              const unit = selectedProduct?.unit || 'mtr';
                               const rowTotal = (Number(item.amount) || 0) + (Number(item.extraCharges) || 0);
 
                               return (
@@ -1638,7 +1638,7 @@ function AccountantDashboard() {
                   name: '',
                   serialNumber: '',
                   purchasePrice: 0,
-                  unit: 'meter',
+                  unit: 'mtr',
                   productFrom: 'RE',
                   inventory: 0
                 });

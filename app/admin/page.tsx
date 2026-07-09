@@ -127,7 +127,7 @@ function AdminDashboard() {
     name: '',
     serialNumber: '',
     purchasePrice: 0,
-    unit: 'meter',
+    unit: 'mtr',
     productFrom: 'RE' as 'RE' | 'PHD',
     inventory: 0,
   });
@@ -351,7 +351,7 @@ function AdminDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       setIsProductModalOpen(false);
-      setProductForm({ name: '', serialNumber: '', purchasePrice: 0, unit: 'meter', productFrom: 'RE', inventory: 0 });
+      setProductForm({ name: '', serialNumber: '', purchasePrice: 0, unit: 'mtr', productFrom: 'RE', inventory: 0 });
       setProductError('');
     },
     onError: (err: any) => {
@@ -1653,7 +1653,7 @@ function AdminDashboard() {
                 <button
                   onClick={() => {
                     setEditingProduct(null);
-                    setProductForm({ name: '', serialNumber: '', purchasePrice: 0, unit: 'meter', productFrom: 'RE', inventory: 0 });
+                    setProductForm({ name: '', serialNumber: '', purchasePrice: 0, unit: 'mtr', productFrom: 'RE', inventory: 0 });
                     setProductError('');
                     setIsProductModalOpen(true);
                   }}
@@ -1678,7 +1678,7 @@ function AdminDashboard() {
                       <th className="px-6 py-4">Product Name</th>
                       <th className="px-6 py-4">Price Spec</th>
                       <th className="px-6 py-4">Company</th>
-                      {/* <th className="px-6 py-4 text-center">Available Stock</th> */}
+                      <th className="px-6 py-4 text-center">Available Stock</th>
                       <th className="px-6 py-4 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -1715,9 +1715,9 @@ function AdminDashboard() {
                               {prod.productFrom}
                             </span>
                           </td>
-                          {/* <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${prod.inventory <= 5 ? 'text-rose-600' : 'text-zinc-750'}`}>
+                          <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${prod.inventory <= 5 ? 'text-rose-600' : 'text-zinc-750'}`}>
                             {prod.inventory} {prod.unit}s
-                          </td> */}
+                          </td>
                           <td className="px-6 py-4 text-right">
                             <div className="flex items-center justify-end space-x-3">
                               <button
@@ -2092,7 +2092,7 @@ function AdminDashboard() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-3 gap-4">
                 
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
@@ -2115,19 +2115,14 @@ function AdminDashboard() {
                     type="text"
                     value={productForm.unit}
                     onChange={(e) => setProductForm({ ...productForm, unit: e.target.value })}
-                    placeholder="e.g. meter"
+                    placeholder="e.g. mtr"
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
                     required
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4">
-                
-                
-                {/* <div>
+                <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Inventory level
+                    Inventory Stock
                   </label>
                   <input
                     type="number"
@@ -2136,7 +2131,7 @@ function AdminDashboard() {
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
-                </div> */}
+                </div>
               </div>
 
               <div className="pt-4 flex space-x-3 justify-end">
@@ -2567,7 +2562,7 @@ function AdminDashboard() {
                         {billingItems.map((item) => {
                           const selectedProduct = products?.find((p) => p.id === Number(item.productId));
                           const serial = selectedProduct?.serialNumber || '-';
-                          const unit = selectedProduct?.unit || 'meter';
+                          const unit = selectedProduct?.unit || 'mtr';
                           const rowTotal = (Number(item.amount) || 0) + (Number(item.extraCharges) || 0);
 
                           return (
@@ -2624,9 +2619,9 @@ function AdminDashboard() {
                                             </div>
                                             <div className="flex justify-between items-center text-[10px] text-zinc-500">
                                               <span>₹{p.purchasePrice.toFixed(2)} / {p.unit}</span>
-                                              {/* <span className={p.inventory > 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
+                                              <span className={p.inventory > 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
                                                 Stock: {p.inventory}
-                                              </span> */}
+                                              </span>
                                             </div>
                                           </button>
                                         ))}
@@ -2912,7 +2907,7 @@ function AdminDashboard() {
                           </div>
                           <div className="flex justify-between items-center text-[10px] text-zinc-500 mt-0.5">
                             <span>₹{p.purchasePrice.toFixed(2)} / {p.unit}</span>
-                            {/* <span>Stock: {p.inventory}</span> */}
+                            <span>Stock: {p.inventory}</span>
                           </div>
                         </button>
                       ))}

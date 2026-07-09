@@ -81,7 +81,7 @@ cp .env.example .env
 Define your database connection keys:
 - **Local Development (Docker)**: Set `DATABASE_URL` to local Postgres connection and `DIRECT_URL` to the same string.
 - **Supabase Cloud**: 
-  - `DATABASE_URL`: Set this to the pooled connection string (port 6543) with `?pgbouncer=true` parameter for runtime requests.
+  - `DATABASE_URL`: Set this to the pooled connection string (port 6543) with `?pgbouncer=true` para for runtime requests.
   - `DIRECT_URL`: Set this to the direct connection string (port 5432) for running database migrations.
 
 ### 3. Spin up Database and Seed
