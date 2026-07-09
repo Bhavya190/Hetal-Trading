@@ -39,6 +39,8 @@ model Product {
   serialNumber  String     @unique @map("serial_number")
   name          String     @map("product_name")
   purchasePrice Float      @map("purchase_price")
+  sellingPrice  Float      @default(0) @map("selling_price")
+  gstRate       Float      @default(18) @map("gst_rate")
   unit          String     @default("mtr")
   productFrom   Department @map("product_from") // RE or PHD
   inventory     Int        @default(0) // stock level

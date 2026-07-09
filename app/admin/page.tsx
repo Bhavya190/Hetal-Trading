@@ -59,6 +59,8 @@ interface Product {
   serialNumber: string;
   name: string;
   purchasePrice: number;
+  sellingPrice: number;
+  gstRate: number;
   unit: string;
   productFrom: 'RE' | 'PHD';
   inventory: number;
@@ -127,6 +129,8 @@ function AdminDashboard() {
     name: '',
     serialNumber: '',
     purchasePrice: 0,
+    sellingPrice: 0,
+    gstRate: 18,
     unit: 'mtr',
     productFrom: 'RE' as 'RE' | 'PHD',
     inventory: 0,
@@ -351,7 +355,7 @@ function AdminDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       setIsProductModalOpen(false);
-      setProductForm({ name: '', serialNumber: '', purchasePrice: 0, unit: 'mtr', productFrom: 'RE', inventory: 0 });
+      setProductForm({ name: '', serialNumber: '', purchasePrice: 0, sellingPrice: 0, gstRate: 18, unit: 'mtr', productFrom: 'RE', inventory: 0 });
       setProductError('');
     },
     onError: (err: any) => {
@@ -555,10 +559,18 @@ function AdminDashboard() {
         ...editingProduct,
         ...productForm,
         purchasePrice: Number(productForm.purchasePrice),
+        sellingPrice: Number(productForm.sellingPrice),
+        gstRate: Number(productForm.gstRate),
         inventory: Number(productForm.inventory),
       });
     } else {
-      createProductMutation.mutate(productForm);
+      createProductMutation.mutate({
+        ...productForm,
+        purchasePrice: Number(productForm.purchasePrice),
+        sellingPrice: Number(productForm.sellingPrice),
+        gstRate: Number(productForm.gstRate),
+        inventory: Number(productForm.inventory),
+      });
     }
   };
 
@@ -1647,7 +1659,7 @@ function AdminDashboard() {
                 <button
                   onClick={() => {
                     setEditingProduct(null);
-                    setProductForm({ name: '', serialNumber: '', purchasePrice: 0, unit: 'mtr', productFrom: 'RE', inventory: 0 });
+                    setProductForm({ name: '', serialNumber: '', purchasePrice: 0, sellingPrice: 0, gstRate: 18, unit: 'mtr', productFrom: 'RE', inventory: 0 });
                     setProductError('');
                     setIsProductModalOpen(true);
                   }}
@@ -1670,7 +1682,9 @@ function AdminDashboard() {
                     <tr>
                       <th className="px-6 py-4">Serial Number</th>
                       <th className="px-6 py-4">Product Name</th>
-                      <th className="px-6 py-4">Price Spec</th>
+                      <th className="px-6 py-4 text-right">Purchase Price</th>
+                      <th className="px-6 py-4 text-right">Selling Price</th>
+                      <th className="px-6 py-4 text-center">GST</th>
                       <th className="px-6 py-4">Company</th>
                       <th className="px-6 py-4 text-center">Available Stock</th>
                       <th className="px-6 py-4 text-right">Actions</th>
@@ -1686,7 +1700,7 @@ function AdminDashboard() {
                       if (filtered.length === 0) {
                         return (
                           <tr>
-                            <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                            <td colSpan={8} className="px-6 py-12 text-center text-zinc-500 font-semibold">
                               No products matching search layout.
                             </td>
                           </tr>
@@ -1697,7 +1711,9 @@ function AdminDashboard() {
                         <tr key={prod.id} className="hover:bg-zinc-50/10 transition-colors">
                           <td className="px-6 py-4 font-mono font-bold text-zinc-900 text-xs">#{prod.serialNumber}</td>
                           <td className="px-6 py-4 font-bold text-zinc-900">{prod.name}</td>
-                          <td className="px-6 py-4 font-mono text-zinc-800 text-xs">₹{prod.purchasePrice.toFixed(2)} / {prod.unit}</td>
+                          <td className="px-6 py-4 text-right font-mono text-zinc-800 text-xs">₹{prod.purchasePrice.toFixed(2)}</td>
+                          <td className="px-6 py-4 text-right font-mono text-zinc-800 text-xs">₹{(prod.sellingPrice || 0).toFixed(2)}</td>
+                          <td className="px-6 py-4 text-center font-mono text-zinc-850 text-xs">{(prod.gstRate || 18)}%</td>
                           <td className="px-6 py-4">
                             <span
                               className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
@@ -1721,6 +1737,8 @@ function AdminDashboard() {
                                     name: prod.name,
                                     serialNumber: prod.serialNumber,
                                     purchasePrice: prod.purchasePrice,
+                                    sellingPrice: prod.sellingPrice || 0,
+                                    gstRate: prod.gstRate || 18,
                                     unit: prod.unit,
                                     productFrom: prod.productFrom,
                                     inventory: prod.inventory,
@@ -2125,6 +2143,36 @@ function AdminDashboard() {
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Selling Price (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={productForm.sellingPrice}
+                    onChange={(e) => setProductForm({ ...productForm, sellingPrice: Number(e.target.value) })}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    GST Percentage
+                  </label>
+                  <select
+                    value={productForm.gstRate}
+                    onChange={(e) => setProductForm({ ...productForm, gstRate: Number(e.target.value) })}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
+                    required
+                  >
+                    <option value={5}>5%</option>
+                    <option value={18}>18%</option>
+                  </select>
                 </div>
               </div>
 

@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
     }
 
-    const { name, serialNumber, purchasePrice, unit, productFrom, inventory } = await req.json();
+    const { name, serialNumber, purchasePrice, sellingPrice, gstRate, unit, productFrom, inventory } = await req.json();
 
     if (!name || !serialNumber || purchasePrice === undefined || !productFrom) {
       return NextResponse.json(
@@ -60,6 +60,8 @@ export async function POST(req: NextRequest) {
         name,
         serialNumber,
         purchasePrice: Number(purchasePrice),
+        sellingPrice: sellingPrice !== undefined ? Number(sellingPrice) : 0,
+        gstRate: gstRate !== undefined ? Number(gstRate) : 18,
         unit: unit || 'mtr',
         productFrom: productFrom as Department,
         inventory: inventory ? Number(inventory) : 0,
@@ -93,7 +95,7 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
     }
 
-    const { id, name, serialNumber, purchasePrice, unit, productFrom, inventory } = await req.json();
+    const { id, name, serialNumber, purchasePrice, sellingPrice, gstRate, unit, productFrom, inventory } = await req.json();
 
     if (!id) {
       return NextResponse.json({ error: 'Product ID is required for updates' }, { status: 400 });
@@ -123,6 +125,8 @@ export async function PUT(req: NextRequest) {
         name: name || undefined,
         serialNumber: serialNumber || undefined,
         purchasePrice: purchasePrice !== undefined ? Number(purchasePrice) : undefined,
+        sellingPrice: sellingPrice !== undefined ? Number(sellingPrice) : undefined,
+        gstRate: gstRate !== undefined ? Number(gstRate) : undefined,
         unit: unit || undefined,
         productFrom: (productFrom as Department) || undefined,
         inventory: inventory !== undefined ? Number(inventory) : undefined,

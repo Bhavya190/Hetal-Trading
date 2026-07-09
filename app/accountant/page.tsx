@@ -37,6 +37,8 @@ interface Product {
   name: string;
   serialNumber: string;
   purchasePrice: number;
+  sellingPrice: number;
+  gstRate: number;
   unit: string;
   productFrom: 'RE' | 'PHD';
   inventory: number;
@@ -99,6 +101,8 @@ function AccountantDashboard() {
     name: '',
     serialNumber: '',
     purchasePrice: 0,
+    sellingPrice: 0,
+    gstRate: 18,
     unit: 'mtr',
     productFrom: 'RE' as 'RE' | 'PHD',
     inventory: 0
@@ -192,6 +196,8 @@ function AccountantDashboard() {
         name: '',
         serialNumber: '',
         purchasePrice: 0,
+        sellingPrice: 0,
+        gstRate: 18,
         unit: 'mtr',
         productFrom: 'RE',
         inventory: 0
@@ -1632,6 +1638,8 @@ function AccountantDashboard() {
                   name: '',
                   serialNumber: '',
                   purchasePrice: 0,
+                  sellingPrice: 0,
+                  gstRate: 18,
                   unit: 'mtr',
                   productFrom: 'RE',
                   inventory: 0
@@ -1656,8 +1664,9 @@ function AccountantDashboard() {
                   <tr>
                     <th className="px-6 py-4">Serial / SKU</th>
                     <th className="px-6 py-4">Product Name</th>
-                    <th className="px-6 py-4 text-right font-semibold">Rate / Price</th>
-                    <th className="px-6 py-4">Unit</th>
+                    <th className="px-6 py-4 text-right font-semibold">Purchase Price</th>
+                    <th className="px-6 py-4 text-right font-semibold">Selling Price</th>
+                    <th className="px-6 py-4 text-center font-semibold">GST</th>
                     <th className="px-6 py-4">Company</th>
                     <th className="px-6 py-4 text-right font-semibold">Inventory Level</th>
                     <th className="px-6 py-4 text-right font-semibold">Actions</th>
@@ -1668,10 +1677,15 @@ function AccountantDashboard() {
                     <tr key={prod.id} className="hover:bg-zinc-50/10 transition-colors">
                       <td className="px-6 py-4 font-mono font-bold text-zinc-500 text-xs">{prod.serialNumber}</td>
                       <td className="px-6 py-4 font-bold text-zinc-900">{prod.name}</td>
-                      <td className="px-6 py-4 text-right font-semibold text-indigo-600 font-mono">
+                      <td className="px-6 py-4 text-right font-semibold text-zinc-800 font-mono">
                         ₹{prod.purchasePrice.toFixed(2)}
                       </td>
-                      <td className="px-6 py-4 text-zinc-400 font-medium text-xs">per {prod.unit}</td>
+                      <td className="px-6 py-4 text-right font-semibold text-zinc-800 font-mono">
+                        ₹{(prod.sellingPrice || 0).toFixed(2)}
+                      </td>
+                      <td className="px-6 py-4 text-center font-mono text-zinc-850 text-xs">
+                        {(prod.gstRate || 18)}%
+                      </td>
                       <td className="px-6 py-4">
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ₹{
@@ -1868,6 +1882,50 @@ function AccountantDashboard() {
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
                     required
                   />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Selling Price (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={editingProduct ? (editingProduct.sellingPrice || 0) : productForm.sellingPrice}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (editingProduct) {
+                        setEditingProduct({ ...editingProduct, sellingPrice: val });
+                      } else {
+                        setProductForm({ ...productForm, sellingPrice: val });
+                      }
+                    }}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    GST Percentage
+                  </label>
+                  <select
+                    value={editingProduct ? (editingProduct.gstRate || 18) : productForm.gstRate}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (editingProduct) {
+                        setEditingProduct({ ...editingProduct, gstRate: val });
+                      } else {
+                        setProductForm({ ...productForm, gstRate: val });
+                      }
+                    }}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
+                    required
+                  >
+                    <option value={5}>5%</option>
+                    <option value={18}>18%</option>
+                  </select>
                 </div>
               </div>
 
