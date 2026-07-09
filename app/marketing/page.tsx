@@ -543,12 +543,12 @@ function MarketingDashboard() {
                     <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                       <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                         <tr>
-                          <th className="px-6 py-4">Client Name</th>
-                          <th className="px-6 py-4">Outstanding Bills</th>
-                          <th className="px-6 py-4 text-right">Total Due Payment</th>
-                          <th className="px-6 py-4">Allowed Terms Limit</th>
-                          <th className="px-6 py-4 text-center">Credit Status</th>
-                          <th className="px-6 py-4 text-right">Action</th>
+                          <th className="px-3 py-2">Client Name</th>
+                          <th className="px-3 py-2">Outstanding Bills</th>
+                          <th className="px-3 py-2 text-right">Total Due Payment</th>
+                          <th className="px-3 py-2">Allowed Terms Limit</th>
+                          <th className="px-3 py-2 text-center">Credit Status</th>
+                          <th className="px-3 py-2 text-right">Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
@@ -586,7 +586,7 @@ function MarketingDashboard() {
 
                           return sortedSummary.map(({ client, pendingCount, totalDue, hasOverdue }) => (
                             <tr key={client.id} className="hover:bg-zinc-50/10 transition-colors">
-                              <td className="px-6 py-4">
+                              <td className="px-3 py-2">
                                 <button
                                   onClick={() => {
                                     setSelectedClientForBills(client);
@@ -600,18 +600,18 @@ function MarketingDashboard() {
                                 </button>
                                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">{client.mobileNumber}</div>
                               </td>
-                              <td className="px-6 py-4">
+                              <td className="px-3 py-2">
                                 <span className={`text-xs font-semibold ${pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
                                   {pendingCount} outstanding bill(s)
                                 </span>
                               </td>
-                              <td className="px-6 py-4 text-right font-bold font-mono text-xs text-zinc-900">
+                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-zinc-900">
                                 ₹{totalDue.toFixed(2)}
                               </td>
-                              <td className="px-6 py-4 text-zinc-500 font-mono text-xs">
+                              <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
                                 {client.maxDueDays} Days
                               </td>
-                              <td className="px-6 py-4 text-center">
+                              <td className="px-3 py-2 text-center">
                                 <span
                                   className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
                                     pendingCount === 0
@@ -624,7 +624,7 @@ function MarketingDashboard() {
                                   {pendingCount === 0 ? 'Clear' : hasOverdue ? 'Overdue' : 'Due'}
                                 </span>
                               </td>
-                              <td className="px-6 py-4 text-right">
+                              <td className="px-3 py-2 text-right">
                                 <button
                                   onClick={() => {
                                     setSelectedClientForBills(client);
@@ -811,23 +811,32 @@ function MarketingDashboard() {
                               className="rounded border-zinc-300 text-indigo-655 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
                             />
                           </th>
-                          <th className="px-6 py-4">Bill No</th>
-                          <th className="px-6 py-4">Date</th>
-                          <th className="px-6 py-4">Product Specs</th>
-                          <th className="px-6 py-4 text-right font-semibold">Quantity</th>
-                          <th className="px-6 py-4 text-right font-semibold">Total Price</th>
-                          <th className="px-6 py-4 text-right font-semibold">Received</th>
-                          <th className="px-6 py-4 text-right font-semibold">Due</th>
-                          <th className="px-6 py-4 text-center font-semibold">Days Elapsed</th>
-                          <th className="px-6 py-4 text-center font-semibold">Credit Limit</th>
-                          <th className="px-6 py-4 text-center font-semibold">Payment Status</th>
-                          <th className="px-6 py-4 text-right font-semibold">Actions</th>
+                          <th className="px-3 py-2">Bill No</th>
+                          <th className="px-3 py-2">Date</th>
+                          <th className="px-3 py-2">Product Specs</th>
+                          <th className="px-3 py-2 text-right font-semibold">Quantity</th>
+                          <th className="px-3 py-2 text-right font-semibold">Raw Total</th>
+                          <th className="px-3 py-2 text-right font-semibold">Discount</th>
+                          <th className="px-3 py-2 text-right font-semibold">Discounted Total</th>
+                          <th className="px-3 py-2 text-right font-semibold">Extra Charges</th>
+                          <th className="px-3 py-2 text-right font-semibold">Total Price</th>
+                          <th className="px-3 py-2 text-right font-semibold">Received</th>
+                          <th className="px-3 py-2 text-right font-semibold">Due</th>
+                          <th className="px-3 py-2 text-center font-semibold">Days Elapsed</th>
+                          <th className="px-3 py-2 text-center font-semibold">Credit Limit</th>
+                          <th className="px-3 py-2 text-center font-semibold">Payment Status</th>
+                          <th className="px-3 py-2 text-right font-semibold">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                         {clientInvoices.map((sale) => {
                           const daysElapsed = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
                           const isOverdue = !sale.isPaid && daysElapsed > selectedClientForBills.maxDueDays;
+                          const sellingPrice = sale.product.sellingPrice || sale.product.purchasePrice || 0;
+                          const gstRate = sale.product.gstRate || 18;
+                          const baseAmount = sellingPrice * sale.quantity;
+                          const rawTotal = baseAmount + baseAmount * (gstRate / 100);
+                          const discount = Math.max(0, rawTotal - sale.amount);
 
                           return (
                             <tr key={sale.id} className="hover:bg-zinc-50/10 transition-colors">
@@ -844,37 +853,49 @@ function MarketingDashboard() {
                                   className="rounded border-zinc-300 text-indigo-655 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
                                 />
                               </td>
-                              <td className="px-6 py-4 font-mono font-bold text-zinc-900 text-xs">
+                              <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">
                                 #{sale.billNumber}
                               </td>
-                              <td className="px-6 py-4 text-zinc-500 font-mono text-xs">
+                              <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
                                 {new Date(sale.date).toLocaleDateString()}
                               </td>
-                              <td className="px-6 py-4 font-medium text-zinc-700">
+                              <td className="px-3 py-2 font-medium text-zinc-700">
                                 <div>{sale.product.name}</div>
                                 <span className="inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-zinc-100 text-zinc-500 mt-0.5 border border-zinc-200/50">
                                   {sale.product.productFrom}
                                 </span>
                               </td>
-                              <td className="px-6 py-4 text-right font-mono font-medium text-xs">
+                              <td className="px-3 py-2 text-right font-mono font-medium text-xs">
                                 {sale.quantity} {sale.product.unit}s
                               </td>
-                              <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
+                              <td className="px-3 py-2 text-right font-mono text-xs">
+                                ₹{rawTotal.toFixed(2)}
+                              </td>
+                              <td className="px-3 py-2 text-right text-rose-600 font-mono text-xs">
+                                ₹{discount.toFixed(2)}
+                              </td>
+                              <td className="px-3 py-2 text-right font-bold text-emerald-600 font-mono text-xs">
+                                ₹{sale.amount.toFixed(2)}
+                              </td>
+                              <td className="px-3 py-2 text-right font-mono text-xs">
+                                ₹{sale.extraCharges.toFixed(2)}
+                              </td>
+                              <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">
                                 ₹{(sale.amount + sale.extraCharges).toFixed(2)}
                               </td>
-                              <td className="px-6 py-4 text-right font-bold font-mono text-xs text-emerald-600">
+                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-emerald-600">
                                 ₹{(sale.receivedAmount || 0).toFixed(2)}
                               </td>
-                              <td className="px-6 py-4 text-right font-bold font-mono text-xs text-rose-600">
+                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-rose-600">
                                 ₹{Math.max(0, (sale.amount + sale.extraCharges) - (sale.receivedAmount || 0)).toFixed(2)}
                               </td>
-                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
+                              <td className={`px-3 py-2 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                                 {daysElapsed} day(s)
                               </td>
-                              <td className="px-6 py-4 text-center font-mono font-medium text-xs text-zinc-500">
+                              <td className="px-3 py-2 text-center font-mono font-medium text-xs text-zinc-500">
                                 {selectedClientForBills.maxDueDays} Days
                               </td>
-                              <td className="px-6 py-4 text-center">
+                              <td className="px-3 py-2 text-center">
                                 <button
                                   onClick={() => {
                                     togglePaymentMutation.mutate({ saleId: sale.id, isPaid: !sale.isPaid });
@@ -890,7 +911,7 @@ function MarketingDashboard() {
                                   <span>{sale.isPaid ? 'PAID' : 'DUE'}</span>
                                 </button>
                               </td>
-                              <td className="px-6 py-4 text-right no-print">
+                              <td className="px-3 py-2 text-right no-print">
                                 <div className="flex items-center justify-end space-x-2">
                                   <button
                                     onClick={() => shareWhatsApp(sale)}
@@ -967,10 +988,10 @@ function MarketingDashboard() {
                 <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                   <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                     <tr>
-                      <th className="px-6 py-4">Client Name</th>
-                      <th className="px-6 py-4">Contact Phone</th>
-                      <th className="px-6 py-4">Billing Address</th>
-                      <th className="px-6 py-4 text-right font-semibold">Max Term Limit</th>
+                      <th className="px-3 py-2">Client Name</th>
+                      <th className="px-3 py-2">Contact Phone</th>
+                      <th className="px-3 py-2">Billing Address</th>
+                      <th className="px-3 py-2 text-right font-semibold">Max Term Limit</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
@@ -992,14 +1013,14 @@ function MarketingDashboard() {
 
                       return filtered.map((cust) => (
                         <tr key={cust.id} className="hover:bg-zinc-50/10 transition-colors">
-                          <td className="px-6 py-4 font-bold text-zinc-900">{cust.name}</td>
-                          <td className="px-6 py-4 text-zinc-500 font-medium text-xs font-mono">
+                          <td className="px-3 py-2 font-bold text-zinc-900">{cust.name}</td>
+                          <td className="px-3 py-2 text-zinc-500 font-medium text-xs font-mono">
                             <span className="flex items-center">
                               <span className="mr-1.5 text-zinc-600 font-bold">📞</span>
                               {cust.mobileNumber}
                             </span>
                           </td>
-                          <td className="px-6 py-4 text-zinc-500 text-xs">
+                          <td className="px-3 py-2 text-zinc-500 text-xs">
                             <span className="flex items-start">
                               <span className="mr-1.5 mt-0.5 text-zinc-600 flex-shrink-0">📍</span>
                               <div>
@@ -1008,7 +1029,7 @@ function MarketingDashboard() {
                               </div>
                             </span>
                           </td>
-                          <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
+                          <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">
                             {cust.maxDueDays} Days
                           </td>
                         </tr>

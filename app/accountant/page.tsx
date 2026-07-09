@@ -60,6 +60,7 @@ interface BillingItem {
   quantity: number;
   extraCharges: number;
   amount: number; // custom editable sale amount
+  discount: number;
 }
 
 function AccountantDashboard() {
@@ -77,8 +78,9 @@ function AccountantDashboard() {
   const [isDailyEntryModalOpen, setIsDailyEntryModalOpen] = useState(false);
   const [billingClientId, setBillingClientId] = useState('');
   const [billNumber, setBillNumber] = useState('');
+  const [billExtraCharges, setBillExtraCharges] = useState(0);
   const [billingItems, setBillingItems] = useState<BillingItem[]>([
-    { id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }
+    { id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }
   ]);
   const [billingError, setBillingError] = useState('');
   const [invoiceSales, setInvoiceSales] = useState<any[] | null>(null);
@@ -268,8 +270,9 @@ function AccountantDashboard() {
       queryClient.invalidateQueries({ queryKey: ['sales-history'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
       setInvoiceSales(data); // Open invoice modal
-      setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
+      setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
       setBillingClientId('');
+      setBillExtraCharges(0);
       setBillingError('');
       setBillNumber(''); // Reset to empty
       setIsDailyEntryModalOpen(false); // Close the popup modal
@@ -284,7 +287,7 @@ function AccountantDashboard() {
     const newId = (billingItems.length + 1).toString();
     setBillingItems([
       ...billingItems,
-      { id: newId, productId: '', quantity: 1, extraCharges: 0, amount: 0 }
+      { id: newId, productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }
     ]);
   };
 
@@ -305,7 +308,8 @@ function AccountantDashboard() {
             const qty = field === 'quantity' ? Number(value) : item.quantity;
             const prod = products?.find((p) => p.id === Number(prodId));
             if (prod) {
-              updatedItem.amount = qty * prod.purchasePrice;
+              const price = prod.sellingPrice || prod.purchasePrice;
+              updatedItem.amount = qty * price;
             }
           }
           return updatedItem;
@@ -353,24 +357,38 @@ function AccountantDashboard() {
       billNumber,
       clientId: billingClientId,
       date: selectedDate,
-      items: billingItems.map((item) => ({
-        productId: item.productId,
-        quantity: item.quantity,
-        extraCharges: item.extraCharges,
-        amount: item.amount // custom selling price
-      }))
+      items: billingItems.map((item, idx) => {
+        const prod = products?.find((p) => p.id === Number(item.productId));
+        const price = prod ? (prod.sellingPrice || prod.purchasePrice) : 0;
+        const baseAmount = price * item.quantity;
+        const gstRate = prod ? (prod.gstRate || 18) : 18;
+        const raw = baseAmount + baseAmount * (gstRate / 100);
+        const discounted = Math.max(0, raw - (Number(item.discount) || 0));
+        return {
+          id: item.id,
+          productId: item.productId,
+          quantity: item.quantity,
+          amount: discounted,
+          extraCharges: idx === 0 ? Number(billExtraCharges) : 0,
+          discount: Number(item.discount) || 0
+        };
+      })
     };
 
     generateBillMutation.mutate(payload);
   };
 
   const getBillingTotals = () => {
-    let sub = 0;
-    let extra = 0;
-    billingItems.forEach((item) => {
-      sub += Number(item.amount) || 0;
-      extra += Number(item.extraCharges) || 0;
-    });
+    const sub = billingItems.reduce((acc, curr) => {
+      const prod = products?.find((p) => p.id === Number(curr.productId));
+      const price = prod ? (prod.sellingPrice || prod.purchasePrice) : 0;
+      const baseAmount = price * curr.quantity;
+      const gstRate = prod ? (prod.gstRate || 18) : 18;
+      const raw = baseAmount + baseAmount * (gstRate / 100);
+      const disc = Number(curr.discount) || 0;
+      return acc + Math.max(0, raw - disc);
+    }, 0);
+    const extra = Number(billExtraCharges) || 0;
     return { sub, extra, grand: sub + extra };
   };
 
@@ -734,8 +752,9 @@ function AccountantDashboard() {
             </div>
             <button
               onClick={() => {
-                setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
+                setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
                 setBillingClientId('');
+                setBillExtraCharges(0);
                 setBillNumber('');
                 setBillingError('');
                 setIsDailyEntryModalOpen(true);
@@ -762,35 +781,55 @@ function AccountantDashboard() {
                 <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                   <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                     <tr>
-                      <th className="px-6 py-4">Bill No</th>
-                      <th className="px-6 py-4">Date</th>
-                      <th className="px-6 py-4">Client</th>
-                      <th className="px-6 py-4">Product Name</th>
-                      <th className="px-6 py-4 text-right">Quantity (mtr)</th>
-                      <th className="px-6 py-4 text-right">Total Price</th>
-                      <th className="px-6 py-4 text-center">Status</th>
+                      <th className="px-3 py-2">Bill No</th>
+                      <th className="px-3 py-2">Date</th>
+                      <th className="px-3 py-2">Client</th>
+                      <th className="px-3 py-2">Product Name</th>
+                      <th className="px-3 py-2 text-center">GST %</th>
+                      <th className="px-3 py-2 text-right">Quantity (mtr)</th>
+                      <th className="px-3 py-2 text-right">Amount</th>
+                      <th className="px-3 py-2 text-right">Raw Total</th>
+                      <th className="px-3 py-2 text-right">Discount</th>
+                      <th className="px-3 py-2 text-right">Discounted Total</th>
+                      <th className="px-3 py-2 text-right">Extra Charges</th>
+                      <th className="px-3 py-2 text-right">Total Price</th>
+                      <th className="px-3 py-2 text-center">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
-                    {salesHistoryList.slice(0, 30).map((sale) => (
-                      <tr key={sale.id} className="hover:bg-zinc-50/10 transition-colors">
-                        <td className="px-6 py-4 font-mono font-bold text-zinc-900 text-xs">{sale.billNumber}</td>
-                        <td className="px-6 py-4 text-zinc-450 text-xs">{new Date(sale.date).toLocaleDateString()}</td>
-                        <td className="px-6 py-4 font-bold text-zinc-900">{sale.client.name}</td>
-                        <td className="px-6 py-4 font-medium text-zinc-700">{sale.product.name} ({sale.product.productFrom})</td>
-                        <td className="px-6 py-4 text-right font-mono font-bold text-xs">{sale.quantity}</td>
-                        <td className="px-6 py-4 text-right font-bold font-mono text-xs">₹{(sale.amount + sale.extraCharges).toFixed(2)}</td>
-                        <td className="px-6 py-4 text-center">
-                          <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${
-                            sale.isPaid
-                              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                              : 'bg-rose-100 text-rose-800 border-rose-200'
-                          }`}>
-                            {sale.isPaid ? 'PAID' : 'DUE'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                    {salesHistoryList.slice(0, 30).map((sale) => {
+                      const sellingPrice = sale.product.sellingPrice || sale.product.purchasePrice || 0;
+                      const gstRate = sale.product.gstRate || 18;
+                      const baseAmount = sellingPrice * sale.quantity;
+                      const rawTotal = baseAmount + baseAmount * (gstRate / 100);
+                      const discount = Math.max(0, rawTotal - sale.amount);
+                      const rowTotal = sale.amount + sale.extraCharges;
+                      return (
+                        <tr key={sale.id} className="hover:bg-zinc-50/10 transition-colors">
+                          <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">{sale.billNumber}</td>
+                          <td className="px-3 py-2 text-zinc-450 text-xs">{new Date(sale.date).toLocaleDateString()}</td>
+                          <td className="px-3 py-2 font-bold text-zinc-900">{sale.client.name}</td>
+                          <td className="px-3 py-2 font-medium text-zinc-700">{sale.product.name} ({sale.product.productFrom})</td>
+                          <td className="px-3 py-2 text-center font-mono text-xs">{gstRate}%</td>
+                          <td className="px-3 py-2 text-right font-mono font-bold text-xs">{sale.quantity}</td>
+                          <td className="px-3 py-2 text-right font-mono text-xs">₹{baseAmount.toFixed(2)}</td>
+                          <td className="px-3 py-2 text-right font-mono text-xs">₹{rawTotal.toFixed(2)}</td>
+                          <td className="px-3 py-2 text-right text-rose-600 font-mono text-xs">₹{discount.toFixed(2)}</td>
+                          <td className="px-3 py-2 text-right font-bold text-emerald-600 font-mono text-xs">₹{sale.amount.toFixed(2)}</td>
+                          <td className="px-3 py-2 text-right font-mono text-xs">₹{sale.extraCharges.toFixed(2)}</td>
+                          <td className="px-3 py-2 text-right font-bold font-mono text-xs">₹{rowTotal.toFixed(2)}</td>
+                          <td className="px-3 py-2 text-center">
+                            <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${
+                              sale.isPaid
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                : 'bg-rose-100 text-rose-800 border-rose-200'
+                            }`}>
+                              {sale.isPaid ? 'PAID' : 'DUE'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -843,7 +882,7 @@ function AccountantDashboard() {
                               type="button"
                               onClick={() => {
                                 setBillingDept('RE');
-                                setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
+                                setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
                               }}
                               className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                                 billingDept === 'RE'
@@ -857,7 +896,7 @@ function AccountantDashboard() {
                               type="button"
                               onClick={() => {
                                 setBillingDept('PHD');
-                                setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0 }]);
+                                setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
                               }}
                               className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                                 billingDept === 'PHD'
@@ -943,12 +982,15 @@ function AccountantDashboard() {
                         <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                           <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                             <tr>
-                              <th className="px-5 py-3 w-[35%]">Product Specifications</th>
-                              <th className="px-5 py-3 w-[15%]">Serial / SKU</th>
-                              <th className="px-5 py-3 w-[12%] text-center font-semibold">Qty</th>
-                              <th className="px-5 py-3 w-[18%] text-right font-semibold">Amount (₹)</th>
-                              <th className="px-5 py-3 w-[12%] text-right font-semibold">Extra (₹)</th>
-                              <th className="px-5 py-3 w-[15%] text-right font-semibold">Row Total</th>
+                              <th className="px-5 py-3 w-[20%]">Product Specifications</th>
+                              <th className="px-5 py-3 w-[10%]">Serial / SKU</th>
+                              {/* <th className="px-5 py-3 w-[8%] text-right font-semibold">Purchase Price</th> */}
+                              <th className="px-5 py-3 w-[8%] text-center font-semibold">GST %</th>
+                              <th className="px-5 py-3 w-[8%] text-center font-semibold">Qty</th>
+                              <th className="px-5 py-3 w-[10%] text-right font-semibold">Amount (₹)</th>
+                              <th className="px-5 py-3 w-[10%] text-right font-semibold">Discount (₹)</th>
+                              <th className="px-5 py-3 w-[10%] text-right font-semibold">Raw Total</th>
+                              <th className="px-5 py-3 w-[12%] text-right font-semibold">Discounted Total</th>
                               <th className="px-5 py-3 text-center w-[8%]">Action</th>
                             </tr>
                           </thead>
@@ -957,7 +999,13 @@ function AccountantDashboard() {
                               const selectedProduct = products?.find((p) => p.id === Number(item.productId));
                               const serial = selectedProduct?.serialNumber || '-';
                               const unit = selectedProduct?.unit || 'mtr';
-                              const rowTotal = (Number(item.amount) || 0) + (Number(item.extraCharges) || 0);
+                              const purchasePrice = selectedProduct?.purchasePrice || 0;
+                              const gstRate = selectedProduct?.gstRate || 18;
+                              const sellingPrice = selectedProduct ? (selectedProduct.sellingPrice || selectedProduct.purchasePrice) : 0;
+                              const baseAmount = sellingPrice * item.quantity;
+                              const rawTotal = baseAmount + baseAmount * (gstRate / 100);
+                              const discount = Number(item.discount) || 0;
+                              const discountedTotal = Math.max(0, rawTotal - discount);
 
                               return (
                                 <tr key={item.id} className="hover:bg-zinc-50/10 transition-all duration-150" style={{ position: 'relative', zIndex: activeProductDropdownRowId === item.id ? 50 : 1 }}>
@@ -1034,6 +1082,12 @@ function AccountantDashboard() {
                                   <td className="px-5 py-3 text-zinc-500 font-mono font-medium text-xs">
                                     {serial}
                                   </td>
+                                  {/* <td className="px-5 py-3 text-right font-semibold text-zinc-500 font-mono text-xs">
+                                    ₹{purchasePrice.toFixed(2)}
+                                  </td> */}
+                                  <td className="px-5 py-3 text-center font-semibold text-zinc-500 font-mono text-xs">
+                                    {gstRate}%
+                                  </td>
                                   <td className="px-5 py-3">
                                     <div className="flex items-center justify-center space-x-1.5">
                                       <input
@@ -1042,24 +1096,14 @@ function AccountantDashboard() {
                                         min={0.01}
                                         value={item.quantity}
                                         onChange={(e) => handleRowChange(item.id, 'quantity', Number(e.target.value))}
-                                        className="w-20 px-3 py-2 border border-zinc-250 rounded-xl text-right text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs"
+                                        className="w-16 px-2.5 py-1.5 border border-zinc-250 rounded-xl text-right text-xs font-bold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
                                         required
                                       />
                                       <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">{unit}</span>
                                     </div>
                                   </td>
-                                  <td className="px-5 py-3">
-                                    <div className="flex justify-end">
-                                      <input
-                                        type="number"
-                                        step="any"
-                                        min={0}
-                                        value={item.amount}
-                                        onChange={(e) => handleRowChange(item.id, 'amount', Number(e.target.value))}
-                                        className="w-28 px-3 py-2 border border-zinc-250 rounded-xl text-right text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs"
-                                        required
-                                      />
-                                    </div>
+                                  <td className="px-5 py-3 text-right font-semibold text-zinc-700 font-mono text-xs">
+                                    ₹{baseAmount.toFixed(2)}
                                   </td>
                                   <td className="px-5 py-3">
                                     <div className="flex justify-end">
@@ -1067,15 +1111,18 @@ function AccountantDashboard() {
                                         type="number"
                                         step="any"
                                         min={0}
-                                        value={item.extraCharges}
-                                        onChange={(e) => handleRowChange(item.id, 'extraCharges', Number(e.target.value))}
-                                        className="w-20 px-3 py-2 border border-zinc-250 rounded-xl text-right text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs"
-                                        required
+                                        value={item.discount === 0 ? '' : item.discount}
+                                        onChange={(e) => handleRowChange(item.id, 'discount', Number(e.target.value))}
+                                        placeholder="0"
+                                        className="w-20 px-3 py-2 border border-zinc-250 rounded-xl text-right text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
                                       />
                                     </div>
                                   </td>
-                                  <td className="px-5 py-3 text-right font-black font-mono text-zinc-900 text-xs">
-                                    ₹{rowTotal.toFixed(2)}
+                                  <td className="px-5 py-3 text-right font-semibold text-zinc-700 font-mono text-xs">
+                                    ₹{rawTotal.toFixed(2)}
+                                  </td>
+                                  <td className="px-5 py-3 text-right font-black text-emerald-600 font-mono text-xs">
+                                    ₹{discountedTotal.toFixed(2)}
                                   </td>
                                   <td className="px-5 py-3 text-center">
                                     <button
@@ -1091,6 +1138,34 @@ function AccountantDashboard() {
                               );
                             })}
                           </tbody>
+                          <tfoot>
+                            <tr>
+                              <td colSpan={9} className="px-5 py-3">
+                                <div className="flex justify-between items-center">
+                                  <button
+                                    type="button"
+                                    onClick={handleAddRow}
+                                    className="flex items-center px-3 py-1.5 text-2xs font-bold text-indigo-600 border border-indigo-100 hover:bg-indigo-50/50 rounded-lg transition-all bg-white shadow-2xs cursor-pointer"
+                                  >
+                                    <FiPlus className="mr-1 h-3 w-3" /> Add Product
+                                  </button>
+                                  
+                                  <div className="flex items-center space-x-2">
+                                    <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Extra Charges (₹):</span>
+                                    <input
+                                      type="number"
+                                      step="any"
+                                      min={0}
+                                      value={billExtraCharges === 0 ? '' : billExtraCharges}
+                                      onChange={(e) => setBillExtraCharges(Number(e.target.value))}
+                                      placeholder="0"
+                                      className="w-28 px-3 py-1.5 border border-zinc-200 rounded-xl text-right text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
+                                    />
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          </tfoot>
                         </table>
                       </div>
                     </div>
@@ -1202,12 +1277,12 @@ function AccountantDashboard() {
                     <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                       <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                         <tr>
-                          <th className="px-6 py-4">Client Name</th>
-                          <th className="px-6 py-4">Outstanding Bills</th>
-                          <th className="px-6 py-4 text-right">Total Due Payment</th>
-                          <th className="px-6 py-4">Allowed Terms Limit</th>
-                          <th className="px-6 py-4 text-center">Credit Status</th>
-                          <th className="px-6 py-4 text-right">Action</th>
+                          <th className="px-3 py-2">Client Name</th>
+                          <th className="px-3 py-2">Outstanding Bills</th>
+                          <th className="px-3 py-2 text-right">Total Due Payment</th>
+                          <th className="px-3 py-2">Allowed Terms Limit</th>
+                          <th className="px-3 py-2 text-center">Credit Status</th>
+                          <th className="px-3 py-2 text-right">Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
@@ -1245,7 +1320,7 @@ function AccountantDashboard() {
 
                           return sortedSummary.map(({ client, pendingCount, totalDue, hasOverdue }) => (
                             <tr key={client.id} className="hover:bg-zinc-50/10 transition-colors">
-                              <td className="px-6 py-4">
+                              <td className="px-3 py-2">
                                 <button
                                   onClick={() => {
                                     setSelectedClientForBills(client);
@@ -1259,18 +1334,18 @@ function AccountantDashboard() {
                                 </button>
                                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">{client.mobileNumber}</div>
                               </td>
-                              <td className="px-6 py-4">
+                              <td className="px-3 py-2">
                                 <span className={`text-xs font-semibold ₹{pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
                                   {pendingCount} outstanding bill(s)
                                 </span>
                               </td>
-                              <td className="px-6 py-4 text-right font-bold font-mono text-xs text-zinc-900">
+                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-zinc-900">
                                 ₹{totalDue.toFixed(2)}
                               </td>
-                              <td className="px-6 py-4 text-zinc-500 font-mono text-xs">
+                              <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
                                 {client.maxDueDays} Days
                               </td>
-                              <td className="px-6 py-4 text-center">
+                              <td className="px-3 py-2 text-center">
                                 <span
                                   className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ₹{
                                     pendingCount === 0
@@ -1283,7 +1358,7 @@ function AccountantDashboard() {
                                   {pendingCount === 0 ? 'Clear' : hasOverdue ? 'Overdue' : 'Due'}
                                 </span>
                               </td>
-                              <td className="px-6 py-4 text-right">
+                              <td className="px-3 py-2 text-right">
                                 <button
                                   onClick={() => {
                                     setSelectedClientForBills(client);
@@ -1460,23 +1535,32 @@ function AccountantDashboard() {
                               className="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
                             />
                           </th>
-                          <th className="px-6 py-4">Bill No</th>
-                          <th className="px-6 py-4">Date</th>
-                          <th className="px-6 py-4">Product Specs</th>
-                          <th className="px-6 py-4 text-right font-semibold">Quantity (mtr)</th>
-                          <th className="px-6 py-4 text-right font-semibold">Total Price</th>
-                          <th className="px-6 py-4 text-right font-semibold">Received</th>
-                          <th className="px-6 py-4 text-right font-semibold">Due</th>
-                          <th className="px-6 py-4 text-center font-semibold">Days Elapsed</th>
-                          <th className="px-6 py-4 text-center font-semibold">Credit Limit</th>
-                          <th className="px-6 py-4 text-center font-semibold">Payment Status</th>
-                          <th className="px-6 py-4 text-right font-semibold">Actions</th>
+                          <th className="px-3 py-2">Bill No</th>
+                          <th className="px-3 py-2">Date</th>
+                          <th className="px-3 py-2">Product Specs</th>
+                          <th className="px-3 py-2 text-right font-semibold">Quantity (mtr)</th>
+                          <th className="px-3 py-2 text-right font-semibold">Raw Total</th>
+                          <th className="px-3 py-2 text-right font-semibold">Discount</th>
+                          <th className="px-3 py-2 text-right font-semibold">Discounted Total</th>
+                          <th className="px-3 py-2 text-right font-semibold">Extra Charges</th>
+                          <th className="px-3 py-2 text-right font-semibold">Total Price</th>
+                          <th className="px-3 py-2 text-right font-semibold">Received</th>
+                          <th className="px-3 py-2 text-right font-semibold">Due</th>
+                          <th className="px-3 py-2 text-center font-semibold">Days Elapsed</th>
+                          <th className="px-3 py-2 text-center font-semibold">Credit Limit</th>
+                          <th className="px-3 py-2 text-center font-semibold">Payment Status</th>
+                          <th className="px-3 py-2 text-right font-semibold">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                         {clientInvoices.map((sale) => {
                           const daysElapsed = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
                           const isOverdue = !sale.isPaid && daysElapsed > selectedClientForBills.maxDueDays;
+                          const sellingPrice = sale.product.sellingPrice || sale.product.purchasePrice || 0;
+                          const gstRate = sale.product.gstRate || 18;
+                          const baseAmount = sellingPrice * sale.quantity;
+                          const rawTotal = baseAmount + baseAmount * (gstRate / 100);
+                          const discount = Math.max(0, rawTotal - sale.amount);
 
                           return (
                             <tr key={sale.id} className="hover:bg-zinc-50/10 transition-colors">
@@ -1493,37 +1577,49 @@ function AccountantDashboard() {
                                   className="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
                                 />
                               </td>
-                              <td className="px-6 py-4 font-mono font-bold text-zinc-900 text-xs">
+                              <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">
                                 #{sale.billNumber}
                               </td>
-                              <td className="px-6 py-4 text-zinc-500 font-mono text-xs">
+                              <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
                                 {new Date(sale.date).toLocaleDateString()}
                               </td>
-                              <td className="px-6 py-4 font-medium text-zinc-700">
+                              <td className="px-3 py-2 font-medium text-zinc-700">
                                 <div>{sale.product.name}</div>
                                 <span className="inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-zinc-100 text-zinc-500 mt-0.5 border border-zinc-200/50">
                                   {sale.product.productFrom}
                                 </span>
                               </td>
-                              <td className="px-6 py-4 text-right font-mono font-bold text-xs">
+                              <td className="px-3 py-2 text-right font-mono font-bold text-xs">
                                 {sale.quantity}
                               </td>
-                              <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
+                              <td className="px-3 py-2 text-right font-mono text-xs">
+                                ₹{rawTotal.toFixed(2)}
+                              </td>
+                              <td className="px-3 py-2 text-right text-rose-600 font-mono text-xs">
+                                ₹{discount.toFixed(2)}
+                              </td>
+                              <td className="px-3 py-2 text-right font-bold text-emerald-600 font-mono text-xs">
+                                ₹{sale.amount.toFixed(2)}
+                              </td>
+                              <td className="px-3 py-2 text-right font-mono text-xs">
+                                ₹{sale.extraCharges.toFixed(2)}
+                              </td>
+                              <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">
                                 ₹{(sale.amount + sale.extraCharges).toFixed(2)}
                               </td>
-                              <td className="px-6 py-4 text-right font-bold font-mono text-xs text-emerald-600">
+                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-emerald-600">
                                 ₹{(sale.receivedAmount || 0).toFixed(2)}
                               </td>
-                              <td className="px-6 py-4 text-right font-bold font-mono text-xs text-rose-600">
+                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-rose-600">
                                 ₹{Math.max(0, (sale.amount + sale.extraCharges) - (sale.receivedAmount || 0)).toFixed(2)}
                               </td>
-                              <td className={`px-6 py-4 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
+                              <td className={`px-3 py-2 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                                 {daysElapsed} day(s)
                               </td>
-                              <td className="px-6 py-4 text-center font-mono font-medium text-xs text-zinc-500">
+                              <td className="px-3 py-2 text-center font-mono font-medium text-xs text-zinc-500">
                                 {selectedClientForBills.maxDueDays} Days
                               </td>
-                              <td className="px-6 py-4 text-center">
+                              <td className="px-3 py-2 text-center">
                                 <button
                                   onClick={() => {
                                     togglePaymentMutation.mutate({ saleId: sale.id, isPaid: !sale.isPaid });
@@ -1539,7 +1635,7 @@ function AccountantDashboard() {
                                   <span>{sale.isPaid ? 'PAID' : 'DUE'}</span>
                                 </button>
                               </td>
-                              <td className="px-6 py-4 text-right no-print">
+                              <td className="px-3 py-2 text-right no-print">
                                 <div className="flex items-center justify-end space-x-2">
                                   <button
                                     onClick={() => shareWhatsApp(sale)}
@@ -1595,23 +1691,23 @@ function AccountantDashboard() {
               <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                 <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                   <tr>
-                    <th className="px-6 py-4">Client Name</th>
-                    <th className="px-6 py-4">Mobile Number</th>
-                    <th className="px-6 py-4">Billing Address</th>
-                    <th className="px-6 py-4">State</th>
-                    <th className="px-6 py-4">Pincode</th>
-                    <th className="px-6 py-4 text-right font-semibold">Max Due Days</th>
+                    <th className="px-3 py-2">Client Name</th>
+                    <th className="px-3 py-2">Mobile Number</th>
+                    <th className="px-3 py-2">Billing Address</th>
+                    <th className="px-3 py-2">State</th>
+                    <th className="px-3 py-2">Pincode</th>
+                    <th className="px-3 py-2 text-right font-semibold">Max Due Days</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                   {clients?.map((c) => (
                     <tr key={c.id} className="hover:bg-zinc-50/10 transition-colors">
-                      <td className="px-6 py-4 font-bold text-zinc-900">{c.name}</td>
-                      <td className="px-6 py-4 text-zinc-500 font-medium text-xs">{c.mobileNumber}</td>
-                      <td className="px-6 py-4 text-zinc-500 text-xs">{c.address}</td>
-                      <td className="px-6 py-4 text-zinc-700 text-xs font-semibold">{c.state}</td>
-                      <td className="px-6 py-4 text-zinc-700 font-mono text-xs">{c.pincode}</td>
-                      <td className="px-6 py-4 text-right font-bold text-zinc-800 font-mono text-xs">
+                      <td className="px-3 py-2 font-bold text-zinc-900">{c.name}</td>
+                      <td className="px-3 py-2 text-zinc-500 font-medium text-xs">{c.mobileNumber}</td>
+                      <td className="px-3 py-2 text-zinc-500 text-xs">{c.address}</td>
+                      <td className="px-3 py-2 text-zinc-700 text-xs font-semibold">{c.state}</td>
+                      <td className="px-3 py-2 text-zinc-700 font-mono text-xs">{c.pincode}</td>
+                      <td className="px-3 py-2 text-right font-bold text-zinc-800 font-mono text-xs">
                         {c.maxDueDays} Days
                       </td>
                     </tr>
@@ -1662,31 +1758,31 @@ function AccountantDashboard() {
               <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                 <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                   <tr>
-                    <th className="px-6 py-4">Serial / SKU</th>
-                    <th className="px-6 py-4">Product Name</th>
-                    <th className="px-6 py-4 text-right font-semibold">Purchase Price</th>
-                    <th className="px-6 py-4 text-right font-semibold">Selling Price</th>
-                    <th className="px-6 py-4 text-center font-semibold">GST</th>
-                    <th className="px-6 py-4">Company</th>
-                    <th className="px-6 py-4 text-right font-semibold">Inventory Level</th>
-                    <th className="px-6 py-4 text-right font-semibold">Actions</th>
+                    <th className="px-3 py-2">Serial / SKU</th>
+                    <th className="px-3 py-2">Product Name</th>
+                    <th className="px-3 py-2 text-right font-semibold">Purchase Price</th>
+                    <th className="px-3 py-2 text-right font-semibold">Selling Price</th>
+                    <th className="px-3 py-2 text-center font-semibold">GST</th>
+                    <th className="px-3 py-2">Company</th>
+                    <th className="px-3 py-2 text-right font-semibold">Inventory Level</th>
+                    <th className="px-3 py-2 text-right font-semibold">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                   {products?.map((prod) => (
                     <tr key={prod.id} className="hover:bg-zinc-50/10 transition-colors">
-                      <td className="px-6 py-4 font-mono font-bold text-zinc-500 text-xs">{prod.serialNumber}</td>
-                      <td className="px-6 py-4 font-bold text-zinc-900">{prod.name}</td>
-                      <td className="px-6 py-4 text-right font-semibold text-zinc-800 font-mono">
+                      <td className="px-3 py-2 font-mono font-bold text-zinc-500 text-xs">{prod.serialNumber}</td>
+                      <td className="px-3 py-2 font-bold text-zinc-900">{prod.name}</td>
+                      <td className="px-3 py-2 text-right font-semibold text-zinc-800 font-mono">
                         ₹{prod.purchasePrice.toFixed(2)}
                       </td>
-                      <td className="px-6 py-4 text-right font-semibold text-zinc-800 font-mono">
+                      <td className="px-3 py-2 text-right font-semibold text-zinc-800 font-mono">
                         ₹{(prod.sellingPrice || 0).toFixed(2)}
                       </td>
-                      <td className="px-6 py-4 text-center font-mono text-zinc-850 text-xs">
+                      <td className="px-3 py-2 text-center font-mono text-zinc-850 text-xs">
                         {(prod.gstRate || 18)}%
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-3 py-2">
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ₹{
                             prod.productFrom === 'RE'
@@ -1697,7 +1793,7 @@ function AccountantDashboard() {
                           {prod.productFrom}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-3 py-2 text-right">
                         <span
                           className={`font-semibold text-xs ₹{
                             prod.inventory < 10 ? 'text-rose-600 font-bold bg-rose-50 border border-rose-100 px-1.5 py-0.5 rounded-md' : 'text-zinc-700'
@@ -1706,7 +1802,7 @@ function AccountantDashboard() {
                           {prod.inventory} {prod.unit}s
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-3 py-2 text-right">
                         <button
                           onClick={() => openEditProduct(prod)}
                           className="text-xs font-semibold text-zinc-400 hover:text-indigo-600 underline hover:no-underline transition-colors cursor-pointer"

@@ -24,6 +24,8 @@ interface SaleItem {
     name: string;
     serialNumber: string;
     purchasePrice: number;
+    sellingPrice?: number;
+    gstRate?: number;
     unit: string;
     productFrom: 'RE' | 'PHD';
   };
@@ -56,14 +58,23 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
   const handlePrint = () => {
     const itemRows = sales
       .map((item) => {
+        const sellingPrice = item.product.sellingPrice || item.product.purchasePrice || 0;
+        const gstRate = item.product.gstRate || 18;
+        const baseAmount = sellingPrice * item.quantity;
+        const rawTotal = baseAmount + baseAmount * (gstRate / 100);
+        const discount = Math.max(0, rawTotal - item.amount);
         const rowTotal = item.amount + item.extraCharges;
         return (
           '<tr>' +
           '<td style="padding:10px 14px;"><div style="font-weight:700;color:#111;">' + item.product.name + '</div><div style="font-size:11px;color:#888;">SKU: ' + item.product.serialNumber + '</div></td>' +
-          '<td style="padding:10px 14px;text-align:right;">' + item.quantity + ' ' + item.product.unit + 's</td>' +
-          '<td style="padding:10px 14px;text-align:right;color:#555;">\u20b9' + item.product.purchasePrice.toFixed(2) + '</td>' +
+          '<td style="padding:10px 14px;text-align:right;">' + gstRate + '%</td>' +
+          '<td style="padding:10px 14px;text-align:right;font-weight:700;">' + item.quantity + ' ' + item.product.unit + 's</td>' +
+          '<td style="padding:10px 14px;text-align:right;color:#555;">\u20b9' + baseAmount.toFixed(2) + '</td>' +
+          '<td style="padding:10px 14px;text-align:right;color:#555;">\u20b9' + rawTotal.toFixed(2) + '</td>' +
+          '<td style="padding:10px 14px;text-align:right;color:#e11d48;">\u20b9' + discount.toFixed(2) + '</td>' +
+          '<td style="padding:10px 14px;text-align:right;font-weight:700;color:#059669;">\u20b9' + item.amount.toFixed(2) + '</td>' +
           '<td style="padding:10px 14px;text-align:right;color:#555;">\u20b9' + item.extraCharges.toFixed(2) + '</td>' +
-          '<td style="padding:10px 14px;text-align:right;font-weight:700;">\u20b9' + rowTotal.toFixed(2) + '</td>' +
+          '<td style="padding:10px 14px;text-align:right;font-weight:900;">\u20b9' + rowTotal.toFixed(2) + '</td>' +
           '</tr>'
         );
       })
@@ -110,7 +121,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '<div class="meta-right"><span class="dept-badge">' + department + ' Company<\/span><div class="bill-no">Bill No: ' + billNumber + '<\/div><div class="bill-date">Date: ' + billDate + '<\/div><\/div><\/div>' +
       '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div><\/div>' +
       '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><\/div><\/div>' +
-      '<table><thead><tr><th>Product Name / SKU<\/th><th class="right">Quantity<\/th><th class="right">Unit Price<\/th><th class="right">Extra Charges<\/th><th class="right">Row Total<\/th><\/tr><\/thead>' +
+      '<table><thead><tr><th>Product Name / SKU<\/th><th class="right">GST %<\/th><th class="right">Quantity<\/th><th class="right">Amount<\/th><th class="right">Raw Total<\/th><th class="right">Discount<\/th><th class="right">Discounted Total<\/th><th class="right">Extra Charges<\/th><th class="right">Row Total<\/th><\/tr><\/thead>' +
       '<tbody>' + itemRows + '<\/tbody><\/table>' +
       '<div class="totals"><div class="totals-box">' +
       '<div class="totals-row"><span>Subtotal:<\/span><span>\u20b9' + subtotal.toFixed(2) + '<\/span><\/div>' +
@@ -223,27 +234,40 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
               <thead className="bg-zinc-50 text-zinc-500 font-medium uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="px-6 py-3.5">Product Name / SKU</th>
+                  <th className="px-6 py-3.5 text-center">GST %</th>
                   <th className="px-6 py-3.5 text-right">Quantity (mtr)</th>
-                  <th className="px-6 py-3.5 text-right">Unit Price</th>
+                  <th className="px-6 py-3.5 text-right">Amount</th>
+                  <th className="px-6 py-3.5 text-right">Raw Total</th>
+                  <th className="px-6 py-3.5 text-right">Discount</th>
+                  <th className="px-6 py-3.5 text-right">Discounted Total</th>
                   <th className="px-6 py-3.5 text-right">Extra Charges</th>
                   <th className="px-6 py-3.5 text-right">Row Total</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 bg-white text-zinc-800">
                 {sales.map((item) => {
+                  const sellingPrice = item.product.sellingPrice || item.product.purchasePrice || 0;
+                  const gstRate = item.product.gstRate || 18;
+                  const baseAmount = sellingPrice * item.quantity;
+                  const rawTotal = baseAmount + baseAmount * (gstRate / 100);
+                  const discount = Math.max(0, rawTotal - item.amount);
                   const rowTotal = item.amount + item.extraCharges;
                   return (
                     <tr key={item.id}>
-                      <td className="px-6 py-4">
+                      <td className="px-3 py-2">
                         <div className="flex flex-col">
                           <span className="font-bold text-zinc-950">{item.product.name}</span>
                           <span className="text-xs text-zinc-400">SKU: {item.product.serialNumber}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-right font-bold text-zinc-900">{item.quantity}</td>
-                      <td className="px-6 py-4 text-right text-zinc-500">₹{item.product.purchasePrice.toFixed(2)}</td>
-                      <td className="px-6 py-4 text-right text-zinc-500">₹{item.extraCharges.toFixed(2)}</td>
-                      <td className="px-6 py-4 text-right font-bold text-zinc-900">₹{rowTotal.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-center font-mono text-xs">{gstRate}%</td>
+                      <td className="px-3 py-2 text-right font-bold text-zinc-900">{item.quantity} {item.product.unit}</td>
+                      <td className="px-3 py-2 text-right text-zinc-500 font-mono text-xs">₹{baseAmount.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-zinc-500 font-mono text-xs">₹{rawTotal.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-rose-600 font-mono text-xs">₹{discount.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right font-bold text-emerald-600 font-mono text-xs">₹{item.amount.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-zinc-500 font-mono text-xs">₹{item.extraCharges.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right font-extrabold text-zinc-900 font-mono text-xs">₹{rowTotal.toFixed(2)}</td>
                     </tr>
                   );
                 })}

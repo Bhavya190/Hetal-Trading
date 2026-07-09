@@ -190,26 +190,26 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
             <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
               <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                 <tr>
-                  <th className="px-6 py-4">Date</th>
-                  <th className="px-6 py-4">Customer</th>
-                  <th className="px-6 py-4 text-center">Type</th>
-                  <th className="px-6 py-4 text-right">Amount</th>
-                  <th className="px-6 py-4">Summary / Details</th>
-                  <th className="px-6 py-4">Recorded By</th>
+                  <th className="px-3 py-2">Date</th>
+                  <th className="px-3 py-2">Customer</th>
+                  <th className="px-3 py-2 text-center">Type</th>
+                  <th className="px-3 py-2 text-right">Amount</th>
+                  <th className="px-3 py-2">Summary / Details</th>
+                  <th className="px-3 py-2">Recorded By</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                 {filteredLedgers.map((item) => (
                   <tr key={item.id} className="hover:bg-zinc-50/10 transition-colors">
-                    <td className="px-6 py-4 text-zinc-500 font-mono text-xs">
+                    <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
                       {new Date(item.date).toLocaleDateString('en-IN', {
                         year: 'numeric',
                         month: 'short',
                         day: 'numeric'
                       })}
                     </td>
-                    <td className="px-6 py-4 font-bold text-zinc-900">{item.client.name}</td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-3 py-2 font-bold text-zinc-900">{item.client.name}</td>
+                    <td className="px-3 py-2 text-center">
                       <span className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
                         item.type === 'CREDIT'
                           ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
@@ -228,15 +228,15 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                         )}
                       </span>
                     </td>
-                    <td className={`px-6 py-4 text-right font-bold font-mono text-xs ${
+                    <td className={`px-3 py-2 text-right font-bold font-mono text-xs ${
                       item.type === 'CREDIT' ? 'text-emerald-700' : 'text-zinc-900'
                     }`}>
                       ₹{item.amount.toFixed(2)}
                     </td>
-                    <td className="px-6 py-4 text-zinc-600 max-w-xs truncate" title={item.summary}>
+                    <td className="px-3 py-2 text-zinc-600 max-w-xs truncate" title={item.summary}>
                       {item.summary || <span className="text-zinc-400 italic text-2xs">No notes provided</span>}
                     </td>
-                    <td className="px-6 py-4 text-zinc-500 text-xs">
+                    <td className="px-3 py-2 text-zinc-500 text-xs">
                       <span className="flex items-center space-x-1">
                         <FiUser className="h-3 w-3 text-zinc-400" />
                         <span>{item.user?.name || 'Operator'}</span>

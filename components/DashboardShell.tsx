@@ -100,7 +100,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans antialiased selection:bg-indigo-500/10 selection:text-indigo-900">
       {/* Premium Sticky Header */}
       <header className="sticky top-0 z-40 w-full border-b border-zinc-200/80 bg-white/70 backdrop-blur-md transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-2 sm:px-4">
           <div className="flex h-16 items-center justify-between">
             {/* Left: Brand Logo & Indicator */}
             <div className="flex items-center space-x-8">
@@ -234,7 +234,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <main className="flex-1 w-full px-2 sm:px-4 py-4 sm:py-6">
         <div className="space-y-6">
           {/* Header Row */}
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-zinc-200/60 pb-6">
