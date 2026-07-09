@@ -985,10 +985,8 @@ function AdminDashboard() {
                       <th className="px-6 py-4">Date</th>
                       <th className="px-6 py-4">Client</th>
                       <th className="px-6 py-4">Product Name</th>
-                      <th className="px-6 py-4 text-right">Quantity</th>
+                      <th className="px-6 py-4 text-right">Quantity (mtr)</th>
                       <th className="px-6 py-4 text-right">Total Price</th>
-                      <th className="px-6 py-4 text-right">Received</th>
-                      <th className="px-6 py-4 text-right">Due</th>
                       <th className="px-6 py-4 text-center">Status</th>
                       <th className="px-6 py-4 text-right">Action</th>
                     </tr>
@@ -1000,12 +998,8 @@ function AdminDashboard() {
                         <td className="px-6 py-4 text-zinc-450 text-xs">{new Date(sale.date).toLocaleDateString()}</td>
                         <td className="px-6 py-4 font-bold text-zinc-900">{sale.client.name}</td>
                         <td className="px-6 py-4 font-medium text-zinc-700">{sale.product.name} ({sale.product.productFrom})</td>
-                        <td className="px-6 py-4 text-right font-mono text-xs">{sale.quantity} {sale.product.unit}s</td>
+                        <td className="px-6 py-4 text-right font-mono font-bold text-xs">{sale.quantity}</td>
                         <td className="px-6 py-4 text-right font-bold font-mono text-xs">₹{(sale.amount + sale.extraCharges).toFixed(2)}</td>
-                        <td className="px-6 py-4 text-right font-bold font-mono text-xs text-emerald-600">₹{(sale.receivedAmount || 0).toFixed(2)}</td>
-                        <td className="px-6 py-4 text-right font-bold font-mono text-xs text-rose-600">
-                          ₹{Math.max(0, (sale.amount + sale.extraCharges) - (sale.receivedAmount || 0)).toFixed(2)}
-                        </td>
                         <td className="px-6 py-4 text-center">
                           <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${
                             sale.isPaid
@@ -1382,7 +1376,7 @@ function AdminDashboard() {
                           <th className="px-6 py-4">Bill No</th>
                           <th className="px-6 py-4">Date</th>
                           <th className="px-6 py-4">Product Specs</th>
-                          <th className="px-6 py-4 text-right font-semibold">Quantity</th>
+                          <th className="px-6 py-4 text-right font-semibold">Quantity (mtr)</th>
                           <th className="px-6 py-4 text-right font-semibold">Total Price</th>
                           <th className="px-6 py-4 text-right font-semibold">Received</th>
                           <th className="px-6 py-4 text-right font-semibold">Due</th>
@@ -1424,8 +1418,8 @@ function AdminDashboard() {
                                   {sale.product.productFrom}
                                 </span>
                               </td>
-                              <td className="px-6 py-4 text-right font-mono font-medium text-xs">
-                                {sale.quantity} {sale.product.unit}s
+                              <td className="px-6 py-4 text-right font-mono font-bold text-xs">
+                                {sale.quantity}
                               </td>
                               <td className="px-6 py-4 text-right font-bold text-zinc-900 font-mono text-xs">
                                 ₹{(sale.amount + sale.extraCharges).toFixed(2)}

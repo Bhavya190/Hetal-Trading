@@ -139,7 +139,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       ['Billing Address: ' + client.address + ', ' + client.state + ' - ' + client.pincode],
       ['Maximum Due Days: ' + client.maxDueDays + ' days'],
       [''],
-      ['Product Name', 'Serial No.', 'Quantity', 'Unit', 'Rate / Price (Rs.)', 'Extra Charges (Rs.)', 'Row Total (Rs.)'],
+      ['Product Name', 'Serial No.', 'Quantity (mtr)', 'Unit', 'Rate / Price (Rs.)', 'Extra Charges (Rs.)', 'Row Total (Rs.)'],
     ];
 
     sales.forEach((item) => {
@@ -223,7 +223,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
               <thead className="bg-zinc-50 text-zinc-500 font-medium uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="px-6 py-3.5">Product Name / SKU</th>
-                  <th className="px-6 py-3.5 text-right">Quantity</th>
+                  <th className="px-6 py-3.5 text-right">Quantity (mtr)</th>
                   <th className="px-6 py-3.5 text-right">Unit Price</th>
                   <th className="px-6 py-3.5 text-right">Extra Charges</th>
                   <th className="px-6 py-3.5 text-right">Row Total</th>
@@ -240,7 +240,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
                           <span className="text-xs text-zinc-400">SKU: {item.product.serialNumber}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-right font-medium">{item.quantity} {item.product.unit}s</td>
+                      <td className="px-6 py-4 text-right font-bold text-zinc-900">{item.quantity}</td>
                       <td className="px-6 py-4 text-right text-zinc-500">₹{item.product.purchasePrice.toFixed(2)}</td>
                       <td className="px-6 py-4 text-right text-zinc-500">₹{item.extraCharges.toFixed(2)}</td>
                       <td className="px-6 py-4 text-right font-bold text-zinc-900">₹{rowTotal.toFixed(2)}</td>
