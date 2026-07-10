@@ -77,7 +77,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
       case 'MARKETING':
         return [
           { name: 'Dashboard', href: '/marketing?tab=dashboard', tab: 'dashboard', icon: FiActivity },
-          { name: 'Bills', href: '/marketing?tab=bills', tab: 'bills', icon: FiShoppingBag },
+          { name: 'Ledgers', href: '/marketing?tab=bills', tab: 'bills', icon: FiShoppingBag },
           { name: 'Customers', href: '/marketing?tab=clients', tab: 'clients', icon: FiUsers },
         ];
       default:
@@ -110,7 +110,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                 </span>
                 <div className="flex flex-col">
                   <span className="text-sm font-bold tracking-tight text-zinc-900 group-hover:text-zinc-950 transition-colors">
-                    Raksha & Patel
+                    PHD curtain sofa Fabrics
                   </span>
                   <span className="text-[10px] font-semibold text-indigo-600 tracking-wider uppercase -mt-0.5">
                     Hub
@@ -241,7 +241,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-zinc-900">{title}</h1>
               <p className="text-xs font-medium text-zinc-500 mt-1">
-                Raksha & Patel Enterprise Portal &bull; Active Role: {user?.role}
+                PHD curtain sofa Fabrics Portal &bull; Active Role: {user?.role}
               </p>
             </div>
           </div>

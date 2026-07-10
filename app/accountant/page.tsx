@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import DashboardShell from '@/components/DashboardShell';
 import InvoiceModal from './components/InvoiceModal';
+import LedgerReportModal from './components/LedgerReportModal';
 import LedgersTab from '@/app/admin/components/LedgersTab';
 import { useSearchParams, useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
@@ -29,7 +30,8 @@ import {
   FiAlertCircle,
   FiCheck,
   FiInfo,
-  FiX
+  FiX,
+  FiUser
 } from 'react-icons/fi';
 
 interface Product {
@@ -76,6 +78,10 @@ function AccountantDashboard() {
   
   // Daily Entry States
   const [isDailyEntryModalOpen, setIsDailyEntryModalOpen] = useState(false);
+  const [editSaleError, setEditSaleError] = useState('');
+  const [editSaleProductSearch, setEditSaleProductSearch] = useState('');
+  const [isEditSaleProductDropdownOpen, setIsEditSaleProductDropdownOpen] = useState(false);
+  const [isLedgerReportModalOpen, setIsLedgerReportModalOpen] = useState(false);
   const [billingClientId, setBillingClientId] = useState('');
   const [billNumber, setBillNumber] = useState('');
   const [billExtraCharges, setBillExtraCharges] = useState(0);
@@ -89,10 +95,10 @@ function AccountantDashboard() {
   const [activeProductDropdownRowId, setActiveProductDropdownRowId] = useState<string | null>(null);
   const [productSearchTerms, setProductSearchTerms] = useState<Record<string, string>>({});
 
-  // Bills List Filters
   const [billSearchQuery, setBillSearchQuery] = useState('');
   const [billClientFilter, setBillClientFilter] = useState('');
   const [billStatusFilter, setBillStatusFilter] = useState('ALL'); // ALL, PAID, DUE
+  const [ledgerDeptTab, setLedgerDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
   const [selectedClientForBills, setSelectedClientForBills] = useState<Client | null>(null);
   const [checkedInvoices, setCheckedInvoices] = useState<Record<string, boolean>>({});
 
@@ -148,6 +154,17 @@ function AccountantDashboard() {
       const res = await axios.get('/api/sales');
       return res.data;
     }
+  });
+
+  // Fetch client specific ledgers
+  const { data: clientLedgers = [], isLoading: ledgersLoading } = useQuery<any[]>({
+    queryKey: ['client-ledgers', selectedClientForBills?.id],
+    queryFn: async () => {
+      if (!selectedClientForBills) return [];
+      const res = await axios.get(`/api/ledgers?clientId=${selectedClientForBills.id}`);
+      return res.data;
+    },
+    enabled: !!selectedClientForBills,
   });
 
   // Filter products by currently selected department
@@ -258,6 +275,8 @@ function AccountantDashboard() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
     }
   });
 
@@ -348,7 +367,7 @@ function AccountantDashboard() {
       }
       const product = products?.find((p) => p.id === Number(item.productId));
       if (product && product.inventory < item.quantity) {
-        setBillingError(`Insufficient inventory for ₹{product.name}. Available: ₹{product.inventory}`);
+        setBillingError(`Insufficient inventory for ${product.name}. Available: ${product.inventory}`);
         return;
       }
     }
@@ -420,7 +439,7 @@ function AccountantDashboard() {
     const worksheet = XLSX.utils.json_to_sheet(exportData);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Bills ledger');
-    XLSX.writeFile(workbook, `Raksha_Patel_Invoices_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.writeFile(workbook, `PHD_curtain_sofa_Fabrics_Invoices_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   // WhatsApp Share formatter
@@ -428,87 +447,182 @@ function AccountantDashboard() {
     const days = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
     const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days elapsed)`;
     const text = 
-      `*Raksha & Patel Portal Invoice*\n` +
+      `*PHD curtain sofa Fabrics Invoice*\n` +
       `--------------------------------\n` +
-      `*Bill Number:* ₹{sale.billNumber}\n` +
-      `*Date:* ₹{new Date(sale.date).toLocaleDateString()}\n` +
-      `*Client:* ₹{sale.client.name}\n` +
-      `*Mobile:* ₹{sale.client.mobileNumber}\n` +
-      `*Product:* ₹{sale.product.name} (${sale.product.productFrom})\n` +
-      `*Quantity:* ₹{sale.quantity} ₹{sale.product.unit}(s)\n` +
+      `*Bill Number:* ${sale.billNumber}\n` +
+      `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
+      `*Client:* ${sale.client.name}\n` +
+      `*Mobile:* ${sale.client.mobileNumber}\n` +
+      `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
+      `*Quantity:* ${sale.quantity} ${sale.product.unit}(s)\n` +
       `*Subtotal:* ₹${sale.amount.toFixed(2)}\n` +
       `*Extra Charges:* ₹${sale.extraCharges.toFixed(2)}\n` +
       `*Grand Total:* ₹${(sale.amount + sale.extraCharges).toFixed(2)}\n` +
-      `*Payment Status:* ₹{statusText}\n` +
+      `*Payment Status:* ${statusText}\n` +
       `--------------------------------\n` +
       `Thank you for doing business with us!`;
     window.open(`https://api.whatsapp.com/send?phone=91${sale.client.mobileNumber}&text=${encodeURIComponent(text)}`, '_blank');
   };
 
-  // WhatsApp Share formatter for multiple selected invoices
-  const shareWhatsAppMultiple = () => {
+  // WhatsApp Share formatter
+  const shareWhatsAppLedger = () => {
     if (!selectedClientForBills) return;
-    const selectedSales = salesHistoryList.filter((s) => s.clientId === selectedClientForBills.id && checkedInvoices[s.id]);
-    if (selectedSales.length === 0) return;
+
+    const clientSales = clientInvoices;
+    const totalInvoiced = clientSales.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
+    const totalReceived = clientSales.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+    const accountSummaryDue = Math.max(0, totalInvoiced - totalReceived);
+
+    // Get up to 5 most recent unpaid bills for the summary
+    const recentUnpaid = clientSales
+      .filter(s => !s.isPaid)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, 5);
 
     let statementText = '';
-    let totalDues = 0;
-    
-    selectedSales.forEach((s) => {
-      const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-      const invoiceTotal = s.amount + s.extraCharges;
-      totalDues += s.isPaid ? 0 : invoiceTotal;
-      const statusSymbol = s.isPaid ? '✅ PAID' : `❌ DUE (${days} days elapsed)`;
-      statementText += 
-        `• *Bill #${s.billNumber}* (${new Date(s.date).toLocaleDateString()}):\n` +
-        `  Product: ₹{s.product.name}\n` +
-        `  Qty: ₹{s.quantity} ₹{s.product.unit}\n` +
-        `  Total: ₹${invoiceTotal.toFixed(2)} (${statusSymbol})\n\n`;
-    });
+    if (recentUnpaid.length > 0) {
+      statementText = `*Recent Outstanding Bills:*\n`;
+      recentUnpaid.forEach((s) => {
+        const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+        const effectiveReceived = s.receivedAmount || 0;
+        const totalDebit = s.amount + s.extraCharges;
+        const outstanding = Math.max(0, totalDebit - effectiveReceived);
+        statementText += 
+          `• *Bill #${s.billNumber}* (${new Date(s.date).toLocaleDateString()}): ₹${outstanding.toFixed(2)} DUE (${days} days)\n`;
+      });
+      if (clientSales.filter(s => !s.isPaid).length > 5) {
+        statementText += `• ...and ${clientSales.filter(s => !s.isPaid).length - 5} more.\n`;
+      }
+      statementText += `\n`;
+    }
 
+    const deptPrefix = ledgerDeptTab !== 'ALL' ? `${ledgerDeptTab} ` : '';
     const text = 
-      `*Raksha & Patel Portal Invoice Statement*\n` +
+      `*PHD curtain sofa Fabrics ${deptPrefix}Account Statement*\n` +
       `-------------------------------------------\n` +
-      `*Client:* ₹{selectedClientForBills.name}\n` +
-      `*Mobile:* ₹{selectedClientForBills.mobileNumber}\n` +
-      `*Statement Outstanding Dues:* ₹${totalDues.toFixed(2)}\n` +
+      `*Client:* ${selectedClientForBills.name}\n` +
+      `*Total Invoiced:* ₹${totalInvoiced.toFixed(2)}\n` +
+      `*Total Received:* ₹${totalReceived.toFixed(2)}\n` +
+      `*Net Outstanding Due:* ₹${accountSummaryDue.toFixed(2)}\n` +
       `-------------------------------------------\n\n` +
       statementText +
       `Please clear any outstanding payments. Thank you for doing business with us!`;
 
-    window.open(`https://api.whatsapp.com/send?phone=91${selectedClientForBills.mobileNumber}&text=${encodeURIComponent(text)}`, '_blank');
+    window.open(`https://wa.me/91${selectedClientForBills.mobileNumber}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   // Excel Exporter for selected client invoices
-  const exportSelectedToExcel = () => {
+  const exportLedgerReportToExcel = () => {
     if (!selectedClientForBills) return;
-    const selectedSales = salesHistoryList.filter((s) => s.clientId === selectedClientForBills.id && checkedInvoices[s.id]);
-    if (selectedSales.length === 0) return;
 
-    const exportData = selectedSales.map((s) => {
-      const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-      return {
-        'Bill Number': s.billNumber,
-        'Date': new Date(s.date).toLocaleDateString(),
-        'Client Name': selectedClientForBills.name,
-        'Product': s.product.name,
-        'Serial No.': s.product.serial_number || '',
-        'Company': s.product.productFrom,
-        'Quantity': s.quantity,
-        'Unit': s.product.unit,
-        'Amount (₹)': s.amount,
-        'Extra Charges (₹)': s.extraCharges,
-        'Total Invoice (₹)': s.amount + s.extraCharges,
-        'Days Outstanding': days,
-        'Allowed Term (Days)': selectedClientForBills.maxDueDays,
-        'Payment Status': s.isPaid ? 'PAID' : 'DUE'
-      };
-    });
+    // Data preparation
+    const clientSales = clientInvoices;
+    const totalInvoiced = clientSales.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
+    const totalReceived = clientSales.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+    const accountSummaryDue = Math.max(0, totalInvoiced - totalReceived);
 
-    const worksheet = XLSX.utils.json_to_sheet(exportData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Statement');
-    XLSX.writeFile(workbook, `Statement_${selectedClientForBills.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    const aoa: any[][] = [];
+
+    // --- ACCOUNT SUMMARY SECTION ---
+    const deptPrefix = ledgerDeptTab !== 'ALL' ? `${ledgerDeptTab} ` : '';
+    aoa.push([`${deptPrefix}ACCOUNT SUMMARY`]);
+    aoa.push(['Client Name', selectedClientForBills.name]);
+    aoa.push(['Mobile', selectedClientForBills.mobileNumber]);
+    aoa.push(['Total Invoiced (Debits)', `₹${totalInvoiced.toFixed(2)}`]);
+    aoa.push(['Total Received (Credits)', `₹${totalReceived.toFixed(2)}`]);
+    aoa.push(['Total Due Payment', accountSummaryDue]);
+    aoa.push(['Report Generated On', new Date().toLocaleString()]);
+    aoa.push([]);
+    aoa.push([]);
+
+    // --- DEBITS SECTION ---
+    aoa.push(['DEBITS (INVOICES)']);
+    aoa.push(['Date', 'Bill Number', 'Product', 'Quantity (meter)', 'Base Amount (₹)', 'Extra Charges (₹)', 'Total Debit (₹)', 'Received (₹)', 'Outstanding (₹)', 'Days Elapsed', 'Status']);
+    
+    if (clientSales.length > 0) {
+      clientSales.forEach((s: any) => {
+        const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+        const effectiveReceived = s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0);
+        aoa.push([
+          new Date(s.date).toLocaleDateString(),
+          s.billNumber,
+          s.product?.name || '',
+          s.quantity,
+          s.amount,
+          s.extraCharges,
+          s.amount + s.extraCharges,
+          effectiveReceived,
+          Math.max(0, (s.amount + s.extraCharges) - effectiveReceived),
+          days,
+          s.isPaid ? 'PAID' : 'DUE'
+        ]);
+      });
+    } else {
+      aoa.push(['No Debits Found']);
+    }
+    
+    aoa.push([]);
+    aoa.push([]);
+
+    // --- CREDITS SECTION ---
+    aoa.push(['CREDITS (PAYMENTS RECEIVED)']);
+    aoa.push(['Date', 'Time', 'Amount (₹)', 'Summary', 'Recorded By']);
+    
+    const filteredClientLedgers = clientLedgers.filter((l: any) => 
+      ledgerDeptTab === 'ALL' || l.department === ledgerDeptTab
+    );
+    if (filteredClientLedgers.length > 0) {
+      filteredClientLedgers.forEach((l: any) => {
+        aoa.push([
+          new Date(l.date).toLocaleDateString(),
+          new Date(l.date).toLocaleTimeString(),
+          l.amount,
+          l.summary || '',
+          l.user?.name || l.operator?.name || 'Unknown'
+        ]);
+      });
+    } else {
+      aoa.push(['No Credits Found']);
+    }
+
+    // Build workbook
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+    // Apply column widths
+    ws['!cols'] = [
+      { wch: 26 }, // A: Metric / Date
+      { wch: 20 }, // B: Value / Bill Number / Time
+      { wch: 20 }, // C: Product / Amount
+      { wch: 40 }, // D: Quantity / Summary
+      { wch: 20 }, // E: Base Amount / Recorded By
+      { wch: 16 }, // F: Extra Charges
+      { wch: 15 }, // G: Total Debit
+      { wch: 15 }, // H: Received
+      { wch: 15 }, // I: Outstanding
+      { wch: 15 }, // J: Days Elapsed
+      { wch: 12 }  // K: Status
+    ];
+
+    // Format 'Total Due Payment' cell as Red Text Currency
+    if (ws['B6']) {
+      ws['B6'].z = '[Red]"₹"#,##0.00';
+    }
+
+    // Format 'Days Elapsed' cells as Red Text Number
+    // The Debits section headers are at row index 10. Data starts at row index 11.
+    // 'Days Elapsed' is at column index 9 (J).
+    if (clientSales.length > 0) {
+      for (let i = 0; i < clientSales.length; i++) {
+        const cellRef = XLSX.utils.encode_cell({ r: 11 + i, c: 9 });
+        if (ws[cellRef]) {
+          ws[cellRef].z = '[Red]0';
+        }
+      }
+    }
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Ledger Report');
+    XLSX.writeFile(wb, `LedgerReport_${selectedClientForBills.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   // Bulk Payment status toggler
@@ -566,8 +680,21 @@ function AccountantDashboard() {
       (billStatusFilter === 'PAID' && s.isPaid) ||
       (billStatusFilter === 'DUE' && !s.isPaid);
 
-    return matchesSearch && matchesStatus;
+    const matchesDept = 
+      ledgerDeptTab === 'ALL' || 
+      s.product.productFrom === ledgerDeptTab;
+
+    return matchesSearch && matchesStatus && matchesDept;
   });
+
+  // Account Summary calculations
+  const clientSalesHistory = salesHistoryList.filter((s: any) => 
+    s.clientId === selectedClientForBills?.id &&
+    (ledgerDeptTab === 'ALL' || s.product.productFrom === ledgerDeptTab)
+  );
+  const totalInvoiced = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
+  const totalReceived = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+  const accountSummaryDue = Math.max(0, totalInvoiced - totalReceived);
 
   const getTabTitle = () => {
     switch (activeTab) {
@@ -814,8 +941,8 @@ function AccountantDashboard() {
                           <td className="px-3 py-2 text-right font-mono font-bold text-xs">{sale.quantity}</td>
                           <td className="px-3 py-2 text-right font-mono text-xs">₹{baseAmount.toFixed(2)}</td>
                           <td className="px-3 py-2 text-right font-mono text-xs">₹{rawTotal.toFixed(2)}</td>
-                          <td className="px-3 py-2 text-right text-rose-600 font-mono text-xs">₹{discount.toFixed(2)}</td>
-                          <td className="px-3 py-2 text-right font-bold text-emerald-600 font-mono text-xs">₹{sale.amount.toFixed(2)}</td>
+                          <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs">₹{discount.toFixed(2)}</td>
+                          <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">₹{sale.amount.toFixed(2)}</td>
                           <td className="px-3 py-2 text-right font-mono text-xs">₹{sale.extraCharges.toFixed(2)}</td>
                           <td className="px-3 py-2 text-right font-bold font-mono text-xs">₹{rowTotal.toFixed(2)}</td>
                           <td className="px-3 py-2 text-center">
@@ -1121,7 +1248,7 @@ function AccountantDashboard() {
                                   <td className="px-5 py-3 text-right font-semibold text-zinc-700 font-mono text-xs">
                                     ₹{rawTotal.toFixed(2)}
                                   </td>
-                                  <td className="px-5 py-3 text-right font-black text-emerald-600 font-mono text-xs">
+                                  <td className="px-5 py-3 text-right font-black text-zinc-900 font-mono text-xs">
                                     ₹{discountedTotal.toFixed(2)}
                                   </td>
                                   <td className="px-5 py-3 text-center">
@@ -1208,7 +1335,7 @@ function AccountantDashboard() {
                       </button>
                     </div>
                   </div>
-</form>
+                </form>
               </div>
             </div>
           )}
@@ -1335,7 +1462,7 @@ function AccountantDashboard() {
                                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">{client.mobileNumber}</div>
                               </td>
                               <td className="px-3 py-2">
-                                <span className={`text-xs font-semibold ₹{pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
+                                <span className={`text-xs font-semibold ${pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
                                   {pendingCount} outstanding bill(s)
                                 </span>
                               </td>
@@ -1347,7 +1474,7 @@ function AccountantDashboard() {
                               </td>
                               <td className="px-3 py-2 text-center">
                                 <span
-                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ₹{
+                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
                                     pendingCount === 0
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                       : hasOverdue
@@ -1395,6 +1522,7 @@ function AccountantDashboard() {
                         setCheckedInvoices({});
                         setBillSearchQuery('');
                         setBillStatusFilter('ALL');
+                        setLedgerDeptTab('ALL');
                       }}
                       className="px-3 py-1.5 border border-zinc-200 hover:bg-zinc-50 text-zinc-700 text-xs font-bold rounded-xl transition-colors cursor-pointer bg-white"
                     >
@@ -1426,6 +1554,24 @@ function AccountantDashboard() {
                 <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col lg:flex-row gap-4 items-center justify-between">
                   {/* Left: filters */}
                   <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                    
+                    {/* Department Tabs */}
+                    <div className="flex bg-zinc-100 p-1 rounded-xl items-center border border-zinc-200 shadow-inner">
+                      {['ALL', 'RE', 'PHD'].map((tab) => (
+                        <button
+                          key={tab}
+                          onClick={() => setLedgerDeptTab(tab as any)}
+                          className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                            ledgerDeptTab === tab
+                              ? 'bg-white text-zinc-900 shadow-sm border-b border-zinc-200'
+                              : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
+                          }`}
+                        >
+                          {tab === 'ALL' ? 'All Bills' : tab}
+                        </button>
+                      ))}
+                    </div>
+
                     <div className="relative flex-1 md:flex-initial">
                       <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
                         <FiSearch className="h-4 w-4" />
@@ -1464,28 +1610,24 @@ function AccountantDashboard() {
                         )}
                         
                         <button
-                          onClick={shareWhatsAppMultiple}
-                          disabled={checkedCount === 0}
-                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-emerald-250 hover:bg-emerald-50/20 text-emerald-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:border-zinc-200 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
-                          title="Send statement of selected bills on WhatsApp"
+                          onClick={shareWhatsAppLedger}
+                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-emerald-250 hover:bg-emerald-50/20 text-emerald-700 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
                         >
                           <FiShare2 className="mr-1 h-3 w-3" /> WhatsApp Statement
                         </button>
 
                         <button
-                          onClick={exportSelectedToExcel}
-                          disabled={checkedCount === 0}
-                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-emerald-250 hover:bg-emerald-50/20 text-emerald-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:border-zinc-200 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                          onClick={exportLedgerReportToExcel}
+                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-emerald-250 hover:bg-emerald-50/20 text-emerald-700 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
                         >
                           <FiDownload className="mr-1 h-3 w-3" /> Export Excel
                         </button>
 
                         <button
-                          onClick={() => setInvoiceSales(checkedList)}
-                          disabled={checkedCount === 0}
-                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-indigo-200 hover:bg-indigo-50/20 text-indigo-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:border-zinc-200 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                          onClick={() => setIsLedgerReportModalOpen(true)}
+                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-indigo-200 hover:bg-indigo-50/20 text-indigo-700 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
                         >
-                          <FiPrinter className="mr-1 h-3 w-3" /> Generate Invoice
+                          <FiPrinter className="mr-1 h-3 w-3" /> Print Ledger / PDF
                         </button>
 
                         <button
@@ -1511,6 +1653,12 @@ function AccountantDashboard() {
 
               {/* Invoices List Table */}
               <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+                <div className="p-5 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/20">
+                  <div>
+                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Invoices &amp; Debit Register</h3>
+                    <p className="text-xs text-zinc-500 mt-1">Detailed list of customer invoices and debits added from the daily entry.</p>
+                  </div>
+                </div>
                 {clientInvoices.length === 0 ? (
                   <div className="p-12 text-center text-zinc-550 text-sm font-semibold">
                     No client invoices match the filters.
@@ -1595,10 +1743,10 @@ function AccountantDashboard() {
                               <td className="px-3 py-2 text-right font-mono text-xs">
                                 ₹{rawTotal.toFixed(2)}
                               </td>
-                              <td className="px-3 py-2 text-right text-rose-600 font-mono text-xs">
+                              <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs">
                                 ₹{discount.toFixed(2)}
                               </td>
-                              <td className="px-3 py-2 text-right font-bold text-emerald-600 font-mono text-xs">
+                              <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">
                                 ₹{sale.amount.toFixed(2)}
                               </td>
                               <td className="px-3 py-2 text-right font-mono text-xs">
@@ -1659,6 +1807,106 @@ function AccountantDashboard() {
                     </table>
                   </div>
                 )}
+              </div>
+
+              {/* Payments Received List Table */}
+              <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden mt-6">
+                <div className="p-5 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/20">
+                  <div>
+                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Payments Received &amp; Credit Register</h3>
+                    <p className="text-xs text-zinc-500 mt-1">Detailed list of recorded payments and manual credits for this customer.</p>
+                  </div>
+                </div>
+
+                {ledgersLoading ? (
+                  <div className="p-12 text-center text-zinc-400">
+                    <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+                    <span className="text-xs font-semibold text-zinc-500">Loading payment logs...</span>
+                  </div>
+                ) : (() => {
+                  const creditLedgers = clientLedgers.filter((l: any) => l.type === 'CREDIT');
+                  if (creditLedgers.length === 0) {
+                    return (
+                      <div className="p-12 text-center text-zinc-550 text-sm font-semibold">
+                        No received payments recorded for this client.
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                        <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                          <tr>
+                            <th className="px-3 py-2">Date</th>
+                            <th className="px-3 py-2">Payment ID</th>
+                            <th className="px-3 py-2 text-right font-semibold">Amount Received</th>
+                            <th className="px-3 py-2">Summary / Details</th>
+                            <th className="px-3 py-2">Recorded By</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                          {creditLedgers.map((item: any) => (
+                            <tr key={item.id} className="hover:bg-zinc-50/10 transition-colors">
+                              <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
+                                {new Date(item.date).toLocaleDateString('en-IN', {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric'
+                                })}
+                              </td>
+                              <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">
+                                #PAY-{item.id}
+                              </td>
+                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-emerald-700">
+                                ₹{item.amount.toFixed(2)}
+                              </td>
+                              <td className="px-3 py-2 text-zinc-600 max-w-xs truncate" title={item.summary}>
+                                {item.summary || <span className="text-zinc-400 italic text-2xs">No notes provided</span>}
+                              </td>
+                              <td className="px-3 py-2 text-zinc-500 text-xs">
+                                <span className="flex items-center space-x-1">
+                                  <FiUser className="h-3 w-3 text-zinc-400" />
+                                  <span>{item.user?.name || 'Operator'}</span>
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Account Summary Section */}
+              <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 mt-6">
+                <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">Account Summary Statement</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* Total Invoiced */}
+                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Invoiced (Debits)</span>
+                    <span className="text-xl font-extrabold text-zinc-800 font-mono">
+                      ₹{totalInvoiced.toFixed(2)}
+                    </span>
+                  </div>
+                  
+                  {/* Total Received */}
+                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Received (Credits)</span>
+                    <span className="text-xl font-extrabold text-emerald-600 font-mono">
+                      ₹{totalReceived.toFixed(2)}
+                    </span>
+                  </div>
+                  
+                  {/* Net Outstanding */}
+                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Due Payment</span>
+                    <span className="text-xl font-extrabold text-rose-600 font-mono">
+                      ₹{accountSummaryDue.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
               </div>
             </>
           )}
@@ -1784,7 +2032,7 @@ function AccountantDashboard() {
                       </td>
                       <td className="px-3 py-2">
                         <span
-                          className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ₹{
+                          className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
                             prod.productFrom === 'RE'
                               ? 'bg-blue-100 text-blue-800 border-blue-200'
                               : 'bg-emerald-100 text-emerald-800 border-emerald-200'
@@ -1795,7 +2043,7 @@ function AccountantDashboard() {
                       </td>
                       <td className="px-3 py-2 text-right">
                         <span
-                          className={`font-semibold text-xs ₹{
+                          className={`font-semibold text-xs ${
                             prod.inventory < 10 ? 'text-rose-600 font-bold bg-rose-50 border border-rose-100 px-1.5 py-0.5 rounded-md' : 'text-zinc-700'
                           }`}
                         >
@@ -1826,6 +2074,19 @@ function AccountantDashboard() {
       {/* Printable Invoice Overlay Modal */}
       {invoiceSales && (
         <InvoiceModal sales={invoiceSales} onClose={() => setInvoiceSales(null)} />
+      )}
+
+      {isLedgerReportModalOpen && selectedClientForBills && (
+        <LedgerReportModal
+          client={selectedClientForBills}
+          sales={clientInvoices}
+          ledgers={clientLedgers}
+          totalInvoiced={clientInvoices.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0)}
+          totalReceived={clientInvoices.reduce((sum, s) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0)}
+          totalDuePayment={clientInvoices.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0) - clientInvoices.reduce((sum, s) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0)}
+          department={ledgerDeptTab !== 'ALL' ? ledgerDeptTab : undefined}
+          onClose={() => setIsLedgerReportModalOpen(false)}
+        />
       )}
 
       {/* Product Creation/Edition Modal */}

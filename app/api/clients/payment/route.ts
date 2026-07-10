@@ -19,12 +19,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const { clientId, amount, date, summary } = await req.json();
+    const { clientId, amount, date, summary, department } = await req.json();
     const paymentAmount = Number(amount);
 
-    if (!clientId || isNaN(paymentAmount) || paymentAmount <= 0) {
+    if (!clientId || isNaN(paymentAmount) || paymentAmount <= 0 || !department) {
       return NextResponse.json(
-        { error: 'Valid Client ID and payment amount greater than 0 are required' },
+        { error: 'Valid Client ID, positive payment amount, and department are required' },
         { status: 400 }
       );
     }
@@ -42,6 +42,9 @@ export async function POST(req: NextRequest) {
       where: {
         clientId: Number(clientId),
         isPaid: false,
+        product: {
+          productFrom: department,
+        },
       },
       orderBy: {
         date: 'asc',
@@ -59,6 +62,7 @@ export async function POST(req: NextRequest) {
     const transactionResult = await prisma.$transaction(async (tx) => {
       let remainingPayment = paymentAmount;
       const updatedSales = [];
+      const allocatedNotes: string[] = [];
 
       for (const sale of unpaidSales) {
         const saleTotal = sale.amount + sale.extraCharges;
@@ -84,6 +88,9 @@ export async function POST(req: NextRequest) {
           });
           updatedSales.push(updated);
           remainingPayment -= remainingDue;
+          if ((sale as any).billNumber) {
+            allocatedNotes.push(`Cleared #${(sale as any).billNumber}`);
+          }
         } else {
           // Partially pay this sale
           const updated = await tx.sales.update({
@@ -94,6 +101,9 @@ export async function POST(req: NextRequest) {
             } as any,
           });
           updatedSales.push(updated);
+          if ((sale as any).billNumber) {
+            allocatedNotes.push(`Reduced #${(sale as any).billNumber} (by ₹${remainingPayment})`);
+          }
           remainingPayment = 0;
         }
 
@@ -101,6 +111,23 @@ export async function POST(req: NextRequest) {
           break;
         }
       }
+
+      const generatedSummary = allocatedNotes.length > 0
+        ? `${summary ? summary + ' | ' : ''}${allocatedNotes.join(', ')}`
+        : summary || 'Recorded Payment Received';
+
+      // Create Ledger record of type CREDIT
+      await (tx as any).ledger.create({
+        data: {
+          type: 'CREDIT',
+          clientId: Number(clientId),
+          amount: paymentAmount,
+          department,
+          date: date ? new Date(date) : new Date(),
+          summary: generatedSummary,
+          createdBy: currentUser.id,
+        },
+      });
 
       // Record Audit Log inside the transaction
       await tx.auditLog.create({

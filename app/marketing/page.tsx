@@ -4,6 +4,7 @@ import React, { useState, Suspense } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import DashboardShell from '@/components/DashboardShell';
+import LedgerReportModal from '@/app/accountant/components/LedgerReportModal';
 import { useSearchParams } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { 
@@ -23,7 +24,8 @@ import {
   FiDownload,
   FiPrinter,
   FiShare2,
-  FiX
+  FiX,
+  FiUser
 } from 'react-icons/fi';
 
 interface ClientData {
@@ -58,6 +60,7 @@ function MarketingDashboard() {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [paymentForm, setPaymentForm] = useState({
     amount: '',
+    department: 'RE' as 'RE' | 'PHD',
     date: new Date().toISOString().split('T')[0],
     summary: '',
   });
@@ -69,6 +72,8 @@ function MarketingDashboard() {
   const [checkedInvoices, setCheckedInvoices] = useState<Record<string, boolean>>({});
   const [billSearchQuery, setBillSearchQuery] = useState('');
   const [billStatusFilter, setBillStatusFilter] = useState('ALL'); // ALL, PAID, DUE
+  const [ledgerDeptTab, setLedgerDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+  const [isLedgerReportModalOpen, setIsLedgerReportModalOpen] = useState(false);
 
   // Client search query state
   const [clientSearchQuery, setClientSearchQuery] = useState('');
@@ -89,6 +94,17 @@ function MarketingDashboard() {
       const res = await axios.get('/api/sales');
       return res.data;
     },
+  });
+
+  // Fetch client specific ledgers
+  const { data: clientLedgers = [], isLoading: ledgersLoading } = useQuery<any[]>({
+    queryKey: ['client-ledgers', selectedClientForBills?.id],
+    queryFn: async () => {
+      if (!selectedClientForBills) return [];
+      const res = await axios.get(`/api/ledgers?clientId=${selectedClientForBills.id}`);
+      return res.data;
+    },
+    enabled: !!selectedClientForBills,
   });
 
   // Create Client Mutation
@@ -128,21 +144,24 @@ function MarketingDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales-history'] });
       queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
     },
   });
 
   // Record payment received mutation
   const recordPaymentMutation = useMutation({
-    mutationFn: async (data: { clientId: number; amount: number; date: string; summary: string }) => {
+    mutationFn: async (data: { clientId: number; amount: number; date: string; summary: string; department: string }) => {
       const res = await axios.post('/api/clients/payment', data);
       return res.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales-history'] });
       queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
       setPaymentSuccess('Payment recorded and allocated successfully!');
       setPaymentForm({
         amount: '',
+        department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE',
         date: new Date().toISOString().split('T')[0],
         summary: '',
       });
@@ -180,6 +199,7 @@ function MarketingDashboard() {
       clientId: selectedClientForBills.id,
       amount: amountVal,
       date: paymentForm.date,
+      department: paymentForm.department,
       summary: paymentForm.summary,
     });
   };
@@ -213,7 +233,7 @@ function MarketingDashboard() {
     const days = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
     const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days elapsed)`;
     const text = 
-      `*Raksha & Patel Portal Invoice*\n` +
+      `*PHD curtain sofa Fabrics Portal Invoice*\n` +
       `--------------------------------\n` +
       `*Bill Number:* ${sale.billNumber}\n` +
       `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
@@ -231,9 +251,9 @@ function MarketingDashboard() {
   };
 
   // WhatsApp Share statement for multiple selected invoices
-  const shareWhatsAppMultiple = () => {
+  const shareWhatsAppLedger = () => {
     if (!selectedClientForBills) return;
-    const selectedSales = salesHistoryList.filter((s) => s.clientId === selectedClientForBills.id && checkedInvoices[s.id]);
+    const selectedSales = clientInvoices;
     if (selectedSales.length === 0) return;
 
     let statementText = '';
@@ -251,8 +271,9 @@ function MarketingDashboard() {
         `  Total: ₹${invoiceTotal.toFixed(2)} (${statusSymbol})\n\n`;
     });
 
+    const deptPrefix = ledgerDeptTab !== 'ALL' ? `${ledgerDeptTab} ` : '';
     const text = 
-      `*Raksha & Patel Portal Invoice Statement*\n` +
+      `*PHD curtain sofa Fabrics ${deptPrefix}Portal Invoice Statement*\n` +
       `-------------------------------------------\n` +
       `*Client:* ${selectedClientForBills.name}\n` +
       `*Mobile:* ${selectedClientForBills.mobileNumber}\n` +
@@ -265,9 +286,9 @@ function MarketingDashboard() {
   };
 
   // Excel Exporter for selected client invoices
-  const exportSelectedToExcel = () => {
+  const exportLedgerReportToExcel = () => {
     if (!selectedClientForBills) return;
-    const selectedSales = salesHistoryList.filter((s) => s.clientId === selectedClientForBills.id && checkedInvoices[s.id]);
+    const selectedSales = clientInvoices;
     if (selectedSales.length === 0) return;
 
     const exportData = selectedSales.map((s) => {
@@ -310,8 +331,22 @@ function MarketingDashboard() {
       (billStatusFilter === 'PAID' && s.isPaid) ||
       (billStatusFilter === 'DUE' && !s.isPaid);
 
-    return matchesSearch && matchesStatus;
+    const matchesDept = 
+      ledgerDeptTab === 'ALL' || 
+      s.product.productFrom === ledgerDeptTab;
+
+    return matchesSearch && matchesStatus && matchesDept;
   });
+
+  // Account Summary calculations
+  const clientSalesHistory = salesHistoryList.filter(
+    (s: any) => selectedClientForBills && 
+                s.clientId === selectedClientForBills.id &&
+                (ledgerDeptTab === 'ALL' || s.product.productFrom === ledgerDeptTab)
+  );
+  const totalInvoiced = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
+  const totalReceived = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+  const totalDuePayment = Math.max(0, totalInvoiced - totalReceived);
 
   const getTabTitle = () => {
     switch (activeTab) {
@@ -481,7 +516,7 @@ function MarketingDashboard() {
         </div>
       )}
 
-      {/* 2. Bills Tab */}
+{/* 2. Bills Tab */}
       {activeTab === 'bills' && (
         <div className="space-y-6 animate-in fade-in duration-300">
           {selectedClientForBills === null ? (
@@ -661,6 +696,7 @@ function MarketingDashboard() {
                         setCheckedInvoices({});
                         setBillSearchQuery('');
                         setBillStatusFilter('ALL');
+                        setLedgerDeptTab('ALL');
                       }}
                       className="px-3 py-1.5 border border-zinc-200 hover:bg-zinc-50 text-zinc-700 text-xs font-bold rounded-xl transition-colors cursor-pointer bg-white"
                     >
@@ -682,6 +718,7 @@ function MarketingDashboard() {
                       onClick={() => {
                         setPaymentForm({
                           amount: '',
+                          department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE',
                           date: new Date().toISOString().split('T')[0],
                           summary: '',
                         });
@@ -710,6 +747,24 @@ function MarketingDashboard() {
                 <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col lg:flex-row gap-4 items-center justify-between">
                   {/* Left: filters */}
                   <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                    
+                    {/* Department Tabs */}
+                    <div className="flex bg-zinc-100 p-1 rounded-xl items-center border border-zinc-200 shadow-inner">
+                      {['ALL', 'RE', 'PHD'].map((tab) => (
+                        <button
+                          key={tab}
+                          onClick={() => setLedgerDeptTab(tab as any)}
+                          className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                            ledgerDeptTab === tab
+                              ? 'bg-white text-zinc-900 shadow-sm border-b border-zinc-200'
+                              : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
+                          }`}
+                        >
+                          {tab === 'ALL' ? 'All Bills' : tab}
+                        </button>
+                      ))}
+                    </div>
+
                     <div className="relative flex-1 md:flex-initial">
                       <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
                         <FiSearch className="h-4 w-4" />
@@ -748,20 +803,25 @@ function MarketingDashboard() {
                         )}
                         
                         <button
-                          onClick={shareWhatsAppMultiple}
-                          disabled={checkedCount === 0}
-                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-emerald-250 hover:bg-emerald-50/20 text-emerald-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:border-zinc-200 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
-                          title="Send statement of selected bills on WhatsApp"
+                          onClick={shareWhatsAppLedger}
+                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-emerald-250 hover:bg-emerald-50/20 text-emerald-700 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                          title="Send statement of bills on WhatsApp"
                         >
                           <FiShare2 className="mr-1 h-3 w-3" /> WhatsApp Statement
                         </button>
 
                         <button
-                          onClick={exportSelectedToExcel}
-                          disabled={checkedCount === 0}
-                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-emerald-250 hover:bg-emerald-50/20 text-emerald-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:border-zinc-200 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                          onClick={exportLedgerReportToExcel}
+                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-emerald-250 hover:bg-emerald-50/20 text-emerald-700 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
                         >
                           <FiDownload className="mr-1 h-3 w-3" /> Export Excel
+                        </button>
+
+                        <button
+                          onClick={() => setIsLedgerReportModalOpen(true)}
+                          className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-indigo-200 hover:bg-indigo-50/20 text-indigo-700 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                        >
+                          <FiPrinter className="mr-1 h-3 w-3" /> Print Ledger / PDF
                         </button>
 
                         <button
@@ -787,6 +847,12 @@ function MarketingDashboard() {
 
               {/* Invoices List Table */}
               <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+                <div className="p-5 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/20">
+                  <div>
+                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Invoices &amp; Debit Register</h3>
+                    <p className="text-xs text-zinc-500 mt-1">Detailed list of customer invoices and debits added from the daily entry.</p>
+                  </div>
+                </div>
                 {clientInvoices.length === 0 ? (
                   <div className="p-12 text-center text-zinc-550 text-sm font-semibold">
                     No client invoices match the filters.
@@ -871,10 +937,10 @@ function MarketingDashboard() {
                               <td className="px-3 py-2 text-right font-mono text-xs">
                                 ₹{rawTotal.toFixed(2)}
                               </td>
-                              <td className="px-3 py-2 text-right text-rose-600 font-mono text-xs">
+                              <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs">
                                 ₹{discount.toFixed(2)}
                               </td>
-                              <td className="px-3 py-2 text-right font-bold text-emerald-600 font-mono text-xs">
+                              <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">
                                 ₹{sale.amount.toFixed(2)}
                               </td>
                               <td className="px-3 py-2 text-right font-mono text-xs">
@@ -929,6 +995,108 @@ function MarketingDashboard() {
                     </table>
                   </div>
                 )}
+              </div>
+
+              {/* Payments Received List Table */}
+              <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden mt-6">
+                <div className="p-5 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/20">
+                  <div>
+                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Payments Received &amp; Credit Register</h3>
+                    <p className="text-xs text-zinc-500 mt-1">Detailed list of recorded payments and manual credits for this customer.</p>
+                  </div>
+                </div>
+
+                {ledgersLoading ? (
+                  <div className="p-12 text-center text-zinc-400">
+                    <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+                    <span className="text-xs font-semibold text-zinc-500">Loading payment logs...</span>
+                  </div>
+                ) : (() => {
+                  const creditLedgers = clientLedgers.filter((l: any) => 
+                    l.type === 'CREDIT' && (ledgerDeptTab === 'ALL' || l.department === ledgerDeptTab)
+                  );
+                  if (creditLedgers.length === 0) {
+                    return (
+                      <div className="p-12 text-center text-zinc-550 text-sm font-semibold">
+                        No received payments recorded for this client.
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                        <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                          <tr>
+                            <th className="px-3 py-2">Date</th>
+                            <th className="px-3 py-2">Payment ID</th>
+                            <th className="px-3 py-2 text-right font-semibold">Amount Received</th>
+                            <th className="px-3 py-2">Summary / Details</th>
+                            <th className="px-3 py-2">Recorded By</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                          {creditLedgers.map((item: any) => (
+                            <tr key={item.id} className="hover:bg-zinc-50/10 transition-colors">
+                              <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
+                                {new Date(item.date).toLocaleDateString('en-IN', {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric'
+                                })}
+                              </td>
+                              <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">
+                                #PAY-{item.id}
+                              </td>
+                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-emerald-700">
+                                ₹{item.amount.toFixed(2)}
+                              </td>
+                              <td className="px-3 py-2 text-zinc-600 max-w-xs truncate" title={item.summary}>
+                                {item.summary || <span className="text-zinc-400 italic text-2xs">No notes provided</span>}
+                              </td>
+                              <td className="px-3 py-2 text-zinc-500 text-xs">
+                                <span className="flex items-center space-x-1">
+                                  <FiUser className="h-3 w-3 text-zinc-400" />
+                                  <span>{item.user?.name || 'Operator'}</span>
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Account Summary Section */}
+              <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 mt-6">
+                <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">Account Summary Statement</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* Total Invoiced */}
+                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Invoiced (Debits)</span>
+                    <span className="text-xl font-extrabold text-zinc-800 font-mono">
+                      ₹{totalInvoiced.toFixed(2)}
+                    </span>
+                  </div>
+                  
+                  {/* Total Received */}
+                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Received (Credits)</span>
+                    <span className="text-xl font-extrabold text-emerald-600 font-mono">
+                      ₹{totalReceived.toFixed(2)}
+                    </span>
+                  </div>
+                  
+                  {/* Net Outstanding */}
+                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Due Payment</span>
+                    <span className="text-xl font-extrabold text-rose-600 font-mono">
+                      ₹{totalDuePayment.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
               </div>
             </>
           )}
@@ -1287,6 +1455,19 @@ function MarketingDashboard() {
             </form>
           </div>
         </div>
+      )}
+
+      {isLedgerReportModalOpen && selectedClientForBills && (
+        <LedgerReportModal
+          client={selectedClientForBills}
+          sales={clientInvoices}
+          ledgers={clientLedgers}
+          totalInvoiced={clientInvoices.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0)}
+          totalReceived={clientInvoices.reduce((sum, s) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0)}
+          totalDuePayment={clientInvoices.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0) - clientInvoices.reduce((sum, s) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0)}
+          department={ledgerDeptTab !== 'ALL' ? ledgerDeptTab : undefined}
+          onClose={() => setIsLedgerReportModalOpen(false)}
+        />
       )}
     </DashboardShell>
   );

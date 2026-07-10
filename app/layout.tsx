@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Raksha & Patel Portal",
+  title: "PHD curtain sofa Fabrics",
   description: "Secure Admin, Accounting, and Marketing Dashboard System",
 };
 

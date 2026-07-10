@@ -72,7 +72,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
           '<td style="padding:10px 14px;text-align:right;color:#555;">\u20b9' + baseAmount.toFixed(2) + '</td>' +
           '<td style="padding:10px 14px;text-align:right;color:#555;">\u20b9' + rawTotal.toFixed(2) + '</td>' +
           '<td style="padding:10px 14px;text-align:right;color:#e11d48;">\u20b9' + discount.toFixed(2) + '</td>' +
-          '<td style="padding:10px 14px;text-align:right;font-weight:700;color:#059669;">\u20b9' + item.amount.toFixed(2) + '</td>' +
+          '<td style="padding:10px 14px;text-align:right;font-weight:700;color:#18181b;">\u20b9' + item.amount.toFixed(2) + '</td>' +
           '<td style="padding:10px 14px;text-align:right;color:#555;">\u20b9' + item.extraCharges.toFixed(2) + '</td>' +
           '<td style="padding:10px 14px;text-align:right;font-weight:900;">\u20b9' + rowTotal.toFixed(2) + '</td>' +
           '</tr>'
@@ -88,7 +88,8 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '<title>Invoice - ' + billNumber + '</title>' +
       '<style>' +
       '* { box-sizing:border-box;margin:0;padding:0; }' +
-      'body { font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;padding:32px;font-size:13px; }' +
+      '@page { margin: 0; size: auto; }' +
+      'body { font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;padding:20mm;font-size:13px;-webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
       '.header { display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #e5e7eb;padding-bottom:20px;margin-bottom:24px; }' +
       '.brand-name { font-size:22px;font-weight:900;color:#1a1a1a; }' +
       '.brand-sub { font-size:11px;color:#888;margin-top:4px; }' +
@@ -117,7 +118,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '.footer { margin-top:40px;border-top:1px solid #e5e7eb;padding-top:16px;text-align:center;font-size:11px;color:#aaa; }' +
       '@media print { body { padding:20px; } }' +
       '<\/style><\/head><body>' +
-      '<div class="header"><div><div class="brand-name">\u25c6 Raksha &amp; Patel<\/div><div class="brand-sub">Enterprise Business Hub<\/div><\/div>' +
+      '<div class="header"><div><img src="' + window.location.origin + '/LOGO-1.jpeg" style="height: 48px; margin-bottom: 8px; display: block;" alt="PHD curtain sofa Fabrics Logo" /><div class="brand-name">PHD curtain sofa Fabrics</div><div class="brand-sub">Enterprise Business Hub</div></div>' +
       '<div class="meta-right"><span class="dept-badge">' + department + ' Company<\/span><div class="bill-no">Bill No: ' + billNumber + '<\/div><div class="bill-date">Date: ' + billDate + '<\/div><\/div><\/div>' +
       '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div><\/div>' +
       '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><\/div><\/div>' +
@@ -130,7 +131,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '<div class="totals-row"><span>Received Amount:<\/span><span style="color:#059669;font-weight:700;">\u20b9' + totalReceived.toFixed(2) + '<\/span><\/div>' +
       '<div class="totals-row grand"><span>Remaining Due:<\/span><span class="grand-amount" style="color:#dc2626;">\u20b9' + totalDue.toFixed(2) + '<\/span><\/div>' +
       '<\/div><\/div>' +
-      '<div class="footer">Raksha &amp; Patel Enterprise \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '<\/div>' +
+      '<div class="footer">PHD curtain sofa Fabrics \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>' +
       '<script>window.onload=function(){window.print();};<\/script>' +
       '<\/body><\/html>'
     );
@@ -139,7 +140,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
 
   const handleExportExcel = () => {
     const content: (string | number)[][] = [
-      ['RAKSHA & PATEL ENTERPRISE'],
+      ['PHD CURTAIN SOFA FABRICS'],
       ['Company: ' + department + ' billing board'],
       ['Invoice Number: ' + billNumber],
       ['Invoice Date: ' + billDate],
@@ -203,7 +204,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
           <div className="flex justify-between items-start border-b border-zinc-200 pb-6">
             <div>
               <h2 className="text-2xl font-extrabold text-zinc-950 tracking-tight flex items-center">
-                <span className="text-blue-600 mr-2">♦</span> Raksha &amp; Patel
+                <span className="text-blue-600 mr-2">♦</span> PHD curtain sofa Fabrics
               </h2>
               <p className="text-xs text-zinc-500 mt-1">Enterprise Business Hub</p>
             </div>
@@ -264,8 +265,8 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
                       <td className="px-3 py-2 text-right font-bold text-zinc-900">{item.quantity} {item.product.unit}</td>
                       <td className="px-3 py-2 text-right text-zinc-500 font-mono text-xs">₹{baseAmount.toFixed(2)}</td>
                       <td className="px-3 py-2 text-right text-zinc-500 font-mono text-xs">₹{rawTotal.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right text-rose-600 font-mono text-xs">₹{discount.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right font-bold text-emerald-600 font-mono text-xs">₹{item.amount.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs">₹{discount.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">₹{item.amount.toFixed(2)}</td>
                       <td className="px-3 py-2 text-right text-zinc-500 font-mono text-xs">₹{item.extraCharges.toFixed(2)}</td>
                       <td className="px-3 py-2 text-right font-extrabold text-zinc-900 font-mono text-xs">₹{rowTotal.toFixed(2)}</td>
                     </tr>

@@ -18,7 +18,7 @@ export default function AuthLayout({
           </span>
           <div className="flex flex-col text-left">
             <span className="text-xl font-black tracking-tight text-zinc-900 leading-none">
-              Raksha & Patel
+              PHD curtain sofa Fabrics
             </span>
             <span className="text-xs font-bold text-indigo-600 tracking-widest uppercase mt-0.5">
               Enterprise Hub

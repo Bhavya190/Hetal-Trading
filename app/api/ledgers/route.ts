@@ -11,8 +11,12 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Accessible by ADMIN and ACCOUNTANT
-    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
+    // Accessible by ADMIN, ACCOUNTANT, and MARKETING
+    if (
+      currentUser.role !== Role.ADMIN &&
+      currentUser.role !== Role.ACCOUNTANT &&
+      currentUser.role !== Role.MARKETING
+    ) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -62,12 +66,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const { type, clientId, amount, date, summary } = await req.json();
+    const { type, clientId, amount, date, summary, department } = await req.json();
     const ledgerAmount = Number(amount);
 
-    if (!type || !clientId || isNaN(ledgerAmount) || ledgerAmount <= 0) {
+    if (!type || !clientId || isNaN(ledgerAmount) || ledgerAmount <= 0 || !department) {
       return NextResponse.json(
-        { error: 'Transaction type, valid Client ID, and positive amount are required' },
+        { error: 'Transaction type, valid Client ID, positive amount, and department are required' },
         { status: 400 }
       );
     }
@@ -95,6 +99,7 @@ export async function POST(req: NextRequest) {
           type,
           clientId: Number(clientId),
           amount: ledgerAmount,
+          department,
           date: date ? new Date(date) : new Date(),
           summary: summary || '',
           createdBy: currentUser.id,
@@ -112,6 +117,9 @@ export async function POST(req: NextRequest) {
           where: {
             clientId: Number(clientId),
             isPaid: false,
+            product: {
+              productFrom: department,
+            },
           },
           orderBy: {
             date: 'asc',
