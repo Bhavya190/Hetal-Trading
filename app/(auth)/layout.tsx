@@ -13,9 +13,7 @@ export default function AuthLayout({
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10">
         <div className="flex items-center justify-center space-x-2.5">
-          <span className="flex items-center justify-center h-11 w-11 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-bold text-xl shadow-md shadow-indigo-500/20">
-            ♦
-          </span>
+          <img src="/LOGO-1.jpeg" alt="Logo" className="h-11 w-11 rounded-xl shadow-md object-cover" />
           <div className="flex flex-col text-left">
             <span className="text-xl font-black tracking-tight text-zinc-900 leading-none">
               PHD curtain sofa Fabrics

@@ -17,6 +17,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "PHD curtain sofa Fabrics",
   description: "Secure Admin, Accounting, and Marketing Dashboard System",
+  icons: {
+    icon: '/LOGO-1.jpeg',
+  }
 };
 
 export default function RootLayout({

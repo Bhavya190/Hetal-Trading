@@ -105,9 +105,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
             {/* Left: Brand Logo & Indicator */}
             <div className="flex items-center space-x-8">
               <Link href={navItems[0]?.href || '/'} className="flex items-center space-x-2.5 group">
-                <span className="flex items-center justify-center h-9 w-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-bold text-lg shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform duration-300">
-                  ♦
-                </span>
+                <img src="/LOGO-1.jpeg" alt="Logo" className="h-9 w-9 rounded-xl shadow-md object-cover group-hover:scale-105 transition-transform duration-300" />
                 <div className="flex flex-col">
                   <span className="text-sm font-bold tracking-tight text-zinc-900 group-hover:text-zinc-950 transition-colors">
                     PHD curtain sofa Fabrics
