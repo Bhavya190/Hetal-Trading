@@ -34,6 +34,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
   const currentTab = searchParams.get('tab') || '';
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMastersOpen, setIsMastersOpen] = useState(false);
 
   const getInitials = (name: string) => {
     return name
@@ -57,49 +58,66 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
     }
   };
 
-  // Define nav links dynamically based on user role
-  const getNavItems = (role: string) => {
+  // Main links that appear directly in the navbar
+  const getMainLinks = (role: string) => {
     switch (role) {
       case 'ACCOUNTANT':
         return [
           { name: 'Dashboard', href: '/accountant?tab=dashboard', tab: 'dashboard', icon: FiActivity },
           { name: 'Sales', href: '/accountant?tab=daily-entry', tab: 'daily-entry', icon: FiFileText },
-          { name: 'Ledgers', href: '/accountant?tab=bills', tab: 'bills', icon: FiShoppingBag },
-          { name: 'Customers', href: '/accountant?tab=clients', tab: 'clients', icon: FiUsers },
-          { name: 'Products', href: '/accountant?tab=products', tab: 'products', icon: FiBox },
+          { name: 'Ledger', href: '/accountant?tab=bills', tab: 'bills', icon: FiShoppingBag },
         ];
       case 'ADMIN':
         return [
           { name: 'Dashboard', href: '/admin?tab=dashboard', tab: 'dashboard', icon: FiActivity },
           { name: 'Sales', href: '/admin?tab=daily-entry', tab: 'daily-entry', icon: FiFileText },
-          { name: 'Ledgers', href: '/admin?tab=bills', tab: 'bills', icon: FiShoppingBag },
-          { name: 'Purchases', href: '/admin?tab=purchases', tab: 'purchases', icon: FiShoppingCart },
-          { name: 'Vendors', href: '/admin?tab=vendors', tab: 'vendors', icon: FiTruck },
+          { name: 'Purchase', href: '/admin?tab=purchases', tab: 'purchases', icon: FiShoppingCart },
+          { name: 'Ledger', href: '/admin?tab=bills', tab: 'bills', icon: FiShoppingBag },
           { name: 'Quotation', href: '/admin?tab=quotation', tab: 'quotation', icon: FiClipboard },
-          { name: 'Customers', href: '/admin?tab=clients', tab: 'clients', icon: FiUsers },
-          { name: 'Products', href: '/admin?tab=products', tab: 'products', icon: FiBox },
-          { name: 'Manage Users', href: '/admin?tab=users', tab: 'users', icon: FiUser },
         ];
       case 'MARKETING':
         return [
           { name: 'Dashboard', href: '/marketing?tab=dashboard', tab: 'dashboard', icon: FiActivity },
-          { name: 'Ledgers', href: '/marketing?tab=bills', tab: 'bills', icon: FiShoppingBag },
-          { name: 'Customers', href: '/marketing?tab=clients', tab: 'clients', icon: FiUsers },
+          { name: 'Ledger', href: '/marketing?tab=bills', tab: 'bills', icon: FiShoppingBag },
         ];
       default:
         return [];
     }
   };
 
-  const navItems = user ? getNavItems(user.role) : [];
+  // Submenu items under "Masters"
+  const getMastersLinks = (role: string) => {
+    switch (role) {
+      case 'ACCOUNTANT':
+        return [
+          { name: 'Customer', href: '/accountant?tab=clients', tab: 'clients', icon: FiUsers },
+          { name: 'Product', href: '/accountant?tab=products', tab: 'products', icon: FiBox },
+        ];
+      case 'ADMIN':
+        return [
+          { name: 'Customer', href: '/admin?tab=clients', tab: 'clients', icon: FiUsers },
+          { name: 'Vendor', href: '/admin?tab=vendors', tab: 'vendors', icon: FiTruck },
+          { name: 'Product', href: '/admin?tab=products', tab: 'products', icon: FiBox },
+        ];
+      case 'MARKETING':
+        return [
+          { name: 'Customer', href: '/marketing?tab=clients', tab: 'clients', icon: FiUsers },
+        ];
+      default:
+        return [];
+    }
+  };
+
+  const mainLinks = user ? getMainLinks(user.role) : [];
+  const mastersLinks = user ? getMastersLinks(user.role) : [];
   
   // Helper to determine if a tab is active
-  const isTabActive = (item: typeof navItems[0]) => {
+  const isTabActive = (itemTab: string) => {
     if (!currentTab) {
-      // If no tab in URL, first tab is active by default
-      return navItems[0]?.tab === item.tab;
+      // If no tab in URL, dashboard is active by default
+      return itemTab === 'dashboard';
     }
-    return currentTab === item.tab;
+    return currentTab === itemTab;
   };
 
   return (
@@ -110,7 +128,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
           <div className="flex h-16 items-center justify-between">
             {/* Left: Brand Logo & Indicator */}
             <div className="flex items-center space-x-8">
-              <Link href={navItems[0]?.href || '/'} className="flex items-center space-x-2.5 group">
+              <Link href={mainLinks[0]?.href || '/'} className="flex items-center space-x-2.5 group">
                 <img src="/LOGO-1.jpeg" alt="Logo" className="h-9 w-9 rounded-xl shadow-md object-cover group-hover:scale-105 transition-transform duration-300" />
                 <div className="flex flex-col">
                   <span className="text-sm font-bold tracking-tight text-zinc-900 group-hover:text-zinc-950 transition-colors">
@@ -124,9 +142,9 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
 
               {/* Center: Desktop Navigation Tabs */}
               <nav className="hidden md:flex items-center space-x-1">
-                {navItems.map((item) => {
+                {mainLinks.map((item) => {
                   const Icon = item.icon;
-                  const active = isTabActive(item);
+                  const active = isTabActive(item.tab);
                   return (
                     <Link
                       key={item.name}
@@ -142,6 +160,54 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                     </Link>
                   );
                 })}
+
+                {/* Masters Dropdown */}
+                {mastersLinks.length > 0 && (
+                  <div className="relative">
+                    <button
+                      onClick={() => setIsMastersOpen(!isMastersOpen)}
+                      className={`flex items-center px-4 py-2 text-sm font-semibold rounded-xl transition-all duration-200 ${
+                        mastersLinks.some(link => isTabActive(link.tab))
+                          ? 'bg-zinc-900 text-white shadow-sm'
+                          : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+                      }`}
+                    >
+                      <FiLayers className="mr-2 h-4 w-4" />
+                      Masters
+                      <FiChevronDown className={`ml-1 h-3.5 w-3.5 transition-transform duration-200 ${isMastersOpen ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {isMastersOpen && (
+                      <>
+                        <div 
+                          className="fixed inset-0 z-30" 
+                          onClick={() => setIsMastersOpen(false)}
+                        />
+                        <div className="absolute left-0 mt-2 w-48 origin-top-left rounded-2xl border border-zinc-200/80 bg-white p-2.5 shadow-xl shadow-zinc-200/40 focus:outline-none z-40 animate-in fade-in slide-in-from-top-2 duration-200">
+                          {mastersLinks.map((item) => {
+                            const Icon = item.icon;
+                            const active = isTabActive(item.tab);
+                            return (
+                              <Link
+                                key={item.name}
+                                href={item.href}
+                                onClick={() => setIsMastersOpen(false)}
+                                className={`flex items-center px-3 py-2 text-sm font-semibold rounded-xl transition-colors duration-150 mb-1 last:mb-0 ${
+                                  active
+                                    ? 'bg-zinc-100 text-zinc-900'
+                                    : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
+                                }`}
+                              >
+                                <Icon className="mr-2.5 h-4 w-4" />
+                                {item.name}
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
               </nav>
             </div>
 
@@ -185,6 +251,20 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                         <p className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Signed in as</p>
                         <p className="text-sm font-semibold text-zinc-800 truncate mt-0.5">{user?.email}</p>
                       </div>
+                      {user?.role === 'ADMIN' && (
+                        <Link
+                          href="/admin?tab=users"
+                          onClick={() => setIsProfileOpen(false)}
+                          className={`flex w-full items-center px-3 py-2 text-sm font-semibold rounded-xl transition-colors duration-150 mb-1 ${
+                            isTabActive('users')
+                              ? 'bg-zinc-100 text-zinc-900'
+                              : 'text-zinc-700 hover:bg-zinc-50'
+                          }`}
+                        >
+                          <FiUser className="mr-2.5 h-4 w-4 text-zinc-500" />
+                          Manage Users
+                        </Link>
+                      )}
                       <button
                         onClick={() => {
                           setIsProfileOpen(false);
@@ -214,9 +294,9 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
         {/* Mobile Navigation Drawer */}
         {isMobileMenuOpen && (
           <div className="md:hidden border-t border-zinc-200 bg-white px-4 py-3 space-y-1.5 shadow-inner">
-            {navItems.map((item) => {
+            {mainLinks.map((item) => {
               const Icon = item.icon;
-              const active = isTabActive(item);
+              const active = isTabActive(item.tab);
               return (
                 <Link
                   key={item.name}
@@ -233,6 +313,36 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                 </Link>
               );
             })}
+
+            {mastersLinks.length > 0 && (
+              <div className="pt-2 border-t border-zinc-100">
+                <div className="px-4 py-1 text-xs font-bold text-zinc-400 uppercase tracking-wider flex items-center">
+                  <FiLayers className="mr-2 h-3.5 w-3.5" />
+                  Masters
+                </div>
+                <div className="pl-4 space-y-1 mt-1">
+                  {mastersLinks.map((item) => {
+                    const Icon = item.icon;
+                    const active = isTabActive(item.tab);
+                    return (
+                      <Link
+                        key={item.name}
+                        href={item.href}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className={`flex items-center px-4 py-2 text-sm font-medium rounded-xl transition-colors ${
+                          active
+                            ? 'bg-zinc-900 text-white'
+                            : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
+                        }`}
+                      >
+                        <Icon className="mr-3 h-4 w-4 text-zinc-500" />
+                        {item.name}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </header>
