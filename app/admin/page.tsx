@@ -112,6 +112,7 @@ function AdminDashboard() {
   const [ledgerDeptTab, setLedgerDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
   const [clientSearchQuery, setClientSearchQuery] = useState('');
   const [productSearchQuery, setProductSearchQuery] = useState('');
+  const [productDeptTab, setProductDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
   const [selectedClientForBills, setSelectedClientForBills] = useState<ClientData | null>(null);
   const [checkedInvoices, setCheckedInvoices] = useState<Record<string, boolean>>({});
 
@@ -2174,7 +2175,44 @@ function AdminDashboard() {
                 <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Product specs catalog</h3>
                 <p className="text-xs text-zinc-400 mt-1">Manage price specs, shops (RE/PHD), and stock levels.</p>
               </div>
-              <div className="flex items-center space-x-3 w-full sm:w-auto">
+              <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                {/* RE / PHD Product Catalog Tab Selector */}
+                <div className="flex bg-zinc-100 p-1 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => setProductDeptTab('ALL')}
+                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      productDeptTab === 'ALL'
+                        ? 'bg-zinc-950 text-white shadow-sm'
+                        : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
+                    }`}
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProductDeptTab('RE')}
+                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      productDeptTab === 'RE'
+                        ? 'bg-zinc-950 text-white shadow-sm'
+                        : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
+                    }`}
+                  >
+                    RE
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProductDeptTab('PHD')}
+                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      productDeptTab === 'PHD'
+                        ? 'bg-zinc-950 text-white shadow-sm'
+                        : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
+                    }`}
+                  >
+                    PHD
+                  </button>
+                </div>
+
                 <div className="relative flex-1 sm:flex-initial">
                   <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
                     <FiSearch className="h-4 w-4" />
@@ -2223,10 +2261,12 @@ function AdminDashboard() {
                   </thead>
                   <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                     {(() => {
-                      const filtered = products.filter((p) =>
-                        p.name.toLowerCase().includes(productSearchQuery.toLowerCase()) ||
-                        p.serialNumber.toLowerCase().includes(productSearchQuery.toLowerCase())
-                      );
+                      const filtered = products.filter((p) => {
+                        const matchesDept = productDeptTab === 'ALL' || p.productFrom === productDeptTab;
+                        const matchesSearch = p.name.toLowerCase().includes(productSearchQuery.toLowerCase()) ||
+                          p.serialNumber.toLowerCase().includes(productSearchQuery.toLowerCase());
+                        return matchesDept && matchesSearch;
+                      });
 
                       if (filtered.length === 0) {
                         return (
