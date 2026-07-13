@@ -874,7 +874,7 @@ function MarketingDashboard() {
                                 });
                                 setCheckedInvoices(updated);
                               }}
-                              className="rounded border-zinc-300 text-indigo-655 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
+                              className="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
                             />
                           </th>
                           <th className="px-3 py-2">Bill No</th>
@@ -916,7 +916,7 @@ function MarketingDashboard() {
                                       [sale.id]: e.target.checked,
                                     });
                                   }}
-                                  className="rounded border-zinc-300 text-indigo-655 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
+                                  className="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
                                 />
                               </td>
                               <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">

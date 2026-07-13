@@ -7,6 +7,7 @@ import DashboardShell from '@/components/DashboardShell';
 import InvoiceModal from '@/app/accountant/components/InvoiceModal';
 import LedgerReportModal from '@/app/accountant/components/LedgerReportModal';
 import LedgersTab from './components/LedgersTab';
+import QuotationTab from './components/QuotationTab';
 import { useSearchParams } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { 
@@ -3033,6 +3034,10 @@ function AdminDashboard() {
             )}
           </div>
         </div>
+      )}
+
+      {activeTab === 'quotation' && (
+        <QuotationTab products={products || []} />
       )}
 
       {/* ====================================================
