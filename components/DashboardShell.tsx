@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAuth } from './AuthProvider';
 import { 
   FiLogOut, 
@@ -19,7 +19,7 @@ import {
   FiClipboard
 } from 'react-icons/fi';
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 
 interface DashboardShellProps {
   children: React.ReactNode;
@@ -30,8 +30,14 @@ interface DashboardShellProps {
 export default function DashboardShell({ children, sidebarNav, title }: DashboardShellProps) {
   const { user, logout } = useAuth();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const currentTab = searchParams.get('tab') || '';
+  const currentTab = useMemo(() => {
+    const parts = pathname.split('/').filter(Boolean);
+    const roleBase = parts[0];
+    if (roleBase === 'admin' || roleBase === 'accountant' || roleBase === 'marketing') {
+      return parts[1] || 'dashboard';
+    }
+    return '';
+  }, [pathname]);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMastersOpen, setIsMastersOpen] = useState(false);
@@ -63,22 +69,22 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
     switch (role) {
       case 'ACCOUNTANT':
         return [
-          { name: 'Dashboard', href: '/accountant?tab=dashboard', tab: 'dashboard', icon: FiActivity },
-          { name: 'Sales', href: '/accountant?tab=daily-entry', tab: 'daily-entry', icon: FiFileText },
-          { name: 'Ledger', href: '/accountant?tab=bills', tab: 'bills', icon: FiShoppingBag },
+          { name: 'Dashboard', href: '/accountant', tab: 'dashboard', icon: FiActivity },
+          { name: 'Sales', href: '/accountant/daily-entry', tab: 'daily-entry', icon: FiFileText },
+          { name: 'Ledger', href: '/accountant/bills', tab: 'bills', icon: FiShoppingBag },
         ];
       case 'ADMIN':
         return [
-          { name: 'Dashboard', href: '/admin?tab=dashboard', tab: 'dashboard', icon: FiActivity },
-          { name: 'Sales', href: '/admin?tab=daily-entry', tab: 'daily-entry', icon: FiFileText },
-          { name: 'Purchase', href: '/admin?tab=purchases', tab: 'purchases', icon: FiShoppingCart },
-          { name: 'Ledger', href: '/admin?tab=bills', tab: 'bills', icon: FiShoppingBag },
-          { name: 'Quotation', href: '/admin?tab=quotation', tab: 'quotation', icon: FiClipboard },
+          { name: 'Dashboard', href: '/admin', tab: 'dashboard', icon: FiActivity },
+          { name: 'Sales', href: '/admin/daily-entry', tab: 'daily-entry', icon: FiFileText },
+          { name: 'Purchase', href: '/admin/purchases', tab: 'purchases', icon: FiShoppingCart },
+          { name: 'Ledger', href: '/admin/bills', tab: 'bills', icon: FiShoppingBag },
+          { name: 'Quotation', href: '/admin/quotation', tab: 'quotation', icon: FiClipboard },
         ];
       case 'MARKETING':
         return [
-          { name: 'Dashboard', href: '/marketing?tab=dashboard', tab: 'dashboard', icon: FiActivity },
-          { name: 'Ledger', href: '/marketing?tab=bills', tab: 'bills', icon: FiShoppingBag },
+          { name: 'Dashboard', href: '/marketing', tab: 'dashboard', icon: FiActivity },
+          { name: 'Ledger', href: '/marketing/bills', tab: 'bills', icon: FiShoppingBag },
         ];
       default:
         return [];
@@ -90,18 +96,18 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
     switch (role) {
       case 'ACCOUNTANT':
         return [
-          { name: 'Customer', href: '/accountant?tab=clients', tab: 'clients', icon: FiUsers },
-          { name: 'Product', href: '/accountant?tab=products', tab: 'products', icon: FiBox },
+          { name: 'Customer', href: '/accountant/clients', tab: 'clients', icon: FiUsers },
+          { name: 'Product', href: '/accountant/products', tab: 'products', icon: FiBox },
         ];
       case 'ADMIN':
         return [
-          { name: 'Customer', href: '/admin?tab=clients', tab: 'clients', icon: FiUsers },
-          { name: 'Vendor', href: '/admin?tab=vendors', tab: 'vendors', icon: FiTruck },
-          { name: 'Product', href: '/admin?tab=products', tab: 'products', icon: FiBox },
+          { name: 'Customer', href: '/admin/clients', tab: 'clients', icon: FiUsers },
+          { name: 'Vendor', href: '/admin/vendors', tab: 'vendors', icon: FiTruck },
+          { name: 'Product', href: '/admin/products', tab: 'products', icon: FiBox },
         ];
       case 'MARKETING':
         return [
-          { name: 'Customer', href: '/marketing?tab=clients', tab: 'clients', icon: FiUsers },
+          { name: 'Customer', href: '/marketing/clients', tab: 'clients', icon: FiUsers },
         ];
       default:
         return [];
@@ -253,7 +259,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                       </div>
                       {user?.role === 'ADMIN' && (
                         <Link
-                          href="/admin?tab=users"
+                          href="/admin/users"
                           onClick={() => setIsProfileOpen(false)}
                           className={`flex w-full items-center px-3 py-2 text-sm font-semibold rounded-xl transition-colors duration-150 mb-1 ${
                             isTabActive('users')

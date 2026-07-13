@@ -8,7 +8,7 @@ import InvoiceModal from '@/app/accountant/components/InvoiceModal';
 import LedgerReportModal from '@/app/accountant/components/LedgerReportModal';
 import LedgersTab from './components/LedgersTab';
 import QuotationTab from './components/QuotationTab';
-import { useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { 
   FiPlus, 
@@ -100,8 +100,11 @@ interface PurchaseData {
 
 function AdminDashboard() {
   const queryClient = useQueryClient();
-  const searchParams = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'dashboard';
+  const pathname = usePathname();
+  const activeTab = useMemo(() => {
+    const parts = pathname.split('/').filter(Boolean);
+    return parts[1] || 'dashboard';
+  }, [pathname]);
 
   // ----------------------------------------------------
   // STATE DEFINITIONS

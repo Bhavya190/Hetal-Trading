@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useState, Suspense, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import DashboardShell from '@/components/DashboardShell';
 import LedgerReportModal from '@/app/accountant/components/LedgerReportModal';
-import { useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { 
   FiPlus, 
@@ -40,8 +40,11 @@ interface ClientData {
 
 function MarketingDashboard() {
   const queryClient = useQueryClient();
-  const searchParams = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'dashboard';
+  const pathname = usePathname();
+  const activeTab = useMemo(() => {
+    const parts = pathname.split('/').filter(Boolean);
+    return parts[1] || 'dashboard';
+  }, [pathname]);
 
   // Client modal form
   const [isClientModalOpen, setIsClientModalOpen] = useState(false);

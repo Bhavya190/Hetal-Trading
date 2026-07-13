@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, Suspense, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import DashboardShell from '@/components/DashboardShell';
 import InvoiceModal from './components/InvoiceModal';
 import LedgerReportModal from './components/LedgerReportModal';
 import LedgersTab from '@/app/admin/components/LedgersTab';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import {
   FiFileText,
@@ -67,11 +67,14 @@ interface BillingItem {
 
 function AccountantDashboard() {
   const queryClient = useQueryClient();
-  const searchParams = useSearchParams();
+  const pathname = usePathname();
   const router = useRouter();
 
-  // Tab from URL query params (default is 'dashboard')
-  const activeTab = (searchParams.get('tab') as 'dashboard' | 'daily-entry' | 'bills' | 'clients' | 'products' | 'ledgers') || 'dashboard';
+  // Tab from URL path (default is 'dashboard')
+  const activeTab = useMemo(() => {
+    const parts = pathname.split('/').filter(Boolean);
+    return (parts[1] as 'dashboard' | 'daily-entry' | 'bills' | 'clients' | 'products' | 'ledgers') || 'dashboard';
+  }, [pathname]);
   
   const [billingDept, setBillingDept] = useState<'RE' | 'PHD'>('RE');
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
@@ -849,14 +852,14 @@ function AccountantDashboard() {
 
               <div className="grid grid-cols-2 gap-3.5">
                 <button
-                  onClick={() => router.push('/accountant?tab=daily-entry')}
+                  onClick={() => router.push('/accountant/daily-entry')}
                   className="flex flex-col items-center justify-center p-4 border border-zinc-200 hover:border-indigo-500 hover:bg-indigo-50/10 rounded-2xl transition-all space-y-2 group cursor-pointer"
                 >
                   <FiFileText className="h-5 w-5 text-zinc-400 group-hover:text-indigo-600 transition-colors" />
                   <span className="text-2xs font-bold text-zinc-700">Sells Entry</span>
                 </button>
                 <button
-                  onClick={() => router.push('/accountant?tab=bills')}
+                  onClick={() => router.push('/accountant/bills')}
                   className="flex flex-col items-center justify-center p-4 border border-zinc-200 hover:border-indigo-500 hover:bg-indigo-50/10 rounded-2xl transition-all space-y-2 group cursor-pointer"
                 >
                   <FiShoppingBag className="h-5 w-5 text-zinc-400 group-hover:text-indigo-600 transition-colors" />
