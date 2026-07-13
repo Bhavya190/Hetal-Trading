@@ -1,0 +1,165 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { getUserFromReq } from '@/lib/auth';
+import { Role } from '@prisma/client';
+
+export async function GET(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const purchases = await prisma.purchase.findMany({
+      include: {
+        product: true,
+        vendor: true,
+      },
+      orderBy: { date: 'desc' },
+    });
+
+    return NextResponse.json(purchases);
+  } catch (error: any) {
+    console.error('Fetch purchases error:', error);
+    return NextResponse.json({ error: 'Failed to fetch purchases' }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Only Admin and Accountant can manage purchases
+    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
+    }
+
+    const { date, productId, vendorId, quantity, totalAmount } = await req.json();
+
+    const qtyVal = Number(quantity);
+    const amountVal = Number(totalAmount);
+
+    if (!productId || !vendorId || isNaN(qtyVal) || qtyVal <= 0 || isNaN(amountVal) || amountVal < 0) {
+      return NextResponse.json(
+        { error: 'Product ID, Vendor ID, valid quantity (>0), and total amount (>=0) are required' },
+        { status: 400 }
+      );
+    }
+
+    // Verify product exists
+    const product = await prisma.product.findUnique({
+      where: { id: Number(productId) },
+    });
+    if (!product) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    }
+
+    // Verify vendor exists
+    const vendor = await prisma.vendor.findUnique({
+      where: { id: Number(vendorId) },
+    });
+    if (!vendor) {
+      return NextResponse.json({ error: 'Vendor not found' }, { status: 404 });
+    }
+
+    // Perform transaction to record purchase and increment product inventory stock level
+    const purchase = await prisma.$transaction(async (tx) => {
+      // 1. Increment product inventory
+      await tx.product.update({
+        where: { id: Number(productId) },
+        data: { inventory: { increment: qtyVal } },
+      });
+
+      // 2. Create purchase record
+      const purchaseRecord = await tx.purchase.create({
+        data: {
+          date: date ? new Date(date) : new Date(),
+          productId: Number(productId),
+          vendorId: Number(vendorId),
+          quantity: qtyVal,
+          totalAmount: amountVal,
+        },
+        include: {
+          product: true,
+          vendor: true,
+        },
+      });
+
+      return purchaseRecord;
+    });
+
+    // Create Audit Log
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'CREATE_PURCHASE_SUCCESS',
+        meta: { purchaseId: purchase.id, productId, vendorId, quantity: qtyVal, totalAmount: amountVal },
+      },
+    });
+
+    return NextResponse.json(purchase, { status: 201 });
+  } catch (error: any) {
+    console.error('Create purchase error:', error);
+    return NextResponse.json({ error: 'Failed to record purchase' }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Reverting/deleting a purchase record is restricted to ADMIN
+    if (currentUser.role !== Role.ADMIN) {
+      return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const purchaseId = searchParams.get('id');
+
+    if (!purchaseId) {
+      return NextResponse.json({ error: 'Purchase ID is required' }, { status: 400 });
+    }
+
+    // Perform transaction to deduct stock and remove purchase record
+    await prisma.$transaction(async (tx) => {
+      // 1. Find the purchase record to know the product and quantity
+      const purchase = await tx.purchase.findUnique({
+        where: { id: Number(purchaseId) },
+      });
+
+      if (!purchase) {
+        throw new Error('Purchase record not found');
+      }
+
+      // 2. Revert inventory stock level (decrement)
+      await tx.product.update({
+        where: { id: purchase.productId },
+        data: { inventory: { decrement: purchase.quantity } },
+      });
+
+      // 3. Delete the purchase record
+      await tx.purchase.delete({
+        where: { id: Number(purchaseId) },
+      });
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'DELETE_PURCHASE_SUCCESS',
+        meta: { purchaseId: Number(purchaseId) },
+      },
+    });
+
+    return NextResponse.json({ message: 'Purchase record deleted and stock updated successfully' });
+  } catch (error: any) {
+    console.error('Delete purchase error:', error);
+    return NextResponse.json({ error: error.message || 'Failed to delete purchase record' }, { status: 500 });
+  }
+}

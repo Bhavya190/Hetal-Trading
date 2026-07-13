@@ -45,6 +45,7 @@ model Product {
   productFrom   Department @map("product_from") // RE or PHD
   inventory     Int        @default(0) // stock level
   sales         Sales[]
+  purchases     Purchase[]
 
   @@index([serialNumber])
 }
@@ -108,4 +109,25 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([userId])
+}
+
+model Vendor {
+  id           Int        @id @default(autoincrement())
+  name         String
+  mobileNumber String     @map("mobile_number")
+  address      String
+  purchases    Purchase[]
+  createdAt    DateTime   @default(now())
+}
+
+model Purchase {
+  id           Int      @id @default(autoincrement())
+  date         DateTime @default(now())
+  productId    Int      @map("product_id")
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  vendorId     Int      @map("vendor_id")
+  vendor       Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  quantity     Int      @default(0)
+  totalAmount  Float    @map("total_amount")
+  createdAt    DateTime @default(now())
 }

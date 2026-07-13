@@ -13,7 +13,9 @@ import {
   FiUsers, 
   FiLayers, 
   FiActivity,
-  FiShoppingBag
+  FiShoppingBag,
+  FiTruck,
+  FiShoppingCart
 } from 'react-icons/fi';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -70,6 +72,8 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
           { name: 'Dashboard', href: '/admin?tab=dashboard', tab: 'dashboard', icon: FiActivity },
           { name: 'Sales', href: '/admin?tab=daily-entry', tab: 'daily-entry', icon: FiFileText },
           { name: 'Ledgers', href: '/admin?tab=bills', tab: 'bills', icon: FiShoppingBag },
+          { name: 'Purchases', href: '/admin?tab=purchases', tab: 'purchases', icon: FiShoppingCart },
+          { name: 'Vendors', href: '/admin?tab=vendors', tab: 'vendors', icon: FiTruck },
           { name: 'Customers', href: '/admin?tab=clients', tab: 'clients', icon: FiUsers },
           { name: 'Products', href: '/admin?tab=products', tab: 'products', icon: FiBox },
           { name: 'Manage Users', href: '/admin?tab=users', tab: 'users', icon: FiUser },

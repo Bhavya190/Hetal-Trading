@@ -1,0 +1,145 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { getUserFromReq } from '@/lib/auth';
+import { Role } from '@prisma/client';
+
+export async function GET(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const vendors = await prisma.vendor.findMany({
+      orderBy: { name: 'asc' },
+    });
+
+    return NextResponse.json(vendors);
+  } catch (error: any) {
+    console.error('Fetch vendors error:', error);
+    return NextResponse.json({ error: 'Failed to fetch vendors' }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Only Admin and Accountant can create vendors
+    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
+    }
+
+    const { name, mobileNumber, address } = await req.json();
+
+    if (!name || !mobileNumber || !address) {
+      return NextResponse.json(
+        { error: 'Name, mobile number, and address are required' },
+        { status: 400 }
+      );
+    }
+
+    const vendor = await prisma.vendor.create({
+      data: {
+        name,
+        mobileNumber,
+        address,
+      },
+    });
+
+    // Create Audit Log
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'CREATE_VENDOR_SUCCESS',
+        meta: { vendorId: vendor.id, name, mobileNumber },
+      },
+    });
+
+    return NextResponse.json(vendor, { status: 201 });
+  } catch (error: any) {
+    console.error('Create vendor error:', error);
+    return NextResponse.json({ error: 'Failed to create vendor' }, { status: 500 });
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
+    }
+
+    const { id, name, mobileNumber, address } = await req.json();
+
+    if (!id || !name || !mobileNumber || !address) {
+      return NextResponse.json({ error: 'All fields are required' }, { status: 400 });
+    }
+
+    const vendor = await prisma.vendor.update({
+      where: { id: Number(id) },
+      data: {
+        name,
+        mobileNumber,
+        address,
+      },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'UPDATE_VENDOR_SUCCESS',
+        meta: { vendorId: vendor.id, name },
+      },
+    });
+
+    return NextResponse.json(vendor);
+  } catch (error: any) {
+    console.error('Update vendor error:', error);
+    return NextResponse.json({ error: 'Failed to update vendor' }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (currentUser.role !== Role.ADMIN) {
+      return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get('id');
+
+    if (!id) {
+      return NextResponse.json({ error: 'Vendor ID is required' }, { status: 400 });
+    }
+
+    await prisma.vendor.delete({
+      where: { id: Number(id) },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'DELETE_VENDOR_SUCCESS',
+        meta: { vendorId: Number(id) },
+      },
+    });
+
+    return NextResponse.json({ message: 'Vendor profile deleted successfully' });
+  } catch (error: any) {
+    console.error('Delete vendor error:', error);
+    return NextResponse.json({ error: 'Failed to delete vendor' }, { status: 500 });
+  }
+}

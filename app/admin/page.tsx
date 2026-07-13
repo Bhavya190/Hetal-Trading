@@ -77,6 +77,26 @@ interface BillingItem {
   discount: number;
 }
 
+interface VendorData {
+  id: number;
+  name: string;
+  mobileNumber: string;
+  address: string;
+  createdAt?: string;
+}
+
+interface PurchaseData {
+  id: number;
+  date: string;
+  productId: number;
+  product: Product;
+  vendorId: number;
+  vendor: VendorData;
+  quantity: number;
+  totalAmount: number;
+  createdAt?: string;
+}
+
 function AdminDashboard() {
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
@@ -189,6 +209,35 @@ function AdminDashboard() {
   const [editSaleClientSearch, setEditSaleClientSearch] = useState('');
   const [isEditSaleClientDropdownOpen, setIsEditSaleClientDropdownOpen] = useState(false);
 
+  // Vendor Form states
+  const [vendorForm, setVendorForm] = useState({
+    name: '',
+    mobileNumber: '',
+    address: '',
+  });
+  const [vendorError, setVendorError] = useState('');
+  const [isVendorModalOpen, setIsVendorModalOpen] = useState(false);
+  const [editingVendor, setEditingVendor] = useState<VendorData | null>(null);
+
+  // Purchase Form states
+  const [purchaseForm, setPurchaseForm] = useState({
+    date: new Date().toISOString().split('T')[0],
+    productId: '',
+    vendorId: '',
+    quantity: '',
+    totalAmount: '',
+  });
+  const [purchaseError, setPurchaseError] = useState('');
+
+  // Dropdown search terms and states
+  const [purchaseProductSearch, setPurchaseProductSearch] = useState('');
+  const [isPurchaseProductDropdownOpen, setIsPurchaseProductDropdownOpen] = useState(false);
+  const [purchaseVendorSearch, setPurchaseVendorSearch] = useState('');
+  const [isPurchaseVendorDropdownOpen, setIsPurchaseVendorDropdownOpen] = useState(false);
+  const [vendorSearchQuery, setVendorSearchQuery] = useState('');
+  const [purchaseDept, setPurchaseDept] = useState<'RE' | 'PHD'>('RE');
+  const [purchaseTableDept, setPurchaseTableDept] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+
   // ----------------------------------------------------
   // DATA QUERIES
   // ----------------------------------------------------
@@ -234,6 +283,24 @@ function AdminDashboard() {
     queryKey: ['sales-history'],
     queryFn: async () => {
       const res = await axios.get('/api/sales');
+      return res.data;
+    },
+  });
+
+  // 6. Fetch Vendors
+  const { data: vendors = [], isLoading: vendorsLoading } = useQuery<VendorData[]>({
+    queryKey: ['vendors'],
+    queryFn: async () => {
+      const res = await axios.get('/api/vendors');
+      return res.data;
+    },
+  });
+
+  // 7. Fetch Purchases
+  const { data: purchases = [], isLoading: purchasesLoading } = useQuery<PurchaseData[]>({
+    queryKey: ['purchases'],
+    queryFn: async () => {
+      const res = await axios.get('/api/purchases');
       return res.data;
     },
   });
@@ -504,6 +571,92 @@ function AdminDashboard() {
     onError: (err: any) => {
       alert(err.response?.data?.error || 'Failed to delete sales record');
     }
+  });
+
+  // Vendor Mutations
+  const createVendorMutation = useMutation({
+    mutationFn: async (data: typeof vendorForm) => {
+      const res = await axios.post('/api/vendors', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vendors'] });
+      setIsVendorModalOpen(false);
+      setVendorForm({ name: '', mobileNumber: '', address: '' });
+      setVendorError('');
+    },
+    onError: (err: any) => {
+      setVendorError(err.response?.data?.error || 'Failed to create vendor');
+    },
+  });
+
+  const updateVendorMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await axios.put('/api/vendors', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vendors'] });
+      setIsVendorModalOpen(false);
+      setEditingVendor(null);
+      setVendorForm({ name: '', mobileNumber: '', address: '' });
+      setVendorError('');
+    },
+    onError: (err: any) => {
+      setVendorError(err.response?.data?.error || 'Failed to update vendor');
+    },
+  });
+
+  const deleteVendorMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await axios.delete(`/api/vendors?id=${id}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vendors'] });
+    },
+    onError: (err: any) => {
+      alert(err.response?.data?.error || 'Failed to delete vendor');
+    },
+  });
+
+  // Purchase Mutations
+  const createPurchaseMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await axios.post('/api/purchases', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['purchases'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      setPurchaseForm({
+        date: new Date().toISOString().split('T')[0],
+        productId: '',
+        vendorId: '',
+        quantity: '',
+        totalAmount: '',
+      });
+      setPurchaseError('');
+      setPurchaseProductSearch('');
+      setPurchaseVendorSearch('');
+    },
+    onError: (err: any) => {
+      setPurchaseError(err.response?.data?.error || 'Failed to record purchase');
+    },
+  });
+
+  const deletePurchaseMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await axios.delete(`/api/purchases?id=${id}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['purchases'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    },
+    onError: (err: any) => {
+      alert(err.response?.data?.error || 'Failed to delete purchase record');
+    },
   });
 
   // ----------------------------------------------------
@@ -972,6 +1125,59 @@ function AdminDashboard() {
   // Bulk processing check
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
 
+  // Purchase Form searchable select filters
+  const filteredPurchaseProducts = useMemo(() => {
+    const deptProducts = products.filter(p => p.productFrom === purchaseDept);
+    if (!purchaseProductSearch) return deptProducts;
+    return deptProducts.filter(p =>
+      p.name.toLowerCase().includes(purchaseProductSearch.toLowerCase()) ||
+      p.serialNumber.toLowerCase().includes(purchaseProductSearch.toLowerCase())
+    );
+  }, [products, purchaseProductSearch, purchaseDept]);
+
+  const filteredPurchaseVendors = useMemo(() => {
+    if (!purchaseVendorSearch) return vendors;
+    return vendors.filter(v =>
+      v.name.toLowerCase().includes(purchaseVendorSearch.toLowerCase())
+    );
+  }, [vendors, purchaseVendorSearch]);
+
+  const filteredPurchasesTable = useMemo(() => {
+    if (purchaseTableDept === 'ALL') return purchases;
+    return purchases.filter(p => p.product.productFrom === purchaseTableDept);
+  }, [purchases, purchaseTableDept]);
+
+  const handleVendorSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!vendorForm.name || !vendorForm.mobileNumber || !vendorForm.address) {
+      setVendorError('Name, mobile, and address fields are required');
+      return;
+    }
+    if (editingVendor) {
+      updateVendorMutation.mutate({
+        id: editingVendor.id,
+        ...vendorForm,
+      });
+    } else {
+      createVendorMutation.mutate(vendorForm);
+    }
+  };
+
+  const handlePurchaseSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!purchaseForm.productId || !purchaseForm.vendorId || !purchaseForm.quantity || !purchaseForm.totalAmount) {
+      setPurchaseError('All purchase fields are required');
+      return;
+    }
+    createPurchaseMutation.mutate({
+      date: purchaseForm.date,
+      productId: Number(purchaseForm.productId),
+      vendorId: Number(purchaseForm.vendorId),
+      quantity: Number(purchaseForm.quantity),
+      totalAmount: Number(purchaseForm.totalAmount),
+    });
+  };
+
   const getTabTitle = () => {
     switch (activeTab) {
       case 'dashboard':
@@ -980,6 +1186,10 @@ function AdminDashboard() {
         return 'Sales desk';
       case 'bills':
         return 'Ledgers';
+      case 'purchases':
+        return 'Product Inventory Purchases';
+      case 'vendors':
+        return 'Vendor Supplier Directory';
       case 'clients':
         return 'Customer accounts directory';
       case 'products':
@@ -2034,7 +2244,7 @@ function AdminDashboard() {
                           <td className="px-3 py-2 font-bold text-zinc-900">{prod.name}</td>
                           <td className="px-3 py-2 text-right font-mono text-zinc-800 text-xs">₹{prod.purchasePrice.toFixed(2)}</td>
                           <td className="px-3 py-2 text-right font-mono text-zinc-800 text-xs">₹{(prod.sellingPrice || 0).toFixed(2)}</td>
-                          <td className="px-3 py-2 text-center font-mono text-zinc-850 text-xs">{(prod.gstRate || 18)}%</td>
+                          <td className="px-3 py-2 text-center font-mono text-zinc-800 text-xs">{(prod.gstRate || 18)}%</td>
                           <td className="px-3 py-2">
                             <span
                               className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
@@ -2046,7 +2256,7 @@ function AdminDashboard() {
                               {prod.productFrom}
                             </span>
                           </td>
-                          <td className={`px-3 py-2 text-center font-mono font-bold text-xs ${prod.inventory <= 5 ? 'text-rose-600' : 'text-zinc-750'}`}>
+                          <td className={`px-3 py-2 text-center font-mono font-bold text-xs ${prod.inventory <= 5 ? 'text-rose-600' : 'text-zinc-600'}`}>
                             {prod.inventory} {prod.unit}s
                           </td>
                           <td className="px-3 py-2 text-right">
@@ -2211,6 +2421,578 @@ function AdminDashboard() {
 
       {activeTab === 'ledgers' && (
         <LedgersTab clients={clients || []} />
+      )}
+
+      {/* ====================================================
+          TAB: PURCHASES
+          ==================================================== */}
+      {activeTab === 'purchases' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Purchase Intake Form */}
+            <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm p-6 lg:col-span-1 space-y-4">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Record Purchase</h3>
+                <p className="text-xs text-zinc-400 mt-1">Record a supplier purchase to add quantities into stock.</p>
+              </div>
+
+              {/* RE / PHD Form Tab Selector */}
+              <div className="flex bg-zinc-100 p-1 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPurchaseDept('RE');
+                    setPurchaseForm(prev => ({ ...prev, productId: '' }));
+                    setPurchaseProductSearch('');
+                  }}
+                  className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    purchaseDept === 'RE'
+                      ? 'bg-zinc-950 text-white shadow-sm'
+                      : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
+                  }`}
+                >
+                  RE
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPurchaseDept('PHD');
+                    setPurchaseForm(prev => ({ ...prev, productId: '' }));
+                    setPurchaseProductSearch('');
+                  }}
+                  className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    purchaseDept === 'PHD'
+                      ? 'bg-zinc-950 text-white shadow-sm'
+                      : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
+                  }`}
+                >
+                  PHD
+                </button>
+              </div>
+
+              {purchaseError && (
+                <div className="bg-rose-50 text-rose-800 p-3 rounded-xl text-xs font-semibold border border-rose-100">
+                  {purchaseError}
+                </div>
+              )}
+
+              <form onSubmit={handlePurchaseSubmit} className="space-y-4">
+                {/* Date */}
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Purchase Date
+                  </label>
+                  <div className="relative">
+                    <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
+                      <FiCalendar className="h-4 w-4" />
+                    </span>
+                    <input
+                      type="date"
+                      value={purchaseForm.date}
+                      onChange={(e) => setPurchaseForm({ ...purchaseForm, date: e.target.value })}
+                      className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Product Searchable Dropdown */}
+                <div className="relative">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Select Product
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Search product name or serial number..."
+                    value={purchaseProductSearch}
+                    onChange={(e) => {
+                      setPurchaseProductSearch(e.target.value);
+                      setIsPurchaseProductDropdownOpen(true);
+                    }}
+                    onFocus={() => setIsPurchaseProductDropdownOpen(true)}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  />
+                  {isPurchaseProductDropdownOpen && (
+                    <>
+                      <div className="fixed inset-0 z-10" onClick={() => setIsPurchaseProductDropdownOpen(false)} />
+                      <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-lg z-20 divide-y divide-zinc-100">
+                        {filteredPurchaseProducts.length === 0 ? (
+                          <div className="p-3 text-xs text-zinc-400 text-center font-medium">
+                            No products found matching "{purchaseProductSearch}"
+                          </div>
+                        ) : (
+                          filteredPurchaseProducts.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => {
+                                setPurchaseForm({
+                                  ...purchaseForm,
+                                  productId: p.id.toString(),
+                                  // Auto-calculate default amount
+                                  totalAmount: purchaseForm.quantity ? (Number(purchaseForm.quantity) * p.purchasePrice).toFixed(2) : ''
+                                });
+                                setPurchaseProductSearch(`${p.name} (#${p.serialNumber})`);
+                                setIsPurchaseProductDropdownOpen(false);
+                              }}
+                              className="w-full text-left px-4 py-2 hover:bg-zinc-50 flex justify-between items-center text-xs font-semibold text-zinc-800"
+                            >
+                              <span>{p.name} <span className="text-[10px] font-mono text-zinc-400">#{p.serialNumber}</span></span>
+                              <span className="text-[10px] text-indigo-650 bg-indigo-50/50 px-1.5 py-0.5 rounded-md">₹{p.purchasePrice.toFixed(2)} / {p.unit}</span>
+                            </button>
+                          ))
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProductForm({
+                              name: purchaseProductSearch,
+                              serialNumber: '',
+                              purchasePrice: 0,
+                              sellingPrice: 0,
+                              gstRate: 18,
+                              unit: 'mtr',
+                              productFrom: purchaseDept,
+                              inventory: 0,
+                            });
+                            setProductError('');
+                            setEditingProduct(null);
+                            setIsProductModalOpen(true);
+                            setIsPurchaseProductDropdownOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-2.5 bg-zinc-50 hover:bg-zinc-100 flex items-center text-xs font-bold text-zinc-900 border-t border-zinc-200 cursor-pointer"
+                        >
+                          <FiPlus className="mr-1.5 h-3.5 w-3.5 text-zinc-650" /> Add New Product
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Display selected product details if any */}
+                {(() => {
+                  const selProd = products.find(p => p.id === Number(purchaseForm.productId));
+                  if (!selProd) return null;
+                  return (
+                    <div className="bg-zinc-50 border border-zinc-200/80 rounded-xl p-3 text-xs space-y-1 font-semibold text-zinc-700">
+                      <div className="flex justify-between">
+                        <span className="text-[10px] text-zinc-400 uppercase">Selected Product:</span>
+                        <span className="text-zinc-900">{selProd.name}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[10px] text-zinc-400 uppercase">SKU / Serial:</span>
+                        <span className="font-mono text-zinc-900">#{selProd.serialNumber}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[10px] text-zinc-400 uppercase">Current Stock:</span>
+                        <span className="text-zinc-900">{selProd.inventory} {selProd.unit}s</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[10px] text-zinc-400 uppercase">Base Purchase Price:</span>
+                        <span className="text-indigo-650">₹{selProd.purchasePrice.toFixed(2)}</span>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Vendor Searchable Dropdown */}
+                <div className="relative">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Select Vendor
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Search vendor name..."
+                    value={purchaseVendorSearch}
+                    onChange={(e) => {
+                      setPurchaseVendorSearch(e.target.value);
+                      setIsPurchaseVendorDropdownOpen(true);
+                    }}
+                    onFocus={() => setIsPurchaseVendorDropdownOpen(true)}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  />
+                  {isPurchaseVendorDropdownOpen && (
+                    <>
+                      <div className="fixed inset-0 z-10" onClick={() => setIsPurchaseVendorDropdownOpen(false)} />
+                      <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-lg z-20 divide-y divide-zinc-100">
+                        {filteredPurchaseVendors.length === 0 ? (
+                          <div className="p-3 text-xs text-zinc-400 text-center font-medium">
+                            No vendors found matching "{purchaseVendorSearch}"
+                          </div>
+                        ) : (
+                          filteredPurchaseVendors.map((v) => (
+                            <button
+                              key={v.id}
+                              type="button"
+                              onClick={() => {
+                                setPurchaseForm({
+                                  ...purchaseForm,
+                                  vendorId: v.id.toString(),
+                                });
+                                setPurchaseVendorSearch(v.name);
+                                setIsPurchaseVendorDropdownOpen(false);
+                              }}
+                              className="w-full text-left px-4 py-2 hover:bg-zinc-50 flex justify-between items-center text-xs font-semibold text-zinc-800"
+                            >
+                              <span>{v.name}</span>
+                              <span className="text-[10px] text-zinc-400">{v.mobileNumber}</span>
+                            </button>
+                          ))
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setVendorForm({
+                              name: purchaseVendorSearch,
+                              mobileNumber: '',
+                              address: '',
+                            });
+                            setVendorError('');
+                            setEditingVendor(null);
+                            setIsVendorModalOpen(true);
+                            setIsPurchaseVendorDropdownOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-2.5 bg-zinc-50 hover:bg-zinc-100 flex items-center text-xs font-bold text-zinc-900 border-t border-zinc-200 cursor-pointer"
+                        >
+                          <FiPlus className="mr-1.5 h-3.5 w-3.5 text-zinc-650" /> Add New Vendor
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Display selected vendor details if any */}
+                {(() => {
+                  const selVendor = vendors.find(v => v.id === Number(purchaseForm.vendorId));
+                  if (!selVendor) return null;
+                  return (
+                    <div className="bg-zinc-50 border border-zinc-200/80 rounded-xl p-3 text-xs space-y-1 font-semibold text-zinc-700">
+                      <div className="flex justify-between">
+                        <span className="text-[10px] text-zinc-400 uppercase">Selected Vendor:</span>
+                        <span className="text-zinc-900">{selVendor.name}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[10px] text-zinc-400 uppercase">Mobile Number:</span>
+                        <span className="text-zinc-900">{selVendor.mobileNumber}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[10px] text-zinc-400 uppercase">Address:</span>
+                        <span className="text-zinc-900 truncate max-w-[200px]">{selVendor.address}</span>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Quantity & Total Amount */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                      Purchase Qty
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      placeholder="e.g. 50"
+                      value={purchaseForm.quantity}
+                      onChange={(e) => {
+                        const qty = e.target.value;
+                        const prod = products.find(p => p.id === Number(purchaseForm.productId));
+                        const amt = (prod && qty) ? (Number(qty) * prod.purchasePrice).toFixed(2) : '';
+                        setPurchaseForm({
+                          ...purchaseForm,
+                          quantity: qty,
+                          totalAmount: amt,
+                        });
+                      }}
+                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                      Total Paid (₹)
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      placeholder="e.g. 2275"
+                      value={purchaseForm.totalAmount}
+                      onChange={(e) => setPurchaseForm({ ...purchaseForm, totalAmount: e.target.value })}
+                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Form Actions */}
+                <div className="flex space-x-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPurchaseForm({
+                        date: new Date().toISOString().split('T')[0],
+                        productId: '',
+                        vendorId: '',
+                        quantity: '',
+                        totalAmount: '',
+                      });
+                      setPurchaseProductSearch('');
+                      setPurchaseVendorSearch('');
+                      setPurchaseError('');
+                    }}
+                    className="flex-1 py-2.5 border border-zinc-200 hover:bg-zinc-55 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer text-center bg-white"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={createPurchaseMutation.isPending}
+                    className="flex-[2] flex items-center justify-center py-2.5 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                  >
+                    {createPurchaseMutation.isPending ? (
+                      <FiLoader className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <>Record Purchase</>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* Purchase History List */}
+            <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden lg:col-span-2 flex flex-col">
+              <div className="p-6 border-b border-zinc-100 bg-zinc-50/20 flex flex-wrap justify-between items-center gap-4">
+                <div>
+                  <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Purchase History Logs</h3>
+                  <p className="text-xs text-zinc-400 mt-1">Audit trail of stock purchases recorded in the system.</p>
+                </div>
+                {/* RE / PHD Table Tab Selector */}
+                <div className="flex bg-zinc-100 p-1 rounded-xl w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => setPurchaseTableDept('ALL')}
+                    className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      purchaseTableDept === 'ALL'
+                        ? 'bg-zinc-950 text-white shadow-sm'
+                        : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
+                    }`}
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPurchaseTableDept('RE')}
+                    className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      purchaseTableDept === 'RE'
+                        ? 'bg-zinc-950 text-white shadow-sm'
+                        : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
+                    }`}
+                  >
+                    RE
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPurchaseTableDept('PHD')}
+                    className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      purchaseTableDept === 'PHD'
+                        ? 'bg-zinc-950 text-white shadow-sm'
+                        : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
+                    }`}
+                  >
+                    PHD
+                  </button>
+                </div>
+              </div>
+
+              {purchasesLoading ? (
+                <div className="p-12 text-center text-zinc-400 flex-1 flex flex-col justify-center items-center">
+                  <FiLoader className="animate-spin h-6 w-6 mb-2 text-indigo-500" />
+                  <span className="text-xs font-semibold text-zinc-500">Loading purchase records...</span>
+                </div>
+              ) : (
+                <div className="overflow-x-auto flex-1">
+                  <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                    <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                      <tr>
+                        <th className="px-4 py-3">Date</th>
+                        <th className="px-4 py-3">Product Specifications</th>
+                        <th className="px-4 py-3">Vendor Supplier</th>
+                        <th className="px-4 py-3 text-right">Quantity</th>
+                        <th className="px-4 py-3 text-right">Total Cost</th>
+                        <th className="px-4 py-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                      {filteredPurchasesTable.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                            No purchases recorded yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredPurchasesTable.map((purchase) => (
+                          <tr key={purchase.id} className="hover:bg-zinc-50/10 transition-colors">
+                            <td className="px-4 py-3 text-xs font-semibold text-zinc-500">
+                              {new Date(purchase.date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="font-bold text-zinc-900">{purchase.product.name}</div>
+                              <div className="text-[10px] font-mono font-bold text-zinc-400 mt-0.5">#{purchase.product.serialNumber}</div>
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="font-bold text-zinc-900">{purchase.vendor.name}</div>
+                              <div className="text-[10px] font-semibold text-zinc-400 mt-0.5">{purchase.vendor.mobileNumber}</div>
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono font-bold text-zinc-900 text-xs">
+                              {purchase.quantity} {purchase.product.unit}s
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono font-bold text-zinc-900 text-xs">
+                              ₹{purchase.totalAmount.toFixed(2)}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <button
+                                onClick={() => {
+                                  if (confirm(`Cancel purchase record for ${purchase.product.name}? This will decrease the product's inventory stock by ${purchase.quantity} units.`)) {
+                                    deletePurchaseMutation.mutate(purchase.id);
+                                  }
+                                }}
+                                className="text-rose-600 hover:text-rose-800 p-1 border border-zinc-200 hover:border-rose-200 rounded-lg transition-colors cursor-pointer bg-white"
+                                title="Delete purchase record"
+                              >
+                                <FiTrash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================
+          TAB: VENDORS
+          ==================================================== */}
+      {activeTab === 'vendors' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4 bg-zinc-50/20">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Vendor Supplier Directory</h3>
+                <p className="text-xs text-zinc-400 mt-1">Manage vendor contacts, supplier profiles, and yarn/fabrics sources.</p>
+              </div>
+              <div className="flex items-center space-x-3 w-full sm:w-auto">
+                <div className="relative flex-1 sm:flex-initial">
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
+                    <FiSearch className="h-4 w-4" />
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Search vendors..."
+                    value={vendorSearchQuery}
+                    onChange={(e) => setVendorSearchQuery(e.target.value)}
+                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-500 font-medium"
+                  />
+                </div>
+                <button
+                  onClick={() => {
+                    setEditingVendor(null);
+                    setVendorForm({ name: '', mobileNumber: '', address: '' });
+                    setVendorError('');
+                    setIsVendorModalOpen(true);
+                  }}
+                  className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <FiPlus className="mr-1.5 h-4 w-4" /> Add Vendor
+                </button>
+              </div>
+            </div>
+
+            {vendorsLoading ? (
+              <div className="p-12 text-center text-zinc-400">
+                <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+                <span className="text-xs font-semibold text-zinc-500">Loading vendor directory...</span>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                  <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                    <tr>
+                      <th className="px-4 py-3">Vendor Name</th>
+                      <th className="px-4 py-3">Mobile Contact</th>
+                      <th className="px-4 py-3">Street Address</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                    {(() => {
+                      const filtered = vendors.filter((v) =>
+                        v.name.toLowerCase().includes(vendorSearchQuery.toLowerCase()) ||
+                        v.mobileNumber.toLowerCase().includes(vendorSearchQuery.toLowerCase()) ||
+                        v.address.toLowerCase().includes(vendorSearchQuery.toLowerCase())
+                      );
+
+                      if (filtered.length === 0) {
+                        return (
+                          <tr>
+                            <td colSpan={4} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                              No vendors matching search directory.
+                            </td>
+                          </tr>
+                        );
+                      }
+
+                      return filtered.map((vendor) => (
+                        <tr key={vendor.id} className="hover:bg-zinc-50/10 transition-colors">
+                          <td className="px-4 py-3 font-bold text-zinc-900">{vendor.name}</td>
+                          <td className="px-4 py-3 text-zinc-500 font-medium text-xs font-mono">{vendor.mobileNumber}</td>
+                          <td className="px-4 py-3 font-medium text-zinc-650 text-xs max-w-xs truncate">{vendor.address}</td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex items-center justify-end space-x-3">
+                              <button
+                                onClick={() => {
+                                  setEditingVendor(vendor);
+                                  setVendorForm({
+                                    name: vendor.name,
+                                    mobileNumber: vendor.mobileNumber,
+                                    address: vendor.address,
+                                  });
+                                  setVendorError('');
+                                  setIsVendorModalOpen(true);
+                                }}
+                                className="text-zinc-600 hover:text-indigo-650 p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white"
+                                title="Edit vendor profile"
+                              >
+                                <FiEdit className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                onClick={() => {
+                                  if (confirm(`Are you sure you want to delete vendor '${vendor.name}'? This will delete all their purchase records permanently.`)) {
+                                    deleteVendorMutation.mutate(vendor.id);
+                                  }
+                                }}
+                                className="text-rose-600 hover:text-rose-800 p-1 border border-zinc-200 hover:border-rose-200 rounded-lg transition-colors cursor-pointer bg-white"
+                                title="Delete vendor"
+                              >
+                                <FiTrash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ));
+                    })()}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* ====================================================
@@ -3013,7 +3795,7 @@ function AdminDashboard() {
                                               handleRowChange(item.id, 'productId', p.id.toString());
                                               setActiveProductDropdownRowId(null);
                                             }}
-                                            className="w-full px-4 py-2.5 text-left text-xs font-semibold hover:bg-indigo-50/70 text-zinc-850 hover:text-indigo-900 transition-colors flex flex-col space-y-0.5 cursor-pointer"
+                                            className="w-full px-4 py-2.5 text-left text-xs font-semibold hover:bg-indigo-50/70 text-zinc-800 hover:text-indigo-900 transition-colors flex flex-col space-y-0.5 cursor-pointer"
                                           >
                                             <div className="flex justify-between items-center">
                                               <span className="font-bold text-zinc-900">{p.name}</span>
@@ -3209,7 +3991,7 @@ function AdminDashboard() {
                     type="text"
                     value={editSaleForm.billNumber}
                     onChange={(e) => setEditSaleForm({ ...editSaleForm, billNumber: e.target.value })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-850 bg-white"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-800 bg-white"
                     required
                   />
                 </div>
@@ -3222,7 +4004,7 @@ function AdminDashboard() {
                     type="date"
                     value={editSaleForm.date}
                     onChange={(e) => setEditSaleForm({ ...editSaleForm, date: e.target.value })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-850 bg-white"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-800 bg-white"
                     required
                   />
                 </div>
@@ -3247,7 +4029,7 @@ function AdminDashboard() {
                   }}
                   onChange={(e) => setEditSaleClientSearch(e.target.value)}
                   onBlur={() => setTimeout(() => setIsEditSaleClientDropdownOpen(false), 200)}
-                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-850 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
                   required
                 />
                 {isEditSaleClientDropdownOpen && (
@@ -3295,7 +4077,7 @@ function AdminDashboard() {
                   }}
                   onChange={(e) => setEditSaleProductSearch(e.target.value)}
                   onBlur={() => setTimeout(() => setIsEditSaleProductDropdownOpen(false), 200)}
-                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-850 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
                   required
                 />
                 {isEditSaleProductDropdownOpen && (
@@ -3354,7 +4136,7 @@ function AdminDashboard() {
                         amount: qty * rate
                       });
                     }}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-850 bg-white text-right"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-800 bg-white text-right"
                     required
                   />
                 </div>
@@ -3384,7 +4166,7 @@ function AdminDashboard() {
                     min={0}
                     value={editSaleForm.extraCharges}
                     onChange={(e) => setEditSaleForm({ ...editSaleForm, extraCharges: Number(e.target.value) })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-850 bg-white text-right"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-800 bg-white text-right"
                     required
                   />
                 </div>
@@ -3447,6 +4229,95 @@ function AdminDashboard() {
           department={ledgerDeptTab !== 'ALL' ? ledgerDeptTab : undefined}
           onClose={() => setIsLedgerReportModalOpen(false)}
         />
+      )}
+
+      {/* 6. Add / Edit Vendor Modal */}
+      {isVendorModalOpen && (
+        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
+              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
+                {editingVendor ? 'Edit Vendor profile' : 'Add Vendor profile'}
+              </h4>
+              <button
+                onClick={() => setIsVendorModalOpen(false)}
+                className="text-zinc-400 hover:text-zinc-600 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleVendorSubmit} className="p-6 space-y-4">
+              {vendorError && (
+                <div className="bg-rose-50 text-rose-800 p-3 rounded-xl text-xs font-semibold border border-rose-100">
+                  {vendorError}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Vendor / Supplier Name
+                </label>
+                <input
+                  type="text"
+                  value={vendorForm.name}
+                  onChange={(e) => setVendorForm({ ...vendorForm, name: e.target.value })}
+                  placeholder="e.g. Surat Textiles Ltd"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Mobile Number
+                </label>
+                <input
+                  type="text"
+                  value={vendorForm.mobileNumber}
+                  onChange={(e) => setVendorForm({ ...vendorForm, mobileNumber: e.target.value })}
+                  placeholder="e.g. 9876543210"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Street Address
+                </label>
+                <textarea
+                  value={vendorForm.address}
+                  onChange={(e) => setVendorForm({ ...vendorForm, address: e.target.value })}
+                  placeholder="e.g. Shop 102, Ring Road Textile Market"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white h-20 resize-none"
+                  required
+                />
+              </div>
+
+              <div className="pt-4 flex space-x-3 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsVendorModalOpen(false)}
+                  className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createVendorMutation.isPending || updateVendorMutation.isPending}
+                  className="flex items-center px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                >
+                  {createVendorMutation.isPending || updateVendorMutation.isPending ? (
+                    <FiLoader className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <>Save Vendor</>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </DashboardShell>
   );

@@ -8,9 +8,11 @@ async function main() {
   // Clean tables in reverse dependency order
   await prisma.auditLog.deleteMany({});
   await prisma.sales.deleteMany({});
+  await prisma.purchase.deleteMany({});
   await prisma.user.deleteMany({});
   await prisma.client.deleteMany({});
   await prisma.product.deleteMany({});
+  await prisma.vendor.deleteMany({});
 
   console.log('Seeding users...');
   const adminPassword = bcrypt.hashSync('adminpassword', 10);
@@ -206,6 +208,52 @@ async function main() {
       amount: 1800.00, // 12 * 150.0
       extraCharges: 150.00,
       createdBy: accountant2.id,
+    },
+  });
+
+  console.log('Seeding vendors...');
+  const vendor1 = await prisma.vendor.create({
+    data: {
+      name: 'Krishna Textiles',
+      mobileNumber: '9988776655',
+      address: '104 Textile Market, Surat, Gujarat - 395002',
+    },
+  });
+
+  const vendor2 = await prisma.vendor.create({
+    data: {
+      name: 'Vardhman Fabrics',
+      mobileNumber: '8877665544',
+      address: 'Industrial Area Phase-1, Ludhiana, Punjab - 141003',
+    },
+  });
+
+  const vendor3 = await prisma.vendor.create({
+    data: {
+      name: 'Apex Yarn Suppliers',
+      mobileNumber: '7766554433',
+      address: '55 Spinning Mill Compound, Coimbatore, Tamil Nadu - 641001',
+    },
+  });
+
+  console.log('Seeding purchases...');
+  await prisma.purchase.create({
+    data: {
+      date: new Date(new Date().setDate(new Date().getDate() - 10)),
+      productId: product1.id,
+      vendorId: vendor1.id,
+      quantity: 200,
+      totalAmount: 9100.00, // 200 * 45.50
+    },
+  });
+
+  await prisma.purchase.create({
+    data: {
+      date: new Date(new Date().setDate(new Date().getDate() - 5)),
+      productId: product3.id,
+      vendorId: vendor2.id,
+      quantity: 50,
+      totalAmount: 7500.00, // 50 * 150.00
     },
   });
 
