@@ -127,7 +127,7 @@ function MarketingDashboard() {
         maxDueDays: 30,
       });
       setClientError('');
-      setClientSuccess('Client profile created successfully!');
+      setClientSuccess('Customer profile created successfully!');
       setTimeout(() => {
         setClientSuccess('');
         setIsClientModalOpen(false);
@@ -299,7 +299,7 @@ function MarketingDashboard() {
       return {
         'Bill Number': s.billNumber,
         'Date': new Date(s.date).toLocaleDateString(),
-        'Client Name': selectedClientForBills.name,
+        'Customer Name': selectedClientForBills.name,
         'Product': s.product.name,
         'Serial No.': s.product.serial_number || '',
         'Company': s.product.productFrom,
@@ -400,7 +400,7 @@ function MarketingDashboard() {
 
             <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex items-center justify-between">
               <div>
-                <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Active Client Directory</span>
+                <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Active Customer Directory</span>
                 <span className="text-2xl font-black text-zinc-900 mt-1 font-mono block">
                   {clients.length}
                 </span>
@@ -415,7 +415,7 @@ function MarketingDashboard() {
             {/* Top Outstanding Clients Progress Chart */}
             <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm space-y-6">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Top Outstanding Client Balances</h3>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Top Outstanding Customer Balances</h3>
                 <p className="text-xs text-zinc-400 mt-1">Visualization of largest pending receivables from system clients.</p>
               </div>
 
@@ -535,7 +535,7 @@ function MarketingDashboard() {
                   </span>
                   <input
                     type="text"
-                    placeholder="Search client name..."
+                    placeholder="Search customer name..."
                     value={billSearchQuery}
                     onChange={(e) => setBillSearchQuery(e.target.value)}
                     className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
@@ -566,8 +566,8 @@ function MarketingDashboard() {
               <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
                 <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/20">
                   <div>
-                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Client Accounts Dues</h3>
-                    <p className="text-xs text-zinc-500 mt-1">Outstanding balances, invoice count, and credit terms status per client.</p>
+                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Customer Accounts Dues</h3>
+                    <p className="text-xs text-zinc-500 mt-1">Outstanding balances, invoice count, and credit terms status per customer.</p>
                   </div>
                 </div>
 
@@ -581,7 +581,7 @@ function MarketingDashboard() {
                     <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                       <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                         <tr>
-                          <th className="px-3 py-2">Client Name</th>
+                          <th className="px-3 py-2">Customer Name</th>
                           <th className="px-3 py-2">Outstanding Bills</th>
                           <th className="px-3 py-2 text-right">Total Due Payment</th>
                           <th className="px-3 py-2">Allowed Terms Limit</th>
@@ -616,7 +616,7 @@ function MarketingDashboard() {
                             return (
                               <tr>
                                 <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 font-semibold">
-                                  No client records match the search lookup.
+                                  No customer records match the search lookup.
                                 </td>
                               </tr>
                             );
@@ -735,7 +735,7 @@ function MarketingDashboard() {
                     </button>
 
                     <div className="text-right">
-                      <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Client Outstanding</span>
+                      <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Customer Outstanding</span>
                       <span className="text-lg font-black text-rose-600 font-mono">
                         ₹{salesHistoryList
                           .filter((s) => s.clientId === selectedClientForBills.id && !s.isPaid)
@@ -858,7 +858,7 @@ function MarketingDashboard() {
                 </div>
                 {clientInvoices.length === 0 ? (
                   <div className="p-12 text-center text-zinc-550 text-sm font-semibold">
-                    No client invoices match the filters.
+                    No customer invoices match the filters.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -1112,7 +1112,7 @@ function MarketingDashboard() {
           <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4 bg-zinc-50/20">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Client Directory</h3>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Customer Directory</h3>
                 <p className="text-xs text-zinc-400 mt-1">Directory of system accounts and active credit terms.</p>
               </div>
               <div className="flex items-center space-x-3 w-full sm:w-auto">
@@ -1159,7 +1159,7 @@ function MarketingDashboard() {
                 <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                   <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                     <tr>
-                      <th className="px-3 py-2">Client Name</th>
+                      <th className="px-3 py-2">Customer Name</th>
                       <th className="px-3 py-2">Contact Phone</th>
                       <th className="px-3 py-2">Billing Address</th>
                       <th className="px-3 py-2 text-right font-semibold">Max Term Limit</th>
@@ -1176,7 +1176,7 @@ function MarketingDashboard() {
                         return (
                           <tr>
                             <td colSpan={4} className="px-6 py-12 text-center text-zinc-500 font-semibold">
-                              No client records found.
+                              No customer records found.
                             </td>
                           </tr>
                         );
@@ -1214,12 +1214,12 @@ function MarketingDashboard() {
         </div>
       )}
 
-      {/* Modal - Quick-Create Client */}
+      {/* Modal - Quick-Create Customer */}
       {isClientModalOpen && (
         <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
-              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Quick-Create Client</h4>
+              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Quick-Create Customer</h4>
               <button
                 onClick={() => setIsClientModalOpen(false)}
                 className="text-zinc-400 hover:text-zinc-600 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
@@ -1243,7 +1243,7 @@ function MarketingDashboard() {
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                  Client / Lead Name
+                  Customer Name
                 </label>
                 <input
                   type="text"
@@ -1381,7 +1381,7 @@ function MarketingDashboard() {
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
-                  Client / Payee
+                  Customer
                 </label>
                 <div className="text-sm font-black text-zinc-900 bg-zinc-50 px-3.5 py-2 border border-zinc-200 rounded-xl">
                   {selectedClientForBills.name}

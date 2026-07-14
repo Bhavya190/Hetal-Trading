@@ -423,7 +423,7 @@ function AccountantDashboard() {
       return {
         'Bill Number': s.billNumber,
         'Date': new Date(s.date).toLocaleDateString(),
-        'Client Name': s.client.name,
+        'Customer Name': s.client.name,
         'Mobile Number': s.client.mobileNumber,
         'Product': s.product.name,
         'Serial No.': s.product.serial_number || '',
@@ -454,7 +454,7 @@ function AccountantDashboard() {
       `--------------------------------\n` +
       `*Bill Number:* ${sale.billNumber}\n` +
       `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
-      `*Client:* ${sale.client.name}\n` +
+      `*Customer:* ${sale.client.name}\n` +
       `*Mobile:* ${sale.client.mobileNumber}\n` +
       `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
       `*Quantity:* ${sale.quantity} ${sale.product.unit}(s)\n` +
@@ -503,7 +503,7 @@ function AccountantDashboard() {
     const text = 
       `*PHD curtain sofa Fabrics ${deptPrefix}Account Statement*\n` +
       `-------------------------------------------\n` +
-      `*Client:* ${selectedClientForBills.name}\n` +
+      `*Customer:* ${selectedClientForBills.name}\n` +
       `*Total Invoiced:* ₹${totalInvoiced.toFixed(2)}\n` +
       `*Total Received:* ₹${totalReceived.toFixed(2)}\n` +
       `*Net Outstanding Due:* ₹${accountSummaryDue.toFixed(2)}\n` +
@@ -529,7 +529,7 @@ function AccountantDashboard() {
     // --- ACCOUNT SUMMARY SECTION ---
     const deptPrefix = ledgerDeptTab !== 'ALL' ? `${ledgerDeptTab} ` : '';
     aoa.push([`${deptPrefix}ACCOUNT SUMMARY`]);
-    aoa.push(['Client Name', selectedClientForBills.name]);
+    aoa.push(['Customer Name', selectedClientForBills.name]);
     aoa.push(['Mobile', selectedClientForBills.mobileNumber]);
     aoa.push(['Total Invoiced (Debits)', `₹${totalInvoiced.toFixed(2)}`]);
     aoa.push(['Total Received (Credits)', `₹${totalReceived.toFixed(2)}`]);
@@ -733,7 +733,7 @@ function AccountantDashboard() {
             {/* KPI 1: Clients */}
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
               <div className="flex justify-between items-center">
-                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">Total Clients</span>
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">Total Customers</span>
                 <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
                   <FiUsers className="h-4.5 w-4.5" />
                 </div>
@@ -913,7 +913,7 @@ function AccountantDashboard() {
                     <tr>
                       <th className="px-3 py-2">Bill No</th>
                       <th className="px-3 py-2">Date</th>
-                      <th className="px-3 py-2">Client</th>
+                      <th className="px-3 py-2">Customer</th>
                       <th className="px-3 py-2">Product Name</th>
                       <th className="px-3 py-2 text-center">GST %</th>
                       <th className="px-3 py-2 text-right">Quantity (mtr)</th>
@@ -1056,7 +1056,7 @@ function AccountantDashboard() {
                         {/* Client */}
                         <div>
                           <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                            Select Client
+                            Select Customer
                           </label>
                           <select
                             value={billingClientId}
@@ -1064,7 +1064,7 @@ function AccountantDashboard() {
                             className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
                             required
                           >
-                            <option value="">-- Select Client --</option>
+                            <option value="">-- Select Customer --</option>
                             {clients?.map((c) => (
                               <option key={c.id} value={c.id}>
                                 {c.name} ({c.mobileNumber})
@@ -1361,7 +1361,7 @@ function AccountantDashboard() {
                   </span>
                   <input
                     type="text"
-                    placeholder="Search client name..."
+                    placeholder="Search customer name..."
                     value={billSearchQuery}
                     onChange={(e) => setBillSearchQuery(e.target.value)}
                     className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
@@ -1392,8 +1392,8 @@ function AccountantDashboard() {
               <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
                 <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/20">
                   <div>
-                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Client Accounts Dues</h3>
-                    <p className="text-xs text-zinc-500 mt-1">Outstanding balances, invoice count, and credit terms status per client.</p>
+                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Customer Accounts Dues</h3>
+                    <p className="text-xs text-zinc-500 mt-1">Outstanding balances, invoice count, and credit terms status per customer.</p>
                   </div>
                 </div>
 
@@ -1407,7 +1407,7 @@ function AccountantDashboard() {
                     <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                       <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                         <tr>
-                          <th className="px-3 py-2">Client Name</th>
+                          <th className="px-3 py-2">Customer Name</th>
                           <th className="px-3 py-2">Outstanding Bills</th>
                           <th className="px-3 py-2 text-right">Total Due Payment</th>
                           <th className="px-3 py-2">Allowed Terms Limit</th>
@@ -1543,7 +1543,7 @@ function AccountantDashboard() {
                   
                   {/* Quick stats on details page */}
                   <div className="text-right">
-                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Client Outstanding</span>
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Customer Outstanding</span>
                     <span className="text-lg font-black text-rose-600 font-mono">
                       ₹{salesHistoryList
                         .filter((s) => s.clientId === selectedClientForBills.id && !s.isPaid)
@@ -1942,7 +1942,7 @@ function AccountantDashboard() {
               <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                 <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                   <tr>
-                    <th className="px-3 py-2">Client Name</th>
+                    <th className="px-3 py-2">Customer Name</th>
                     <th className="px-3 py-2">Mobile Number</th>
                     <th className="px-3 py-2">Billing Address</th>
                     <th className="px-3 py-2">State</th>
@@ -2342,7 +2342,7 @@ function AccountantDashboard() {
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
-                  Client Name
+                  Customer Name
                 </label>
                 <input
                   type="text"

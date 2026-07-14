@@ -397,7 +397,7 @@ function AdminDashboard() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
-      setClientSuccess('Client created successfully!');
+      setClientSuccess('Customer created successfully!');
       setClientError('');
       setClientForm({ name: '', mobileNumber: '', address: '', state: '', pincode: '', maxDueDays: 30 });
       setTimeout(() => {
@@ -417,7 +417,7 @@ function AdminDashboard() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
-      setClientSuccess('Client profile updated successfully!');
+      setClientSuccess('Customer profile updated successfully!');
       setClientError('');
       setEditingClient(null);
       setTimeout(() => {
@@ -950,7 +950,7 @@ function AdminDashboard() {
     // --- ACCOUNT SUMMARY SECTION ---
     const deptPrefix = ledgerDeptTab !== 'ALL' ? `${ledgerDeptTab} ` : '';
     aoa.push([`${deptPrefix}ACCOUNT SUMMARY`]);
-    aoa.push(['Client Name', selectedClientForBills.name]);
+    aoa.push(['Customer Name', selectedClientForBills.name]);
     aoa.push(['Mobile', selectedClientForBills.mobileNumber]);
     aoa.push(['Total Invoiced (Debits)', `₹${totalInvoiced.toFixed(2)}`]);
     aoa.push(['Total Received (Credits)', `₹${totalReceived.toFixed(2)}`]);
@@ -1055,7 +1055,7 @@ function AdminDashboard() {
       return {
         'Bill Number': s.billNumber,
         'Date': new Date(s.date).toLocaleDateString(),
-        'Client Name': s.client.name,
+        'Customer Name': s.client.name,
         'Product': s.product.name,
         'Serial No.': s.product.serial_number || '',
         'Quantity': s.quantity,
@@ -1216,7 +1216,7 @@ function AdminDashboard() {
           {/* Summary stats widgets */}
           <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
-              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Clients</span>
+              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Customers</span>
               <span className="text-xl font-black text-zinc-900 mt-1 font-mono block">{clients.length}</span>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
@@ -1241,7 +1241,7 @@ function AdminDashboard() {
             {/* Top Outstanding Clients progress map */}
             <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm space-y-6">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Top Outstanding Client Balances</h3>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Top Outstanding Customer Balances</h3>
                 <p className="text-xs text-zinc-400 mt-1">Largest pending receivables and debt accounts currently open.</p>
               </div>
 
@@ -1367,7 +1367,7 @@ function AdminDashboard() {
                     <tr>
                       <th className="px-3 py-2">Bill No</th>
                       <th className="px-3 py-2">Date</th>
-                      <th className="px-3 py-2">Client</th>
+                      <th className="px-3 py-2">Customer</th>
                       <th className="px-3 py-2">Product Name</th>
                       <th className="px-3 py-2 text-center">GST %</th>
                       <th className="px-3 py-2 text-right">Quantity (mtr)</th>
@@ -1458,7 +1458,7 @@ function AdminDashboard() {
                   </span>
                   <input
                     type="text"
-                    placeholder="Search client name..."
+                    placeholder="Search customer name..."
                     value={billSearchQuery}
                     onChange={(e) => setBillSearchQuery(e.target.value)}
                     className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
@@ -1491,8 +1491,8 @@ function AdminDashboard() {
               <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
                 <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/20">
                   <div>
-                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Client Accounts Dues</h3>
-                    <p className="text-xs text-zinc-500 mt-1">Outstanding balances, invoice count, and credit terms status per client.</p>
+                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Customer Accounts Dues</h3>
+                    <p className="text-xs text-zinc-500 mt-1">Outstanding balances, invoice count, and credit terms status per customer.</p>
                   </div>
                 </div>
 
@@ -1506,7 +1506,7 @@ function AdminDashboard() {
                     <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                       <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                         <tr>
-                          <th className="px-3 py-2">Client Name</th>
+                          <th className="px-3 py-2">Customer Name</th>
                           <th className="px-3 py-2">Outstanding Bills</th>
                           <th className="px-3 py-2 text-right">Total Due Payment</th>
                           <th className="px-3 py-2">Allowed Terms Limit</th>
@@ -1540,7 +1540,7 @@ function AdminDashboard() {
                             return (
                               <tr>
                                 <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 font-semibold">
-                                  No client records match the search lookup.
+                                  No customer records match the search lookup.
                                 </td>
                               </tr>
                             );
@@ -1654,7 +1654,7 @@ function AdminDashboard() {
                     </button>
 
                     <div className="text-right">
-                      <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Client Outstanding</span>
+                      <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Customer Outstanding</span>
                       <span className="text-lg font-black text-rose-600 font-mono">
                         ₹{salesHistoryList
                           .filter((s) => s.clientId === selectedClientForBills.id && !s.isPaid)
@@ -1776,7 +1776,7 @@ function AdminDashboard() {
                 </div>
                 {clientInvoices.length === 0 ? (
                   <div className="p-12 text-center text-zinc-550 text-sm font-semibold">
-                    No client invoices match the filters.
+                    No customer invoices match the filters.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -2036,8 +2036,8 @@ function AdminDashboard() {
           <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4 bg-zinc-50/20">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Client Accounts registry</h3>
-                <p className="text-xs text-zinc-400 mt-1">Manage accounts, credit limits, or delete clients permanently.</p>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Customer Accounts registry</h3>
+                <p className="text-xs text-zinc-400 mt-1">Manage accounts, credit limits, or delete Customers permanently.</p>
               </div>
               <div className="flex items-center space-x-3 w-full sm:w-auto">
                 <div className="relative flex-1 sm:flex-initial">
@@ -2046,7 +2046,7 @@ function AdminDashboard() {
                   </span>
                   <input
                     type="text"
-                    placeholder="Search client directory..."
+                    placeholder="Search customer directory..."
                     value={clientSearchQuery}
                     onChange={(e) => setClientSearchQuery(e.target.value)}
                     className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-500 font-medium"
@@ -2077,7 +2077,7 @@ function AdminDashboard() {
                 <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                   <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                     <tr>
-                      <th className="px-3 py-2">Client Name</th>
+                      <th className="px-3 py-2">Customer Name</th>
                       <th className="px-3 py-2">Contact Phone</th>
                       <th className="px-3 py-2">Billing Address</th>
                       <th className="px-3 py-2 text-center">Credit Term Limit</th>
@@ -2140,13 +2140,13 @@ function AdminDashboard() {
                                   setIsClientModalOpen(true);
                                 }}
                                 className="text-zinc-600 hover:text-indigo-600 p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white"
-                                title="Edit client profile"
+                                title="Edit customer profile"
                               >
                                 <FiEdit className="h-3.5 w-3.5" />
                               </button>
                               <button
                                 onClick={() => {
-                                  if (confirm(`Are you sure you want to delete client '${cust.name}'? This will delete all their invoices permanently.`)) {
+                                  if (confirm(`Are you sure you want to delete customer '${cust.name}'? This will delete all their invoices permanently.`)) {
                                     deleteClientMutation.mutate(cust.id);
                                   }
                                 }}
@@ -3053,7 +3053,7 @@ function AdminDashboard() {
           <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
               <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
-                {editingClient ? 'Edit Client profile' : 'Add Client profile'}
+                {editingClient ? 'Edit Customer profile' : 'Add Customer profile'}
               </h4>
               <button
                 onClick={() => setIsClientModalOpen(false)}
@@ -3078,7 +3078,7 @@ function AdminDashboard() {
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                  Client / Lead Name
+                  Customer Name
                 </label>
                 <input
                   type="text"
@@ -3519,7 +3519,7 @@ function AdminDashboard() {
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
-                  Client / Payee
+                  Customer
                 </label>
                 <div className="text-sm font-black text-zinc-900 bg-zinc-50 px-3.5 py-2 border border-zinc-200 rounded-xl">
                   {selectedClientForBills.name}
@@ -3687,11 +3687,11 @@ function AdminDashboard() {
                     {/* Client - Searchable Dropdown */}
                     <div className="relative">
                       <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                        Select Client
+                        Select Customer
                       </label>
                       <input
                         type="text"
-                        placeholder="Search client by name..."
+                        placeholder="Search customer by name..."
                         value={
                           isClientDropdownOpen
                             ? clientSearchTerm
@@ -4061,11 +4061,11 @@ function AdminDashboard() {
               {/* Client Selection (Searchable Dropdown) */}
               <div className="relative">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                  Client
+                  Customer
                 </label>
                 <input
                   type="text"
-                  placeholder="Search client by name..."
+                  placeholder="Search customer by name..."
                   value={
                     isEditSaleClientDropdownOpen
                       ? editSaleClientSearch
