@@ -90,9 +90,12 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '* { box-sizing:border-box;margin:0;padding:0; }' +
       '@page { margin: 0; size: auto; }' +
       'body { font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;padding:20mm;font-size:13px;-webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
-      '.header { display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #e5e7eb;padding-bottom:20px;margin-bottom:24px; }' +
-      '.brand-name { font-size:22px;font-weight:900;color:#1a1a1a; }' +
-      '.brand-sub { font-size:11px;color:#888;margin-top:4px; }' +
+      '.header { display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e5e7eb;padding-bottom:20px;margin-bottom:24px; }' +
+      '.brand-wrapper { display:flex;align-items:center;gap:12px; }' +
+      '.brand-logo { height:48px;width:48px;object-fit:cover;border-radius:8px; }' +
+      '.brand-text { display:flex;flex-direction:column; }' +
+      '.brand-name { font-size:22px;font-weight:900;color:#1a1a1a;line-height:1.1; }' +
+      '.brand-sub { font-size:11px;color:#888;margin-top:2px; }' +
       '.meta-right { text-align:right; }' +
       '.dept-badge { display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;background:#f4f4f5;padding:4px 10px;border-radius:4px;color:#555; }' +
       '.bill-no { font-weight:700;font-size:14px;margin-top:8px; }' +
@@ -118,7 +121,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '.footer { margin-top:40px;border-top:1px solid #e5e7eb;padding-top:16px;text-align:center;font-size:11px;color:#aaa; }' +
       '@media print { body { padding:20px; } }' +
       '<\/style><\/head><body>' +
-      '<div class="header"><div><img src="' + window.location.origin + '/LOGO-1.jpeg" style="height: 48px; margin-bottom: 8px; display: block;" alt="PHD curtain sofa Fabrics Logo" /><div class="brand-name">PHD curtain sofa Fabrics</div><div class="brand-sub">Enterprise Business Hub</div></div>' +
+      '<div class="header"><div class="brand-wrapper"><img src="' + window.location.origin + '/LOGO-1.jpeg" class="brand-logo" alt="Patel Home Decore Logo" /><div class="brand-text"><div class="brand-name">Patel Home Decore</div><div class="brand-sub">Enterprise Business Hub</div></div></div>' +
       '<div class="meta-right"><span class="dept-badge">' + department + ' Company<\/span><div class="bill-no">Bill No: ' + billNumber + '<\/div><div class="bill-date">Date: ' + billDate + '<\/div><\/div><\/div>' +
       '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div><\/div>' +
       '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><\/div><\/div>' +
@@ -131,7 +134,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '<div class="totals-row"><span>Received Amount:<\/span><span style="color:#059669;font-weight:700;">\u20b9' + totalReceived.toFixed(2) + '<\/span><\/div>' +
       '<div class="totals-row grand"><span>Remaining Due:<\/span><span class="grand-amount" style="color:#dc2626;">\u20b9' + totalDue.toFixed(2) + '<\/span><\/div>' +
       '<\/div><\/div>' +
-      '<div class="footer">PHD curtain sofa Fabrics \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>' +
+      '<div class="footer">Patel Home Decore \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>' +
       '<script>window.onload=function(){window.print();};<\/script>' +
       '<\/body><\/html>'
     );
@@ -140,7 +143,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
 
   const handleExportExcel = () => {
     const content: (string | number)[][] = [
-      ['PHD CURTAIN SOFA FABRICS'],
+      ['PATEL HOME DECORE'],
       ['Company: ' + department + ' billing board'],
       ['Invoice Number: ' + billNumber],
       ['Invoice Date: ' + billDate],
@@ -202,11 +205,14 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
         <div className="flex-1 overflow-y-auto p-8 space-y-8 bg-white text-zinc-900 leading-relaxed">
 
           <div className="flex justify-between items-start border-b border-zinc-200 pb-6">
-            <div>
-              <h2 className="text-2xl font-extrabold text-zinc-950 tracking-tight flex items-center">
-                <span className="text-blue-600 mr-2">♦</span> PHD curtain sofa Fabrics
-              </h2>
-              <p className="text-xs text-zinc-500 mt-1">Enterprise Business Hub</p>
+            <div className="flex items-center space-x-3">
+              <img src="/LOGO-1.jpeg" alt="Patel Home Decore Logo" className="h-12 w-12 rounded-xl shadow-md object-cover" />
+              <div>
+                <h2 className="text-2xl font-extrabold text-zinc-950 tracking-tight leading-none">
+                  Patel Home Decore
+                </h2>
+                <p className="text-xs text-zinc-500 mt-1.5 font-bold uppercase tracking-wider">Enterprise Business Hub</p>
+              </div>
             </div>
             <div className="text-right">
               <span className="text-xs font-bold uppercase tracking-wider bg-zinc-100 px-2.5 py-1 rounded text-zinc-600">

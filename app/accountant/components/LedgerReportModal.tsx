@@ -59,15 +59,15 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
             {/* Report Header */}
             <div className="border-b-2 border-zinc-200 pb-4 mb-6 flex justify-between items-end">
               <div>
-                <img src="/LOGO-1.jpeg" alt="PHD curtain sofa Fabrics" className="h-12 w-auto mb-2" />
+                <img src="/LOGO-1.jpeg" alt="Patel Home Decore" className="h-12 w-auto mb-2" />
                 <h1 className="text-2xl font-black text-zinc-900 uppercase tracking-wide">
                   {department ? `${department} ` : ''}Client Ledger Report
                 </h1>
                 <p className="text-sm text-zinc-500 mt-1">Generated on: {new Date().toLocaleString()}</p>
               </div>
               <div className="text-right text-xs text-zinc-500">
-                <strong>PHD curtain sofa Fabrics</strong><br />
-                Business Hub
+                <strong>Patel Home Decore</strong><br />
+                Curtain Sofa Fabrics
               </div>
             </div>
 

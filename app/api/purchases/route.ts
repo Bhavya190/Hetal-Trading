@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Vendor not found' }, { status: 404 });
     }
 
-    // Perform transaction to record purchase and increment product inventory stock level
+    // Perform transaction to save purchase and increment product inventory stock level
     const purchase = await prisma.$transaction(async (tx) => {
       // 1. Increment product inventory
       await tx.product.update({
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(purchase, { status: 201 });
   } catch (error: any) {
     console.error('Create purchase error:', error);
-    return NextResponse.json({ error: 'Failed to record purchase' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to save purchase' }, { status: 500 });
   }
 }
 

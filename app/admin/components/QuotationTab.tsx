@@ -146,7 +146,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
       return;
     }
 
-    const deptName = companyDept === 'RE' ? 'Raksha Enterprise (RE)' : 'PHD Curtain Sofa Fabrics';
+    const deptName = companyDept === 'RE' ? 'Raksha Enterprise (RE)' : 'Patel Home Decore (PHD)';
     const quoteNo = `Q-${customer.date.replace(/-/g, '')}-${new Date().toLocaleTimeString('en-US', { hour12: false }).replace(/:/g, '').substring(0, 4)}`;
 
     // Build row elements

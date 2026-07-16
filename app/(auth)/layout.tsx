@@ -6,7 +6,10 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-gradient-to-tr from-zinc-55 via-zinc-50 to-indigo-50/40 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans relative overflow-hidden">
+    <div
+      className="min-h-screen bg-gradient-to-tr from-zinc-55 via-zinc-50 to-indigo-50/40 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans relative overflow-hidden"
+      suppressHydrationWarning
+    >
       {/* Decorative background glows */}
       <div className="absolute top-0 left-1/4 w-[400px] h-[400px] rounded-full bg-indigo-200/20 blur-3xl -z-10 animate-pulse duration-[8000ms]" />
       <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] rounded-full bg-violet-200/20 blur-3xl -z-10 animate-pulse duration-[6000ms]" />
@@ -16,10 +19,10 @@ export default function AuthLayout({
           <img src="/LOGO-1.jpeg" alt="Logo" className="h-11 w-11 rounded-xl shadow-md object-cover" />
           <div className="flex flex-col text-left">
             <span className="text-xl font-black tracking-tight text-zinc-900 leading-none">
-              PHD curtain sofa Fabrics
+              Patel Home Decor
             </span>
             <span className="text-xs font-bold text-indigo-600 tracking-widest uppercase mt-0.5">
-              Enterprise Hub
+              Curtain Sofa Fabrics
             </span>
           </div>
         </div>

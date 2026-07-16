@@ -646,7 +646,7 @@ function AdminDashboard() {
       setPurchaseVendorSearch('');
     },
     onError: (err: any) => {
-      setPurchaseError(err.response?.data?.error || 'Failed to record purchase');
+      setPurchaseError(err.response?.data?.error || 'Failed to save purchase');
     },
   });
 
@@ -873,7 +873,7 @@ function AdminDashboard() {
     const days = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
     const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days elapsed)`;
     const text = 
-      `*PHD curtain sofa Fabrics Portal Invoice*\n` +
+      `*Patel Home Decore Invoice*\n` +
       `--------------------------------\n` +
       `*Bill Number:* ${sale.billNumber}\n` +
       `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
@@ -923,7 +923,7 @@ function AdminDashboard() {
 
     const deptPrefix = ledgerDeptTab !== 'ALL' ? `${ledgerDeptTab} ` : '';
     const text = 
-      `*PHD curtain sofa Fabrics ${deptPrefix}Account Statement*\n` +
+      `*Patel Home Decore ${deptPrefix}Account Statement*\n` +
       `-------------------------------------------\n` +
       `*Client:* ${selectedClientForBills.name}\n` +
       `*Total Invoiced:* ₹${totalInvoiced.toFixed(2)}\n` +
@@ -1186,7 +1186,7 @@ function AdminDashboard() {
   const getTabTitle = () => {
     switch (activeTab) {
       case 'dashboard':
-        return 'System Operator Dashboard';
+        return 'Dashboard';
       case 'daily-entry':
         return 'Sales desk';
       case 'bills':
@@ -1596,7 +1596,7 @@ function AdminDashboard() {
                                   }}
                                   className="text-xs font-bold text-indigo-600 hover:text-indigo-850 hover:underline transition-all cursor-pointer"
                                 >
-                                  View Invoices &rarr;
+                                  View &rarr;
                                 </button>
                               </td>
                             </tr>
@@ -1615,6 +1615,36 @@ function AdminDashboard() {
             <>
               {/* Back Button Toolbar & Client Header card */}
               <div className="flex flex-col gap-4">
+                {/* Account Summary Section */}
+              <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 mt-6">
+                <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">Account Summary Statement</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* Total Invoiced */}
+                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Invoiced (Debits)</span>
+                    <span className="text-xl font-extrabold text-zinc-800 font-mono">
+                      ₹{totalInvoiced.toFixed(2)}
+                    </span>
+                  </div>
+                  
+                  {/* Total Received */}
+                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Received (Credits)</span>
+                    <span className="text-xl font-extrabold text-emerald-600 font-mono">
+                      ₹{totalReceived.toFixed(2)}
+                    </span>
+                  </div>
+                  
+                  {/* Net Outstanding */}
+                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Due Payment</span>
+                    <span className="text-xl font-extrabold text-rose-600 font-mono">
+                      ₹{totalDuePayment.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              
                 <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-zinc-200 pb-4 gap-3">
                   <div className="flex items-center space-x-3">
                     <button
@@ -1994,35 +2024,7 @@ function AdminDashboard() {
                 })()}
               </div>
 
-              {/* Account Summary Section */}
-              <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 mt-6">
-                <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">Account Summary Statement</h4>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {/* Total Invoiced */}
-                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
-                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Invoiced (Debits)</span>
-                    <span className="text-xl font-extrabold text-zinc-800 font-mono">
-                      ₹{totalInvoiced.toFixed(2)}
-                    </span>
-                  </div>
-                  
-                  {/* Total Received */}
-                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
-                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Received (Credits)</span>
-                    <span className="text-xl font-extrabold text-emerald-600 font-mono">
-                      ₹{totalReceived.toFixed(2)}
-                    </span>
-                  </div>
-                  
-                  {/* Net Outstanding */}
-                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
-                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Due Payment</span>
-                    <span className="text-xl font-extrabold text-rose-600 font-mono">
-                      ₹{totalDuePayment.toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              </div>
+              
             </>
           )}
         </div>
@@ -2476,7 +2478,7 @@ function AdminDashboard() {
             {/* Purchase Intake Form */}
             <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm p-6 lg:col-span-1 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Record Purchase</h3>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Save</h3>
                 <p className="text-xs text-zinc-400 mt-1">Record a supplier purchase to add quantities into stock.</p>
               </div>
 
@@ -2798,7 +2800,7 @@ function AdminDashboard() {
                     {createPurchaseMutation.isPending ? (
                       <FiLoader className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
-                      <>Record Purchase</>
+                      <>Save</>
                     )}
                   </button>
                 </div>

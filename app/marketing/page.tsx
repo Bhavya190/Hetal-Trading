@@ -236,7 +236,7 @@ function MarketingDashboard() {
     const days = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
     const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days elapsed)`;
     const text = 
-      `*PHD curtain sofa Fabrics Portal Invoice*\n` +
+      `*Patel Home Decore Invoice*\n` +
       `--------------------------------\n` +
       `*Bill Number:* ${sale.billNumber}\n` +
       `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
@@ -276,7 +276,7 @@ function MarketingDashboard() {
 
     const deptPrefix = ledgerDeptTab !== 'ALL' ? `${ledgerDeptTab} ` : '';
     const text = 
-      `*PHD curtain sofa Fabrics ${deptPrefix}Portal Invoice Statement*\n` +
+      `*Patel Home Decore ${deptPrefix}Portal Invoice Statement*\n` +
       `-------------------------------------------\n` +
       `*Client:* ${selectedClientForBills.name}\n` +
       `*Mobile:* ${selectedClientForBills.mobileNumber}\n` +
@@ -354,7 +354,7 @@ function MarketingDashboard() {
   const getTabTitle = () => {
     switch (activeTab) {
       case 'dashboard':
-        return 'Marketing Agent Dashboard';
+        return 'Dashboard';
       case 'bills':
         return 'Bills & Invoices Ledger';
       case 'clients':
@@ -672,7 +672,7 @@ function MarketingDashboard() {
                                   }}
                                   className="text-xs font-bold text-indigo-600 hover:text-indigo-850 hover:underline transition-all cursor-pointer"
                                 >
-                                  View Invoices &rarr;
+                                  View &rarr;
                                 </button>
                               </td>
                             </tr>
@@ -691,6 +691,37 @@ function MarketingDashboard() {
             <>
               {/* Back Button Toolbar & Client Header card */}
               <div className="flex flex-col gap-4">
+                
+              {/* Account Summary Section */}
+              <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 mt-6">
+                <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">Account Summary Statement</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* Total Invoiced */}
+                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Invoiced (Debits)</span>
+                    <span className="text-xl font-extrabold text-zinc-800 font-mono">
+                      ₹{totalInvoiced.toFixed(2)}
+                    </span>
+                  </div>
+                  
+                  {/* Total Received */}
+                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Received (Credits)</span>
+                    <span className="text-xl font-extrabold text-emerald-600 font-mono">
+                      ₹{totalReceived.toFixed(2)}
+                    </span>
+                  </div>
+                  
+                  {/* Net Outstanding */}
+                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Due Payment</span>
+                    <span className="text-xl font-extrabold text-rose-600 font-mono">
+                      ₹{totalDuePayment.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              
                 <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-zinc-200 pb-4 gap-3">
                   <div className="flex items-center space-x-3">
                     <button
@@ -1072,35 +1103,6 @@ function MarketingDashboard() {
                 })()}
               </div>
 
-              {/* Account Summary Section */}
-              <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 mt-6">
-                <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">Account Summary Statement</h4>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {/* Total Invoiced */}
-                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
-                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Invoiced (Debits)</span>
-                    <span className="text-xl font-extrabold text-zinc-800 font-mono">
-                      ₹{totalInvoiced.toFixed(2)}
-                    </span>
-                  </div>
-                  
-                  {/* Total Received */}
-                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
-                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Received (Credits)</span>
-                    <span className="text-xl font-extrabold text-emerald-600 font-mono">
-                      ₹{totalReceived.toFixed(2)}
-                    </span>
-                  </div>
-                  
-                  {/* Net Outstanding */}
-                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
-                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Due Payment</span>
-                    <span className="text-xl font-extrabold text-rose-600 font-mono">
-                      ₹{totalDuePayment.toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              </div>
             </>
           )}
         </div>
