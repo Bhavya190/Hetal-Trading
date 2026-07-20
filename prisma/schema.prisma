@@ -131,3 +131,36 @@ model Purchase {
   totalAmount  Float    @map("total_amount")
   createdAt    DateTime @default(now())
 }
+
+model Quotation {
+  id            Int             @id @default(autoincrement())
+  quoteNumber   String          @unique @map("quote_number")
+  date          DateTime        @default(now())
+  customerName  String          @map("customer_name")
+  mobileNumber  String          @default("") @map("mobile_number")
+  address       String          @default("")
+  department    Department      @default(RE)
+  subtotal      Float           @default(0)
+  totalDiscount Float           @default(0) @map("total_discount")
+  extraCharges  Float           @default(0) @map("extra_charges")
+  grandTotal    Float           @default(0) @map("grand_total")
+  items         QuotationItem[]
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+
+  @@index([quoteNumber])
+  @@index([customerName])
+}
+
+model QuotationItem {
+  id          Int       @id @default(autoincrement())
+  quotationId Int       @map("quotation_id")
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  productName String    @map("product_name")
+  size        String    @default("")
+  quantity    Float     @default(1)
+  unit        String    @default("mtr")
+  mrp         Float     @default(0)
+  discount    Float     @default(0)
+  imageUrl    String    @default("") @map("image_url")
+}

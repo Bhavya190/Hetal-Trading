@@ -34,12 +34,17 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
     }
   }, [user, isLoading, router, allowedRoles, isMounted]);
 
-  if (!isMounted || isLoading) {
+  // Return null on initial SSR & first hydration pass to guarantee 100% hydration matching
+  if (!isMounted) {
+    return null;
+  }
+
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-zinc-50" suppressHydrationWarning>
         <div className="flex flex-col items-center space-y-4" suppressHydrationWarning>
-          <div className="w-10 h-10 border-4 border-zinc-200 border-t-zinc-800 rounded-full animate-spin"></div>
-          <p className="text-zinc-500 text-sm font-medium animate-pulse">Loading secure session...</p>
+          <div className="w-10 h-10 border-4 border-zinc-200 border-t-zinc-800 rounded-full animate-spin" suppressHydrationWarning></div>
+          <p className="text-zinc-500 text-sm font-medium animate-pulse" suppressHydrationWarning>Loading secure session...</p>
         </div>
       </div>
     );
@@ -49,6 +54,5 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
     return null;
   }
 
-  return <>{children}</>;
+  return <div suppressHydrationWarning>{children}</div>;
 }
-
