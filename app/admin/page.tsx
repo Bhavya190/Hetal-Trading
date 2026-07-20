@@ -242,6 +242,10 @@ function AdminDashboard() {
   const [vendorSearchQuery, setVendorSearchQuery] = useState('');
   const [purchaseDept, setPurchaseDept] = useState<'RE' | 'PHD'>('RE');
   const [purchaseTableDept, setPurchaseTableDept] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+  const [selectedMonthFilter, setSelectedMonthFilter] = useState<string>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
 
   // ----------------------------------------------------
   // DATA QUERIES
@@ -1081,21 +1085,101 @@ function AdminDashboard() {
   const unpaidSalesList = salesHistoryList.filter((s) => !s.isPaid);
   const totalOutstandingSum = unpaidSalesList.reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0);
 
-  // Month calculation (Revenue & Profit)
-  const currentMonthSales = salesHistoryList.filter((s) => {
-    const saleDate = new Date(s.date);
-    const now = new Date();
-    return saleDate.getMonth() === now.getMonth() && saleDate.getFullYear() === now.getFullYear();
-  });
+  // 1. Total inventory purchase price (Current available stock valuation at purchase price)
+  const totalInventoryPurchasePrice = useMemo(() => {
+    return products.reduce((sum, p) => sum + ((p.inventory || 0) * (p.purchasePrice || 0)), 0);
+  }, [products]);
 
-  const monthRevenue = currentMonthSales.reduce((sum, s) => sum + s.amount + s.extraCharges, 0);
-  
-  // Profit calculation: Month revenue minus raw product price cost
-  const monthProfit = currentMonthSales.reduce((sum, s) => {
-    const saleTotal = s.amount + s.extraCharges;
-    const cost = s.quantity * s.product.purchasePrice;
-    return sum + (saleTotal - cost);
-  }, 0);
+  // Monthly aggregated financial logs calculation
+  const monthlyLogs = useMemo(() => {
+    const monthsMap: Record<string, {
+      key: string;
+      label: string;
+      totalSales: number;
+      soldStockCost: number;
+      monthProfit: number;
+      outstandingDues: number;
+      monthRevenue: number;
+      salesCount: number;
+    }> = {};
+
+    // Ensure current month exists
+    const now = new Date();
+    const currKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const currMonthName = now.toLocaleString('default', { month: 'long', year: 'numeric' });
+    
+    monthsMap[currKey] = {
+      key: currKey,
+      label: currMonthName,
+      totalSales: 0,
+      soldStockCost: 0,
+      monthProfit: 0,
+      outstandingDues: 0,
+      monthRevenue: 0,
+      salesCount: 0,
+    };
+
+    salesHistoryList.forEach((s) => {
+      if (!s.date) return;
+      const d = new Date(s.date);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+      if (!monthsMap[key]) {
+        monthsMap[key] = {
+          key,
+          label,
+          totalSales: 0,
+          soldStockCost: 0,
+          monthProfit: 0,
+          outstandingDues: 0,
+          monthRevenue: 0,
+          salesCount: 0,
+        };
+      }
+
+      const saleTotal = s.amount + (s.extraCharges || 0);
+      const pPrice = s.product?.purchasePrice || 0;
+      const stockCost = s.quantity * pPrice;
+      const uncollected = !s.isPaid ? Math.max(0, saleTotal - (s.receivedAmount || 0)) : 0;
+      const received = s.isPaid ? saleTotal : (s.receivedAmount || 0);
+
+      monthsMap[key].totalSales += saleTotal;
+      monthsMap[key].soldStockCost += stockCost;
+      monthsMap[key].monthProfit += (saleTotal - stockCost);
+      monthsMap[key].outstandingDues += uncollected;
+      monthsMap[key].monthRevenue += received;
+      monthsMap[key].salesCount += 1;
+    });
+
+    return Object.values(monthsMap).sort((a, b) => b.key.localeCompare(a.key));
+  }, [salesHistoryList]);
+
+  // Selected Month details
+  const selectedMonthData = useMemo(() => {
+    const log = monthlyLogs.find((m) => m.key === selectedMonthFilter);
+    if (log) return log;
+
+    // Fallback if month has no sales history record
+    const [year, month] = selectedMonthFilter.split('-');
+    const dateObj = new Date(Number(year), Number(month) - 1, 1);
+    const label = isNaN(dateObj.getTime())
+      ? selectedMonthFilter
+      : dateObj.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+    return {
+      key: selectedMonthFilter,
+      label,
+      totalSales: 0,
+      soldStockCost: 0,
+      monthProfit: 0,
+      outstandingDues: 0,
+      monthRevenue: 0,
+      salesCount: 0,
+    };
+  }, [monthlyLogs, selectedMonthFilter]);
+
+
 
   // Filter client details invoices list
   const clientInvoices = salesHistoryList.filter((s) => {
@@ -1213,29 +1297,63 @@ function AdminDashboard() {
           ==================================================== */}
       {activeTab === 'dashboard' && (
         <div className="space-y-6 animate-in fade-in duration-300">
-          {/* Summary stats widgets */}
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          {/* Header & Month Filter Bar */}
+          <div className="bg-white p-4 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div>
+              <h2 className="text-base font-bold text-zinc-900 flex items-center gap-2">
+                <span>Month Summary & Performance Metrics</span>
+                <span className="text-xs bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full font-bold">
+                  {selectedMonthData.label}
+                </span>
+              </h2>
+              <p className="text-xs text-zinc-400 mt-0.5">Filter financial summary metrics by selecting any specific month.</p>
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <span className="text-xs font-semibold text-zinc-500">Selected Month:</span>
+              <select
+                value={selectedMonthFilter}
+                onChange={(e) => setSelectedMonthFilter(e.target.value)}
+                className="text-xs font-bold border border-zinc-300 rounded-xl px-3 py-2 text-zinc-800 bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+              >
+                {monthlyLogs.map((log) => (
+                  <option key={log.key} value={log.key}>
+                    {log.label} ({log.salesCount} bills)
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* 6 Summary stats widgets */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
-              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Customers</span>
-              <span className="text-xl font-black text-zinc-900 mt-1 font-mono block">{clients.length}</span>
+              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Inventory Purchase Price</span>
+              <span className="text-xl font-black text-blue-600 mt-1 font-mono block">₹{totalInventoryPurchasePrice.toFixed(2)}</span>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
-              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Product specs</span>
-              <span className="text-xl font-black text-zinc-900 mt-1 font-mono block">{products.length}</span>
+              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Sale of {selectedMonthData.label}</span>
+              <span className="text-xl font-black text-sky-600 mt-1 font-mono block">₹{selectedMonthData.totalSales.toFixed(2)}</span>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
-              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Outstanding Dues</span>
-              <span className="text-xl font-black text-rose-600 mt-1 font-mono block">₹{totalOutstandingSum.toFixed(2)}</span>
-            </div>
-            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
-              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Month Revenue</span>
-              <span className="text-xl font-black text-emerald-600 mt-1 font-mono block">₹{monthRevenue.toFixed(2)}</span>
+              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Purchase Price of Sold Stock</span>
+              <span className="text-xl font-black text-amber-600 mt-1 font-mono block">₹{selectedMonthData.soldStockCost.toFixed(2)}</span>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
               <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Profit</span>
-              <span className="text-xl font-black text-indigo-600 mt-1 font-mono block">₹{monthProfit.toFixed(2)}</span>
+              <span className="text-xl font-black text-indigo-600 mt-1 font-mono block">₹{selectedMonthData.monthProfit.toFixed(2)}</span>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
+              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Month Outstanding Dues</span>
+              <span className="text-xl font-black text-rose-600 mt-1 font-mono block">₹{selectedMonthData.outstandingDues.toFixed(2)}</span>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm">
+              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Revenue</span>
+              <span className="text-xl font-black text-emerald-600 mt-1 font-mono block">₹{selectedMonthData.monthRevenue.toFixed(2)}</span>
             </div>
           </div>
+
+          
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Top Outstanding Clients progress map */}
@@ -1318,6 +1436,76 @@ function AdminDashboard() {
                   });
                 })()}
               </div>
+            </div>
+          </div>
+          {/* Monthly Performance Log Table */}
+          <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Monthly Financial Performance Log Table</h3>
+                <p className="text-xs text-zinc-400 mt-0.5">Historical monthly breakdown of sales, inventory costs, profits, dues, and collected revenue.</p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-zinc-200 text-[10px] font-black uppercase tracking-wider text-zinc-400 bg-zinc-50/50">
+                    <th className="py-3 px-4">Month & Year</th>
+                    <th className="py-3 px-4">Bills Issued</th>
+                    <th className="py-3 px-4">Total Sale (₹)</th>
+                    <th className="py-3 px-4">Sold Stock Cost (₹)</th>
+                    <th className="py-3 px-4">Month Profit (₹)</th>
+                    <th className="py-3 px-4">Outstanding Dues (₹)</th>
+                    <th className="py-3 px-4">Month Revenue (₹)</th>
+                    <th className="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 text-xs font-medium">
+                  {monthlyLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="text-center py-6 text-zinc-400 text-xs">No monthly logs recorded yet.</td>
+                    </tr>
+                  ) : (
+                    monthlyLogs.map((log) => {
+                      const isSelected = log.key === selectedMonthFilter;
+                      return (
+                        <tr
+                          key={log.key}
+                          className={`hover:bg-zinc-50/80 transition-colors ${isSelected ? 'bg-indigo-50/40 font-semibold' : ''}`}
+                        >
+                          <td className="py-3.5 px-4 font-bold text-zinc-900 flex items-center space-x-2">
+                            <span>{log.label}</span>
+                            {isSelected && (
+                              <span className="text-[9px] bg-indigo-600 text-white px-2 py-0.5 rounded-full font-bold uppercase tracking-wide">
+                                Active Card Filter
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 text-zinc-600 font-mono">{log.salesCount} bills</td>
+                          <td className="py-3.5 px-4 text-sky-600 font-bold font-mono">₹{log.totalSales.toFixed(2)}</td>
+                          <td className="py-3.5 px-4 text-amber-600 font-bold font-mono">₹{log.soldStockCost.toFixed(2)}</td>
+                          <td className="py-3.5 px-4 text-indigo-600 font-bold font-mono">₹{log.monthProfit.toFixed(2)}</td>
+                          <td className="py-3.5 px-4 text-rose-600 font-bold font-mono">₹{log.outstandingDues.toFixed(2)}</td>
+                          <td className="py-3.5 px-4 text-emerald-600 font-bold font-mono">₹{log.monthRevenue.toFixed(2)}</td>
+                          <td className="py-3.5 px-4 text-right">
+                            <button
+                              onClick={() => setSelectedMonthFilter(log.key)}
+                              className={`text-[11px] px-3 py-1 rounded-lg font-bold transition-all ${
+                                isSelected
+                                  ? 'bg-indigo-600 text-white shadow-sm'
+                                  : 'bg-zinc-100 text-zinc-700 hover:bg-indigo-50 hover:text-indigo-600'
+                              }`}
+                            >
+                              {isSelected ? 'Viewing' : 'Filter Cards'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>

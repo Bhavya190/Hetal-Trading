@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from './AuthProvider';
 import { useRouter } from 'next/navigation';
 
@@ -12,9 +12,14 @@ interface ProtectedRouteProps {
 export default function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    if (!isLoading) {
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (isMounted && !isLoading) {
       if (!user) {
         router.push('/login');
       } else if (allowedRoles && !allowedRoles.includes(user.role)) {
@@ -27,12 +32,12 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
         }
       }
     }
-  }, [user, isLoading, router, allowedRoles]);
+  }, [user, isLoading, router, allowedRoles, isMounted]);
 
-  if (isLoading) {
+  if (!isMounted || isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-zinc-50">
-        <div className="flex flex-col items-center space-y-4">
+      <div className="min-h-screen flex items-center justify-center bg-zinc-50" suppressHydrationWarning>
+        <div className="flex flex-col items-center space-y-4" suppressHydrationWarning>
           <div className="w-10 h-10 border-4 border-zinc-200 border-t-zinc-800 rounded-full animate-spin"></div>
           <p className="text-zinc-500 text-sm font-medium animate-pulse">Loading secure session...</p>
         </div>
@@ -46,3 +51,4 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
 
   return <>{children}</>;
 }
+

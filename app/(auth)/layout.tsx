@@ -11,7 +11,7 @@ export default function AuthLayout({
       suppressHydrationWarning
     >
       {/* Decorative background glows */}
-      <div className="absolute top-0 left-1/4 w-[400px] h-[400px] rounded-full bg-indigo-200/20 blur-3xl -z-10 animate-pulse duration-[8000ms]" />
+      {/* <div className="absolute top-0 left-1/4 w-[400px] h-[400px] rounded-full bg-indigo-200/20 blur-3xl -z-10 animate-pulse duration-[8000ms]" /> */}
       <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] rounded-full bg-violet-200/20 blur-3xl -z-10 animate-pulse duration-[6000ms]" />
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10">
