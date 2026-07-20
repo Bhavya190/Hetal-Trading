@@ -12,6 +12,7 @@ interface SaleItem {
   amount: number;
   extraCharges: number;
   receivedAmount?: number;
+  isPaid?: boolean;
   client: {
     name: string;
     mobileNumber: string;
@@ -55,6 +56,10 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
   const totalReceived = sales.reduce((acc, item) => acc + (item.receivedAmount || 0), 0);
   const totalDue = Math.max(0, grandTotal - totalReceived);
 
+  const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(firstSale.date).getTime()) / (1000 * 60 * 60 * 24)));
+  const limitDays = client.maxDueDays || 30;
+  const daysElapsed = firstSale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+
   const handlePrint = () => {
     const itemRows = sales
       .map((item) => {
@@ -88,8 +93,8 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '<title>Invoice - ' + billNumber + '</title>' +
       '<style>' +
       '* { box-sizing:border-box;margin:0;padding:0; }' +
-      '@page { margin: 0; size: auto; }' +
-      'body { font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;padding:20mm;font-size:13px;-webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+      '@page { size: A4 portrait; margin: 0; }' +
+      'html, body { font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;padding:12mm 15mm;font-size:12px;margin:0;height:auto !important;min-height:0 !important;-webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
       '.header { display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e5e7eb;padding-bottom:20px;margin-bottom:24px; }' +
       '.brand-wrapper { display:flex;align-items:center;gap:12px; }' +
       '.brand-logo { height:48px;width:48px;object-fit:cover;border-radius:8px; }' +
@@ -119,12 +124,12 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '.totals-row.grand { border-top:2px solid #e5e7eb;padding-top:10px;margin-top:4px;font-size:15px;font-weight:900;color:#111; }' +
       '.grand-amount { color:#059669; }' +
       '.footer { margin-top:40px;border-top:1px solid #e5e7eb;padding-top:16px;text-align:center;font-size:11px;color:#aaa; }' +
-      '@media print { body { padding:20px; } }' +
+      '@media print { body { padding:12mm 15mm; margin:0; } }' +
       '<\/style><\/head><body>' +
       '<div class="header"><div class="brand-wrapper"><img src="' + window.location.origin + '/LOGO-1.jpeg" class="brand-logo" alt="Patel Home Decore Logo" /><div class="brand-text"><div class="brand-name">Patel Home Decore</div><div class="brand-sub">Enterprise Business Hub</div></div></div>' +
       '<div class="meta-right"><span class="dept-badge">' + department + ' Company<\/span><div class="bill-no">Bill No: ' + billNumber + '<\/div><div class="bill-date">Date: ' + billDate + '<\/div><\/div><\/div>' +
       '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div><\/div>' +
-      '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><\/div><\/div>' +
+      '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><p style="color:#dc2626;font-weight:700;"><strong>Days Elapsed:<\/strong> ' + daysElapsed + ' Days<\/p><\/div><\/div>' +
       '<table><thead><tr><th>Product Name / SKU<\/th><th class="right">GST %<\/th><th class="right">Quantity<\/th><th class="right">Amount<\/th><th class="right">Raw Total<\/th><th class="right">Discount<\/th><th class="right">Discounted Total<\/th><th class="right">Extra Charges<\/th><th class="right">Row Total<\/th><\/tr><\/thead>' +
       '<tbody>' + itemRows + '<\/tbody><\/table>' +
       '<div class="totals"><div class="totals-box">' +
@@ -153,6 +158,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       ['Mobile Number: ' + client.mobileNumber],
       ['Billing Address: ' + client.address + ', ' + client.state + ' - ' + client.pincode],
       ['Maximum Due Days: ' + client.maxDueDays + ' days'],
+      ['Days Elapsed: ' + daysElapsed + ' days'],
       [''],
       ['Product Name', 'Serial No.', 'Quantity (mtr)', 'Unit', 'Rate / Price (Rs.)', 'Extra Charges (Rs.)', 'Row Total (Rs.)'],
     ];
@@ -233,6 +239,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
             <div className="md:text-right flex flex-col justify-end space-y-1">
               <p className="text-zinc-600"><span className="font-semibold text-zinc-900">Mobile:</span> {client.mobileNumber}</p>
               <p className="text-zinc-600"><span className="font-semibold text-zinc-900">Max Due Cycle:</span> {client.maxDueDays} Days</p>
+              <p className="text-rose-600 font-bold"><span className="font-semibold text-rose-600">Days Elapsed:</span> {daysElapsed} Days</p>
             </div>
           </div>
 

@@ -233,8 +233,10 @@ function MarketingDashboard() {
 
   // WhatsApp Share helper for single invoice
   const shareWhatsApp = (sale: any) => {
-    const days = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
-    const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days elapsed)`;
+    const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+    const limitDays = sale.client?.maxDueDays || selectedClientForBills?.maxDueDays || 30;
+    const days = sale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+    const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days overdue)`;
     const text = 
       `*Patel Home Decore Invoice*\n` +
       `--------------------------------\n` +
@@ -263,7 +265,9 @@ function MarketingDashboard() {
     let totalDues = 0;
     
     selectedSales.forEach((s) => {
-      const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+      const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+      const limitDays = selectedClientForBills?.maxDueDays || s.client?.maxDueDays || 30;
+      const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
       const invoiceTotal = s.amount + s.extraCharges;
       totalDues += s.isPaid ? 0 : invoiceTotal;
       const statusSymbol = s.isPaid ? '✅ PAID' : `❌ DUE (${days} days elapsed)`;
@@ -593,6 +597,14 @@ function MarketingDashboard() {
                         {(() => {
                           const clientBillsSummary = (clients || []).map((client) => {
                             const clientSales = salesHistoryList.filter((s) => s.clientId === client.id);
+                            if (clientSales.length > 0) {
+                              clientSales.forEach((s: any) => {
+                                const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+                                const limitDays = client?.maxDueDays || 30;
+                                const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+                                const effectiveReceived = s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0);
+                              });
+                            }
                             const dueSales = clientSales.filter((s) => !s.isPaid);
                             const totalDue = dueSales.reduce((acc, curr) => acc + (curr.amount + curr.extraCharges - (curr.receivedAmount || 0)), 0);
                             const pendingCount = dueSales.length;
@@ -930,8 +942,10 @@ function MarketingDashboard() {
                       </thead>
                       <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                         {clientInvoices.map((sale) => {
-                          const daysElapsed = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
-                          const isOverdue = !sale.isPaid && daysElapsed > selectedClientForBills.maxDueDays;
+                          const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+                          const limitDays = selectedClientForBills?.maxDueDays || sale.client?.maxDueDays || 30;
+                          const daysElapsed = sale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+                          const isOverdue = !sale.isPaid && daysElapsed > 0;
                           const sellingPrice = sale.product.sellingPrice || sale.product.purchasePrice || 0;
                           const gstRate = sale.product.gstRate || 18;
                           const baseAmount = sellingPrice * sale.quantity;

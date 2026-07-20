@@ -890,8 +890,10 @@ function AdminDashboard() {
 
   // WhatsApp statements & shares
   const shareWhatsApp = (sale: any) => {
-    const days = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
-    const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days elapsed)`;
+    const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+    const limitDays = sale.client?.maxDueDays || selectedClientForBills?.maxDueDays || 30;
+    const days = sale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+    const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days overdue)`;
     const text = 
       `*Patel Home Decore Invoice*\n` +
       `--------------------------------\n` +
@@ -928,12 +930,14 @@ function AdminDashboard() {
     if (recentUnpaid.length > 0) {
       statementText = `*Recent Outstanding Bills:*\n`;
       recentUnpaid.forEach((s) => {
-        const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+        const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+        const limitDays = selectedClientForBills?.maxDueDays || s.client?.maxDueDays || 30;
+        const days = Math.max(0, totalDays - limitDays);
         const effectiveReceived = s.receivedAmount || 0;
         const totalDebit = s.amount + s.extraCharges;
         const outstanding = Math.max(0, totalDebit - effectiveReceived);
         statementText += 
-          `• *Bill #${s.billNumber}* (${new Date(s.date).toLocaleDateString()}): ₹${outstanding.toFixed(2)} DUE (${days} days)\n`;
+          `• *Bill #${s.billNumber}* (${new Date(s.date).toLocaleDateString()}): ₹${outstanding.toFixed(2)} DUE (${days} days overdue)\n`;
       });
       if (clientSales.filter(s => !s.isPaid).length > 5) {
         statementText += `• ...and ${clientSales.filter(s => !s.isPaid).length - 5} more.\n`;
@@ -985,7 +989,9 @@ function AdminDashboard() {
     
     if (clientSales.length > 0) {
       clientSales.forEach((s: any) => {
-        const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+        const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+        const limitDays = selectedClientForBills?.maxDueDays || s.client?.maxDueDays || 30;
+        const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
         const effectiveReceived = s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0);
         aoa.push([
           new Date(s.date).toLocaleDateString(),
@@ -1071,7 +1077,9 @@ function AdminDashboard() {
 
   const exportToExcelTotal = () => {
     const exportData = salesHistoryList.map((s) => {
-      const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+      const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+      const limitDays = s.client?.maxDueDays || 30;
+      const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
       return {
         'Bill Number': s.billNumber,
         'Date': new Date(s.date).toLocaleDateString(),
@@ -1434,7 +1442,9 @@ function AdminDashboard() {
                   }
 
                   return oldest.map((sale) => {
-                    const days = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+                    const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+                    const limitDays = sale.client?.maxDueDays || 30;
+                    const days = Math.max(0, totalDays - limitDays);
                     return (
                       <div key={sale.id} className="flex justify-between items-center p-3.5 border border-zinc-150 rounded-xl">
                         <div>
@@ -1727,7 +1737,9 @@ function AdminDashboard() {
                             const pendingCount = dueSales.length;
 
                             const hasOverdue = dueSales.some((s) => {
-                              const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+                              const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+                              const limitDays = s.client?.maxDueDays || 30;
+                              const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
                               return days > client.maxDueDays;
                             });
 
@@ -2051,8 +2063,10 @@ function AdminDashboard() {
                       </thead>
                       <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                         {clientInvoices.map((sale) => {
-                          const daysElapsed = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
-                          const isOverdue = !sale.isPaid && daysElapsed > selectedClientForBills.maxDueDays;
+                          const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
+                          const limitDays = selectedClientForBills?.maxDueDays || sale.client?.maxDueDays || 30;
+                          const daysElapsed = sale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+                          const isOverdue = !sale.isPaid && daysElapsed > 0;
                           const sellingPrice = sale.product.sellingPrice || sale.product.purchasePrice || 0;
                           const gstRate = sale.product.gstRate || 18;
                           const baseAmount = sellingPrice * sale.quantity;

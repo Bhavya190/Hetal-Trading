@@ -25,8 +25,13 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* Print Media Styles for Invoice Cards */
+/* Print Media Styles for Invoice Cards and Reports */
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
   aside,
   header,
   button,
@@ -39,6 +44,9 @@ body {
     background: #ffffff !important;
     color: #000000 !important;
     height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
     overflow: visible !important;
   }
 
@@ -51,8 +59,10 @@ body {
     border: none !important;
     box-shadow: none !important;
     background: #ffffff !important;
-    padding: 0 !important;
+    padding: 10mm 12mm !important;
     margin: 0 !important;
     z-index: 999999 !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
   }
 }
