@@ -63,6 +63,7 @@ interface BillingItem {
   extraCharges: number;
   amount: number; // custom editable sale amount
   discount: number;
+  discountPercent?: number;
 }
 
 function AccountantDashboard() {
@@ -88,6 +89,7 @@ function AccountantDashboard() {
   const [billingClientId, setBillingClientId] = useState('');
   const [billNumber, setBillNumber] = useState('');
   const [billExtraCharges, setBillExtraCharges] = useState(0);
+  const [billExtraGstRate, setBillExtraGstRate] = useState<number>(18);
   const [billingItems, setBillingItems] = useState<BillingItem[]>([
     { id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }
   ]);
@@ -309,7 +311,7 @@ function AccountantDashboard() {
     const newId = (billingItems.length + 1).toString();
     setBillingItems([
       ...billingItems,
-      { id: newId, productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }
+      { id: newId, productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0, discountPercent: 0 }
     ]);
   };
 
@@ -375,6 +377,11 @@ function AccountantDashboard() {
       }
     }
 
+    const extraBase = Number(billExtraCharges) || 0;
+    const extraGstRate = Number(billExtraGstRate) || 0;
+    const extraGstAmount = extraBase * (extraGstRate / 100);
+    const totalExtraWithGst = extraBase + extraGstAmount;
+
     const payload = {
       billNumber,
       clientId: billingClientId,
@@ -385,14 +392,16 @@ function AccountantDashboard() {
         const baseAmount = price * item.quantity;
         const gstRate = prod ? (prod.gstRate || 18) : 18;
         const raw = baseAmount + baseAmount * (gstRate / 100);
-        const discounted = Math.max(0, raw - (Number(item.discount) || 0));
+        const discPercent = item.discountPercent !== undefined ? Number(item.discountPercent) : (item.discount ? (raw > 0 ? (item.discount / raw) * 100 : 0) : 0);
+        const discAmount = raw * (discPercent / 100);
+        const discounted = Math.max(0, raw - discAmount);
         return {
           id: item.id,
           productId: item.productId,
           quantity: item.quantity,
           amount: discounted,
-          extraCharges: idx === 0 ? Number(billExtraCharges) : 0,
-          discount: Number(item.discount) || 0
+          extraCharges: idx === 0 ? totalExtraWithGst : 0,
+          discount: discAmount
         };
       })
     };
@@ -407,11 +416,22 @@ function AccountantDashboard() {
       const baseAmount = price * curr.quantity;
       const gstRate = prod ? (prod.gstRate || 18) : 18;
       const raw = baseAmount + baseAmount * (gstRate / 100);
-      const disc = Number(curr.discount) || 0;
-      return acc + Math.max(0, raw - disc);
+      const discPercent = curr.discountPercent !== undefined ? Number(curr.discountPercent) : (curr.discount ? (raw > 0 ? (curr.discount / raw) * 100 : 0) : 0);
+      const discAmount = raw * (discPercent / 100);
+      return acc + Math.max(0, raw - discAmount);
     }, 0);
-    const extra = Number(billExtraCharges) || 0;
-    return { sub, extra, grand: sub + extra };
+    const extraBase = Number(billExtraCharges) || 0;
+    const extraGstRate = Number(billExtraGstRate) || 0;
+    const extraGstAmount = extraBase * (extraGstRate / 100);
+    const extraTotal = extraBase + extraGstAmount;
+    return {
+      sub,
+      extraBase,
+      extraGstRate,
+      extraGstAmount,
+      extra: extraTotal,
+      grand: sub + extraTotal
+    };
   };
 
   const totals = getBillingTotals();
@@ -1112,16 +1132,17 @@ function AccountantDashboard() {
                         <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                           <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                             <tr>
-                              <th className="px-5 py-3 w-[20%]">Product Specifications</th>
-                              <th className="px-5 py-3 w-[10%]">Serial / SKU</th>
+                              <th className="px-4 py-3 w-[18%]">Product Specifications</th>
+                              <th className="px-4 py-3 w-[10%]">Serial / SKU</th>
                               {/* <th className="px-5 py-3 w-[8%] text-right font-semibold">Purchase Price</th> */}
-                              <th className="px-5 py-3 w-[8%] text-center font-semibold">GST %</th>
-                              <th className="px-5 py-3 w-[8%] text-center font-semibold">Qty</th>
-                              <th className="px-5 py-3 w-[10%] text-right font-semibold">Amount (₹)</th>
-                              <th className="px-5 py-3 w-[10%] text-right font-semibold">Discount (₹)</th>
-                              <th className="px-5 py-3 w-[10%] text-right font-semibold">Raw Total</th>
-                              <th className="px-5 py-3 w-[12%] text-right font-semibold">Discounted Total</th>
-                              <th className="px-5 py-3 text-center w-[8%]">Action</th>
+                              <th className="px-4 py-3 w-[7%] text-center font-semibold">GST %</th>
+                              <th className="px-4 py-3 w-[9%] text-center font-semibold">Qty</th>
+                              <th className="px-4 py-3 w-[10%] text-right font-semibold">Amount (₹)</th>
+                              <th className="px-4 py-3 w-[10%] text-center font-semibold">Discount (%)</th>
+                              <th className="px-4 py-3 w-[11%] text-right font-semibold">Discount (₹)</th>
+                              <th className="px-4 py-3 w-[11%] text-right font-semibold">Raw Total</th>
+                              <th className="px-4 py-3 w-[12%] text-right font-semibold">Discounted Total</th>
+                              <th className="px-4 py-3 text-center w-[6%]">Action</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-zinc-100 bg-white text-zinc-800">
@@ -1134,12 +1155,13 @@ function AccountantDashboard() {
                               const sellingPrice = selectedProduct ? (selectedProduct.sellingPrice || selectedProduct.purchasePrice) : 0;
                               const baseAmount = sellingPrice * item.quantity;
                               const rawTotal = baseAmount + baseAmount * (gstRate / 100);
-                              const discount = Number(item.discount) || 0;
-                              const discountedTotal = Math.max(0, rawTotal - discount);
+                              const discPercent = item.discountPercent !== undefined ? Number(item.discountPercent) : (item.discount ? (rawTotal > 0 ? (item.discount / rawTotal) * 100 : 0) : 0);
+                              const discountAmount = rawTotal * (discPercent / 100);
+                              const discountedTotal = Math.max(0, rawTotal - discountAmount);
 
                               return (
                                 <tr key={item.id} className="hover:bg-zinc-50/10 transition-all duration-150" style={{ position: 'relative', zIndex: activeProductDropdownRowId === item.id ? 50 : 1 }}>
-                                  <td className="px-5 py-3 relative overflow-visible">
+                                  <td className="px-4 py-3 relative overflow-visible">
                                     <div className="relative">
                                       <input
                                         type="text"
@@ -1209,16 +1231,16 @@ function AccountantDashboard() {
                                       )}
                                     </div>
                                   </td>
-                                  <td className="px-5 py-3 text-zinc-500 font-mono font-medium text-xs">
+                                  <td className="px-4 py-3 text-zinc-500 font-mono font-medium text-xs">
                                     {serial}
                                   </td>
                                   {/* <td className="px-5 py-3 text-right font-semibold text-zinc-500 font-mono text-xs">
                                     ₹{purchasePrice.toFixed(2)}
                                   </td> */}
-                                  <td className="px-5 py-3 text-center font-semibold text-zinc-500 font-mono text-xs">
+                                  <td className="px-4 py-3 text-center font-semibold text-zinc-500 font-mono text-xs">
                                     {gstRate}%
                                   </td>
-                                  <td className="px-5 py-3">
+                                  <td className="px-4 py-3">
                                     <div className="flex items-center justify-center space-x-1.5">
                                       <input
                                         type="number"
@@ -1232,26 +1254,34 @@ function AccountantDashboard() {
                                       <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">{unit}</span>
                                     </div>
                                   </td>
-                                  <td className="px-5 py-3 text-right font-semibold text-zinc-700 font-mono text-xs">
+                                  <td className="px-4 py-3 text-right font-semibold text-zinc-700 font-mono text-xs">
                                     ₹{baseAmount.toFixed(2)}
                                   </td>
-                                  <td className="px-5 py-3">
-                                    <div className="flex justify-end">
+                                  <td className="px-4 py-3">
+                                    <div className="flex items-center justify-center space-x-1">
                                       <input
                                         type="number"
                                         step="any"
                                         min={0}
-                                        value={item.discount === 0 ? '' : item.discount}
-                                        onChange={(e) => handleRowChange(item.id, 'discount', Number(e.target.value))}
+                                        max={100}
+                                        value={item.discountPercent === undefined ? (item.discount ? Number(((item.discount / (rawTotal || 1)) * 100).toFixed(2)) : '') : (item.discountPercent === 0 ? '' : item.discountPercent)}
+                                        onChange={(e) => {
+                                          const val = e.target.value === '' ? 0 : Number(e.target.value);
+                                          handleRowChange(item.id, 'discountPercent', val);
+                                        }}
                                         placeholder="0"
-                                        className="w-20 px-3 py-2 border border-zinc-250 rounded-xl text-right text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
+                                        className="w-16 px-2 py-1.5 border border-zinc-250 rounded-xl text-center text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
                                       />
+                                      <span className="text-xs font-bold text-zinc-500">%</span>
                                     </div>
                                   </td>
-                                  <td className="px-5 py-3 text-right font-semibold text-zinc-700 font-mono text-xs">
+                                  <td className="px-4 py-3 text-right font-semibold text-amber-600 font-mono text-xs">
+                                    ₹{discountAmount.toFixed(2)}
+                                  </td>
+                                  <td className="px-4 py-3 text-right font-semibold text-zinc-700 font-mono text-xs">
                                     ₹{rawTotal.toFixed(2)}
                                   </td>
-                                  <td className="px-5 py-3 text-right font-black text-zinc-900 font-mono text-xs">
+                                  <td className="px-4 py-3 text-right font-black text-emerald-600 font-mono text-xs">
                                     ₹{discountedTotal.toFixed(2)}
                                   </td>
                                   <td className="px-5 py-3 text-center">
@@ -1270,8 +1300,8 @@ function AccountantDashboard() {
                           </tbody>
                           <tfoot>
                             <tr>
-                              <td colSpan={9} className="px-5 py-3">
-                                <div className="flex justify-between items-center">
+                              <td colSpan={10} className="px-5 py-3">
+                                <div className="flex flex-wrap justify-between items-center gap-3">
                                   <button
                                     type="button"
                                     onClick={handleAddRow}
@@ -1280,17 +1310,32 @@ function AccountantDashboard() {
                                     <FiPlus className="mr-1 h-3 w-3" /> Add Product
                                   </button>
                                   
-                                  <div className="flex items-center space-x-2">
-                                    <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Extra Charges (₹):</span>
-                                    <input
-                                      type="number"
-                                      step="any"
-                                      min={0}
-                                      value={billExtraCharges === 0 ? '' : billExtraCharges}
-                                      onChange={(e) => setBillExtraCharges(Number(e.target.value))}
-                                      placeholder="0"
-                                      className="w-28 px-3 py-1.5 border border-zinc-200 rounded-xl text-right text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
-                                    />
+                                  <div className="flex flex-wrap items-center gap-4">
+                                    <div className="flex items-center space-x-2">
+                                      <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Extra Charges (₹):</span>
+                                      <input
+                                        type="number"
+                                        step="any"
+                                        min={0}
+                                        value={billExtraCharges === 0 ? '' : billExtraCharges}
+                                        onChange={(e) => setBillExtraCharges(Number(e.target.value))}
+                                        placeholder="0"
+                                        className="w-28 px-3 py-1.5 border border-zinc-200 rounded-xl text-right text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
+                                      />
+                                    </div>
+
+                                    <div className="flex items-center space-x-2">
+                                      <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Extra GST:</span>
+                                      <select
+                                        value={billExtraGstRate}
+                                        onChange={(e) => setBillExtraGstRate(Number(e.target.value))}
+                                        className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500 transition-colors shadow-2xs cursor-pointer font-mono"
+                                      >
+                                        <option value={18}>18% GST</option>
+                                        <option value={5}>5% GST</option>
+                                        <option value={0}>0% GST</option>
+                                      </select>
+                                    </div>
                                   </div>
                                 </div>
                               </td>
@@ -1303,7 +1348,7 @@ function AccountantDashboard() {
 
                   {/* Modal Footer */}
                   <div className="p-5 border-t border-zinc-150 bg-zinc-50/30 flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <div className="flex space-x-6 text-xs text-zinc-500 font-medium">
+                    <div className="flex flex-wrap items-center gap-5 text-xs text-zinc-500 font-medium">
                       <div>
                         <span>Subtotal: </span>
                         <span className="font-bold text-zinc-800 font-mono">₹{totals.sub.toFixed(2)}</span>
