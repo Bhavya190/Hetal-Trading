@@ -3,12 +3,28 @@ import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
 
+let isColumnChecked = false;
+
+async function ensurePurchaseColumnExist() {
+  if (isColumnChecked) return;
+  try {
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "extra_charges" DOUBLE PRECISION DEFAULT 0;
+    `);
+    isColumnChecked = true;
+  } catch (err) {
+    console.warn('Auto-create Purchase extra_charges column note:', err);
+  }
+}
+
 export async function GET(req: NextRequest) {
   try {
     const currentUser = await getUserFromReq(req);
     if (!currentUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+
+    await ensurePurchaseColumnExist();
 
     const purchases = await prisma.purchase.findMany({
       include: {
@@ -37,7 +53,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
     }
 
-    const { date, productId, vendorId, quantity, totalAmount } = await req.json();
+    await ensurePurchaseColumnExist();
+
+    const body = await req.json();
+    const { date, productId, vendorId, quantity, totalAmount } = body;
+    const extraChargesVal = Number(body.extraCharges) || 0;
 
     const qtyVal = Number(quantity);
     const amountVal = Number(totalAmount);
@@ -80,6 +100,7 @@ export async function POST(req: NextRequest) {
           productId: Number(productId),
           vendorId: Number(vendorId),
           quantity: qtyVal,
+          extraCharges: extraChargesVal,
           totalAmount: amountVal,
         },
         include: {
@@ -96,7 +117,7 @@ export async function POST(req: NextRequest) {
       data: {
         userId: currentUser.id,
         action: 'CREATE_PURCHASE_SUCCESS',
-        meta: { purchaseId: purchase.id, productId, vendorId, quantity: qtyVal, totalAmount: amountVal },
+        meta: { purchaseId: purchase.id, productId, vendorId, quantity: qtyVal, extraCharges: extraChargesVal, totalAmount: amountVal },
       },
     });
 

@@ -95,6 +95,7 @@ interface PurchaseData {
   vendorId: number;
   vendor: VendorData;
   quantity: number;
+  extraCharges?: number;
   totalAmount: number;
   createdAt?: string;
 }
@@ -233,6 +234,8 @@ function AdminDashboard() {
     vendorId: '',
     quantity: '',
     totalAmount: '',
+    extraCharges: '',
+    extraGstRate: 18,
   });
   const [purchaseError, setPurchaseError] = useState('');
 
@@ -653,6 +656,8 @@ function AdminDashboard() {
         vendorId: '',
         quantity: '',
         totalAmount: '',
+        extraCharges: '',
+        extraGstRate: 18,
       });
       setPurchaseError('');
       setPurchaseProductSearch('');
@@ -772,6 +777,30 @@ function AdminDashboard() {
         inventory: Number(productForm.inventory),
       });
     }
+  };
+
+  const handlePurchaseSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPurchaseError('');
+    if (!purchaseForm.productId || !purchaseForm.vendorId || !purchaseForm.quantity || !purchaseForm.totalAmount) {
+      setPurchaseError('Please select product, vendor, quantity, and total paid amount');
+      return;
+    }
+    const baseAmt = Number(purchaseForm.totalAmount) || 0;
+    const extraBase = Number(purchaseForm.extraCharges) || 0;
+    const extraGstRate = Number(purchaseForm.extraGstRate) || 0;
+    const extraGstAmount = extraBase * (extraGstRate / 100);
+    const totalExtraWithGst = extraBase + extraGstAmount;
+    const finalNetTotal = baseAmt + totalExtraWithGst;
+
+    createPurchaseMutation.mutate({
+      date: purchaseForm.date,
+      productId: Number(purchaseForm.productId),
+      vendorId: Number(purchaseForm.vendorId),
+      quantity: Number(purchaseForm.quantity),
+      totalAmount: finalNetTotal,
+      extraCharges: totalExtraWithGst,
+    });
   };
 
   const handlePaymentSubmit = (e: React.FormEvent) => {
@@ -1274,21 +1303,6 @@ function AdminDashboard() {
     } else {
       createVendorMutation.mutate(vendorForm);
     }
-  };
-
-  const handlePurchaseSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!purchaseForm.productId || !purchaseForm.vendorId || !purchaseForm.quantity || !purchaseForm.totalAmount) {
-      setPurchaseError('All purchase fields are required');
-      return;
-    }
-    createPurchaseMutation.mutate({
-      date: purchaseForm.date,
-      productId: Number(purchaseForm.productId),
-      vendorId: Number(purchaseForm.vendorId),
-      quantity: Number(purchaseForm.quantity),
-      totalAmount: Number(purchaseForm.totalAmount),
-    });
   };
 
   const getTabTitle = () => {
@@ -2790,11 +2804,17 @@ function AdminDashboard() {
                               key={p.id}
                               type="button"
                               onClick={() => {
+                                const selGstRate = (p.gstRate !== undefined) ? Number(p.gstRate) : 18;
+                                const qtyNum = Number(purchaseForm.quantity) || 1;
+                                const baseCost = qtyNum * p.purchasePrice;
+                                const gstCost = baseCost * (selGstRate / 100);
+                                const totalPaidWithGst = baseCost + gstCost;
+
                                 setPurchaseForm({
                                   ...purchaseForm,
                                   productId: p.id.toString(),
-                                  // Auto-calculate default amount
-                                  totalAmount: purchaseForm.quantity ? (Number(purchaseForm.quantity) * p.purchasePrice).toFixed(2) : ''
+                                  quantity: purchaseForm.quantity || '1',
+                                  totalAmount: totalPaidWithGst.toFixed(2)
                                 });
                                 setPurchaseProductSearch(`${p.name} (#${p.serialNumber})`);
                                 setIsPurchaseProductDropdownOpen(false);
@@ -2837,6 +2857,9 @@ function AdminDashboard() {
                 {(() => {
                   const selProd = products.find(p => p.id === Number(purchaseForm.productId));
                   if (!selProd) return null;
+                  const gstRate = (selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                  const unitWithGst = selProd.purchasePrice * (1 + (gstRate / 100));
+
                   return (
                     <div className="bg-zinc-50 border border-zinc-200/80 rounded-xl p-3 text-xs space-y-1 font-semibold text-zinc-700">
                       <div className="flex justify-between">
@@ -2852,8 +2875,16 @@ function AdminDashboard() {
                         <span className="text-zinc-900">{selProd.inventory} {selProd.unit}s</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[10px] text-zinc-400 uppercase">Base Purchase Price:</span>
-                        <span className="text-indigo-650">₹{selProd.purchasePrice.toFixed(2)}</span>
+                        <span className="text-[10px] text-zinc-400 uppercase">Base Price (excl. GST):</span>
+                        <span className="text-zinc-800">₹{selProd.purchasePrice.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[10px] text-zinc-400 uppercase">Product GST Rate:</span>
+                        <span className="text-emerald-700 font-bold">{gstRate}% GST</span>
+                      </div>
+                      <div className="flex justify-between pt-1 border-t border-zinc-200">
+                        <span className="text-[10px] text-indigo-600 uppercase font-bold">Cost per unit (inc. GST):</span>
+                        <span className="text-indigo-700 font-bold font-mono">₹{unitWithGst.toFixed(2)} / {selProd.unit}</span>
                       </div>
                     </div>
                   );
@@ -2962,7 +2993,13 @@ function AdminDashboard() {
                       onChange={(e) => {
                         const qty = e.target.value;
                         const prod = products.find(p => p.id === Number(purchaseForm.productId));
-                        const amt = (prod && qty) ? (Number(qty) * prod.purchasePrice).toFixed(2) : '';
+                        let amt = '';
+                        if (prod && qty) {
+                          const selGstRate = (prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
+                          const baseCost = Number(qty) * prod.purchasePrice;
+                          const gstCost = baseCost * (selGstRate / 100);
+                          amt = (baseCost + gstCost).toFixed(2);
+                        }
                         setPurchaseForm({
                           ...purchaseForm,
                           quantity: qty,
@@ -2990,6 +3027,93 @@ function AdminDashboard() {
                   </div>
                 </div>
 
+                {/* Extra Charges & Extra GST Rate */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-600 mb-1.5">
+                      Extra Charges (₹)
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      placeholder="e.g. 200"
+                      value={purchaseForm.extraCharges}
+                      onChange={(e) => setPurchaseForm({ ...purchaseForm, extraCharges: e.target.value })}
+                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-600 mb-1.5">
+                      Extra Charges GST
+                    </label>
+                    <select
+                      value={purchaseForm.extraGstRate}
+                      onChange={(e) => setPurchaseForm({ ...purchaseForm, extraGstRate: Number(e.target.value) })}
+                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-bold text-zinc-800 bg-white cursor-pointer"
+                    >
+                      <option value={0}>0% GST</option>
+                      <option value={5}>5% GST</option>
+                      <option value={18}>18% GST</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Live Purchase Calculation Summary */}
+                {(() => {
+                  const selProd = products.find(p => p.id === Number(purchaseForm.productId));
+                  const qty = Number(purchaseForm.quantity) || 0;
+                  const totalPaidInput = Number(purchaseForm.totalAmount) || 0;
+                  const extraBase = Number(purchaseForm.extraCharges) || 0;
+                  const extraGstRate = Number(purchaseForm.extraGstRate) || 0;
+                  const extraGstAmount = extraBase * (extraGstRate / 100);
+                  const totalExtraWithGst = extraBase + extraGstAmount;
+                  const finalBillTotal = totalPaidInput + totalExtraWithGst;
+
+                  if (totalPaidInput <= 0 && extraBase <= 0) return null;
+
+                  const gstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                  const baseCost = selProd ? (qty * selProd.purchasePrice) : (totalPaidInput / (1 + (gstRate / 100)));
+                  const productGstAmount = selProd ? (baseCost * (gstRate / 100)) : (totalPaidInput - baseCost);
+
+                  return (
+                    <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-3.5 text-xs space-y-1.5 font-semibold text-zinc-800">
+                      <div className="flex justify-between text-zinc-600">
+                        <span>Product Base (excl. GST):</span>
+                        <span className="font-mono font-bold text-zinc-900">₹{baseCost.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between text-emerald-700">
+                        <span>Product GST ({gstRate}%):</span>
+                        <span className="font-mono font-bold">+ ₹{productGstAmount.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between text-indigo-900 font-bold pt-1 border-t border-indigo-100">
+                        <span>Product Total Paid (inc. GST):</span>
+                        <span className="font-mono">₹{totalPaidInput.toFixed(2)}</span>
+                      </div>
+                      {extraBase > 0 && (
+                        <>
+                          <div className="flex justify-between text-amber-700 pt-1 border-t border-zinc-200/60">
+                            <span>Extra Charges Base:</span>
+                            <span className="font-mono font-bold">₹{extraBase.toFixed(2)}</span>
+                          </div>
+                          <div className="flex justify-between text-amber-700">
+                            <span>Extra Charges GST ({extraGstRate}%):</span>
+                            <span className="font-mono font-bold">+ ₹{extraGstAmount.toFixed(2)}</span>
+                          </div>
+                          <div className="flex justify-between text-amber-800 font-bold">
+                            <span>Total Extra (inc. GST):</span>
+                            <span className="font-mono">₹{totalExtraWithGst.toFixed(2)}</span>
+                          </div>
+                        </>
+                      )}
+                      <div className="flex justify-between text-indigo-950 font-extrabold text-sm pt-1.5 border-t border-indigo-200">
+                        <span>Grand Purchase Bill Total:</span>
+                        <span className="font-mono text-indigo-700">₹{finalBillTotal.toFixed(2)}</span>
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {/* Form Actions */}
                 <div className="flex space-x-3 pt-2">
                   <button
@@ -3001,6 +3125,8 @@ function AdminDashboard() {
                         vendorId: '',
                         quantity: '',
                         totalAmount: '',
+                        extraCharges: '',
+                        extraGstRate: 18,
                       });
                       setPurchaseProductSearch('');
                       setPurchaseVendorSearch('');
@@ -3113,7 +3239,10 @@ function AdminDashboard() {
                               {purchase.quantity} {purchase.product.unit}s
                             </td>
                             <td className="px-4 py-3 text-right font-mono font-bold text-zinc-900 text-xs">
-                              ₹{purchase.totalAmount.toFixed(2)}
+                              <div>₹{purchase.totalAmount.toFixed(2)}</div>
+                              {Boolean(purchase.extraCharges && purchase.extraCharges > 0) && (
+                                <div className="text-[10px] text-amber-600 font-medium">(Inc. ₹{(purchase.extraCharges || 0).toFixed(2)} extra)</div>
+                              )}
                             </td>
                             <td className="px-4 py-3 text-right">
                               <button
