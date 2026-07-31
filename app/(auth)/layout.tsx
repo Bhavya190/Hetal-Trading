@@ -15,7 +15,7 @@ export default function AuthLayout({
 
   if (!isMounted) {
     return (
-      <div className="min-h-screen bg-gradient-to-tr from-zinc-50 via-zinc-50 to-indigo-50/40 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans relative overflow-hidden">
+      <div suppressHydrationWarning className="min-h-screen bg-gradient-to-tr from-zinc-50 via-zinc-50 to-indigo-50/40 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans relative overflow-hidden">
         <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10">
           <div className="flex items-center justify-center space-x-2.5">
             <img src="/LOGO-1.jpeg" alt="Logo" className="h-11 w-11 rounded-xl shadow-md object-cover" />
@@ -42,7 +42,7 @@ export default function AuthLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-tr from-zinc-50 via-zinc-50 to-indigo-50/40 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans relative overflow-hidden">
+    <div suppressHydrationWarning className="min-h-screen bg-gradient-to-tr from-zinc-50 via-zinc-50 to-indigo-50/40 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans relative overflow-hidden">
       <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] rounded-full bg-violet-200/20 blur-3xl -z-10 animate-pulse duration-[6000ms]" />
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10">

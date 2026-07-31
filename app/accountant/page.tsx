@@ -14,6 +14,7 @@ import {
   FiBox,
   FiUsers,
   FiPlus,
+  FiEdit,
   FiTrash2,
   FiLoader,
   FiCheckCircle,
@@ -80,11 +81,25 @@ function AccountantDashboard() {
   const [billingDept, setBillingDept] = useState<'RE' | 'PHD'>('RE');
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
   
-  // Daily Entry States
+  // Daily Entry & Edit Sale States
   const [isDailyEntryModalOpen, setIsDailyEntryModalOpen] = useState(false);
+  const [isEditSaleModalOpen, setIsEditSaleModalOpen] = useState(false);
+  const [editingSale, setEditingSale] = useState<any | null>(null);
+  const [editSaleForm, setEditSaleForm] = useState({
+    date: '',
+    billNumber: '',
+    productId: '',
+    clientId: '',
+    quantity: 1,
+    amount: 0,
+    extraCharges: 0,
+    isPaid: false,
+  });
   const [editSaleError, setEditSaleError] = useState('');
   const [editSaleProductSearch, setEditSaleProductSearch] = useState('');
   const [isEditSaleProductDropdownOpen, setIsEditSaleProductDropdownOpen] = useState(false);
+  const [editSaleClientSearch, setEditSaleClientSearch] = useState('');
+  const [isEditSaleClientDropdownOpen, setIsEditSaleClientDropdownOpen] = useState(false);
   const [isLedgerReportModalOpen, setIsLedgerReportModalOpen] = useState(false);
   const [billingClientId, setBillingClientId] = useState('');
   const [billNumber, setBillNumber] = useState('');
@@ -180,19 +195,27 @@ function AccountantDashboard() {
   const totalClients = clients?.length || 0;
   const totalProducts = products?.length || 0;
 
-  // Total Due Payment (Sum of amount + extraCharges - receivedAmount for unpaid sales)
-  const totalDuePayment = salesHistoryList
-    .filter((s) => !s.isPaid)
-    .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0);
-
-  // Revenue this month
+  // Monthly Sales filtering
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
   const monthlySales = salesHistoryList.filter((s) => {
     const d = new Date(s.date);
     return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
   });
-  const monthlyRevenue = monthlySales.reduce((sum, s) => sum + s.amount + s.extraCharges, 0);
+
+  // 1. Total Products = totalProducts
+  // 2. Total Customers = totalClients
+  // 3. Total Sale of Month (Total invoiced amount for current month sales)
+  const totalSaleOfMonth = Math.round(monthlySales.reduce((sum, s) => sum + s.amount + s.extraCharges, 0));
+
+  // 4. Total Month Revenue (Total received payments for current month sales)
+  const totalMonthRevenue = Math.round(monthlySales.reduce((sum, s) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0));
+
+  // 5. Total Due Payment of Month (Total outstanding dues for current month sales)
+  const totalDuePaymentOfMonth = Math.round(monthlySales.filter((s) => !s.isPaid).reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0));
+
+  // Overall Total Due Payment across all time
+  const totalDuePayment = Math.round(salesHistoryList.filter((s) => !s.isPaid).reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0));
 
   // Profit calculation (Sale amount + extra charges - cost price calculated using product purchasePrice)
   const monthlyProfit = monthlySales.reduce((sum, s) => {
@@ -284,6 +307,60 @@ function AccountantDashboard() {
       queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
     }
   });
+
+  // Update Sale Mutation
+  const updateSaleMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await axios.put('/api/sales', { ...data, isFullEdit: true });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      setIsEditSaleModalOpen(false);
+      setEditingSale(null);
+      setEditSaleError('');
+    },
+    onError: (err: any) => {
+      setEditSaleError(err.response?.data?.error || 'Failed to update sales record');
+    }
+  });
+
+  const openEditSale = (sale: any) => {
+    setEditingSale(sale);
+    setEditSaleForm({
+      date: new Date(sale.date).toISOString().split('T')[0],
+      billNumber: sale.billNumber,
+      productId: sale.productId.toString(),
+      clientId: sale.clientId.toString(),
+      quantity: sale.quantity,
+      amount: sale.amount,
+      extraCharges: sale.extraCharges,
+      isPaid: sale.isPaid
+    });
+    setEditSaleProductSearch(sale.product.name);
+    setEditSaleClientSearch(sale.client.name);
+    setEditSaleError('');
+    setIsEditSaleModalOpen(true);
+  };
+
+  const handleEditSaleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setEditSaleError('');
+    if (!editSaleForm.productId || !editSaleForm.clientId || !editSaleForm.billNumber || !editSaleForm.date) {
+      setEditSaleError('Please verify all fields are completed.');
+      return;
+    }
+    if (editSaleForm.quantity <= 0) {
+      setEditSaleError('Quantity must be greater than 0.');
+      return;
+    }
+    updateSaleMutation.mutate({
+      saleId: editingSale.id,
+      ...editSaleForm
+    });
+  };
 
   const generateBillMutation = useMutation({
     mutationFn: async (data: { billNumber: string; clientId: string; items: any[]; date: string }) => {
@@ -756,7 +833,21 @@ function AccountantDashboard() {
         <div className="space-y-8 animate-in fade-in duration-300">
           {/* Dashboard Summary KPI Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
-            {/* KPI 1: Clients */}
+            {/* 1. Total Products */}
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
+              <div className="flex justify-between items-center">
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">Total Products</span>
+                <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
+                  <FiBox className="h-4.5 w-4.5" />
+                </div>
+              </div>
+              <div className="mt-4">
+                <span className="text-2xl font-black text-zinc-900 leading-none">{totalProducts}</span>
+                <p className="text-[10px] text-zinc-400 mt-1 font-semibold">Specifications Catalog</p>
+              </div>
+            </div>
+
+            {/* 2. Total Customers */}
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
               <div className="flex justify-between items-center">
                 <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">Total Customers</span>
@@ -770,65 +861,51 @@ function AccountantDashboard() {
               </div>
             </div>
 
-            {/* KPI 2: Products */}
+            {/* 3. Total Sale of Month */}
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
               <div className="flex justify-between items-center">
-                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">Total Products</span>
-                <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
-                  <FiBox className="h-4.5 w-4.5" />
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-600">Total Sale of Month</span>
+                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                  <FiShoppingBag className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="mt-4">
-                <span className="text-2xl font-black text-zinc-900 leading-none">{totalProducts}</span>
-                <p className="text-[10px] text-zinc-400 mt-1 font-semibold">Specifications catalog</p>
-              </div>
-            </div>
-
-            {/* KPI 3: Due Payment */}
-            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
-              <div className="flex justify-between items-center">
-                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-600">Due Payment</span>
-                <div className="p-2 rounded-xl bg-rose-50 text-rose-600">
-                  <FiAlertCircle className="h-4.5 w-4.5" />
-                </div>
-              </div>
-              <div className="mt-4">
-                <span className="text-2xl font-black text-rose-600 font-mono leading-none">
-                  ₹{totalDuePayment.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                <span className="text-2xl font-black text-indigo-600 font-mono leading-none">
+                  ₹{totalSaleOfMonth.toLocaleString()}
                 </span>
-                <p className="text-[10px] text-rose-500 font-bold mt-1 uppercase tracking-wider">Total Outstanding</p>
+                <p className="text-[10px] text-indigo-500 font-bold mt-1 uppercase tracking-wider">Current Month Sales</p>
               </div>
             </div>
 
-            {/* KPI 4: Monthly Revenue */}
+            {/* 4. Total Month Revenue */}
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
               <div className="flex justify-between items-center">
-                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-600">Month's Revenue</span>
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-600">Total Month Revenue</span>
                 <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
                   <FiDollarSign className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="mt-4">
                 <span className="text-2xl font-black text-emerald-600 font-mono leading-none">
-                  ₹{monthlyRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  ₹{totalMonthRevenue.toLocaleString()}
                 </span>
-                <p className="text-[10px] text-zinc-400 mt-1 font-semibold">Current Calendar Month</p>
+                <p className="text-[10px] text-zinc-400 mt-1 font-semibold font-bold text-emerald-500 uppercase tracking-wider">Payments Received</p>
               </div>
             </div>
 
-            {/* KPI 5: Month's Profit */}
+            {/* 5. Total Due Payment of Month */}
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
               <div className="flex justify-between items-center">
-                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-600">Total Month Profit</span>
-                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
-                  <FiTrendingUp className="h-4.5 w-4.5" />
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-600">Total Due Payment of Month</span>
+                <div className="p-2 rounded-xl bg-rose-50 text-rose-600">
+                  <FiAlertCircle className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="mt-4">
-                <span className="text-2xl font-black text-indigo-600 font-mono leading-none">
-                  ₹{monthlyProfit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                <span className="text-2xl font-black text-rose-600 font-mono leading-none">
+                  ₹{totalDuePaymentOfMonth.toLocaleString()}
                 </span>
-                <p className="text-[10px] text-indigo-500 font-bold mt-1 uppercase tracking-wider">Net Profit (Margin)</p>
+                <p className="text-[10px] text-rose-500 font-bold mt-1 uppercase tracking-wider">Month Dues Balance</p>
               </div>
             </div>
           </div>
@@ -950,6 +1027,7 @@ function AccountantDashboard() {
                       <th className="px-3 py-2 text-right">Extra Charges</th>
                       <th className="px-3 py-2 text-right">Total Price</th>
                       <th className="px-3 py-2 text-center">Status</th>
+                      <th className="px-3 py-2 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
@@ -968,12 +1046,12 @@ function AccountantDashboard() {
                           <td className="px-3 py-2 font-medium text-zinc-700">{sale.product.name} ({sale.product.productFrom})</td>
                           <td className="px-3 py-2 text-center font-mono text-xs">{gstRate}%</td>
                           <td className="px-3 py-2 text-right font-mono font-bold text-xs">{sale.quantity}</td>
-                          <td className="px-3 py-2 text-right font-mono text-xs">₹{baseAmount.toFixed(2)}</td>
-                          <td className="px-3 py-2 text-right font-mono text-xs">₹{rawTotal.toFixed(2)}</td>
-                          <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs">₹{discount.toFixed(2)}</td>
-                          <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">₹{sale.amount.toFixed(2)}</td>
-                          <td className="px-3 py-2 text-right font-mono text-xs">₹{sale.extraCharges.toFixed(2)}</td>
-                          <td className="px-3 py-2 text-right font-bold font-mono text-xs">₹{rowTotal.toFixed(2)}</td>
+                          <td className="px-3 py-2 text-right font-mono text-xs">₹{Math.round(baseAmount)}</td>
+                          <td className="px-3 py-2 text-right font-mono text-xs">₹{Math.round(rawTotal)}</td>
+                          <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs">₹{Math.round(discount)}</td>
+                          <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">₹{Math.round(sale.amount)}</td>
+                          <td className="px-3 py-2 text-right font-mono text-xs">₹{Math.round(sale.extraCharges)}</td>
+                          <td className="px-3 py-2 text-right font-bold font-mono text-xs">₹{Math.round(rowTotal)}</td>
                           <td className="px-3 py-2 text-center">
                             <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${
                               sale.isPaid
@@ -982,6 +1060,15 @@ function AccountantDashboard() {
                             }`}>
                               {sale.isPaid ? 'PAID' : 'DUE'}
                             </span>
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <button
+                              onClick={() => openEditSale(sale)}
+                              className="p-1.5 text-blue-650 hover:bg-blue-50 hover:text-blue-800 rounded-xl transition-all cursor-pointer"
+                              title="Edit sale entry"
+                            >
+                              <FiEdit className="h-4 w-4" />
+                            </button>
                           </td>
                         </tr>
                       );
@@ -1873,6 +1960,13 @@ function AccountantDashboard() {
                               <td className="px-3 py-2 text-right no-print">
                                 <div className="flex items-center justify-end space-x-2">
                                   <button
+                                    onClick={() => openEditSale(sale)}
+                                    className="p-1.5 border border-zinc-200 hover:border-blue-300 hover:bg-blue-50/20 text-blue-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
+                                    title="Edit Sale Entry Details"
+                                  >
+                                    <FiEdit className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
                                     onClick={() => shareWhatsApp(sale)}
                                     className="p-1.5 border border-zinc-200 hover:border-emerald-300 hover:bg-emerald-50/20 text-emerald-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
                                     title="Share Invoice on WhatsApp"
@@ -2498,6 +2592,264 @@ function AccountantDashboard() {
                     <FiLoader className="mr-2 animate-spin" />
                   )}
                   Save Client
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modify Sale Entry Modal */}
+      {isEditSaleModalOpen && editingSale && (
+        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-zinc-150 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/50">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Modify Sale Entry</h3>
+                <p className="text-2xs text-zinc-400 mt-1">Update details for Bill #{editingSale.billNumber}</p>
+              </div>
+              <button
+                onClick={() => {
+                  setIsEditSaleModalOpen(false);
+                  setEditingSale(null);
+                }}
+                className="text-zinc-400 hover:text-zinc-800 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleEditSaleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+              {editSaleError && (
+                <div className="bg-rose-50 text-rose-800 p-3 rounded-xl font-semibold border border-rose-100">
+                  {editSaleError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Bill Number
+                  </label>
+                  <input
+                    type="text"
+                    value={editSaleForm.billNumber}
+                    onChange={(e) => setEditSaleForm({ ...editSaleForm, billNumber: e.target.value })}
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-800 bg-white"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Date
+                  </label>
+                  <input
+                    type="date"
+                    value={editSaleForm.date}
+                    onChange={(e) => setEditSaleForm({ ...editSaleForm, date: e.target.value })}
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-800 bg-white"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Client Selection (Searchable Dropdown) */}
+              <div className="relative">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Customer
+                </label>
+                <input
+                  type="text"
+                  placeholder="Search customer by name..."
+                  value={
+                    isEditSaleClientDropdownOpen
+                      ? editSaleClientSearch
+                      : ((clients || []).find((c) => c.id === Number(editSaleForm.clientId))?.name || '')
+                  }
+                  onFocus={() => {
+                    setIsEditSaleClientDropdownOpen(true);
+                    setEditSaleClientSearch('');
+                  }}
+                  onChange={(e) => setEditSaleClientSearch(e.target.value)}
+                  onBlur={() => setTimeout(() => setIsEditSaleClientDropdownOpen(false), 200)}
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
+                  required
+                />
+                {isEditSaleClientDropdownOpen && (
+                  <div className="absolute left-0 mt-1.5 w-full bg-white border border-zinc-200 rounded-xl shadow-2xl z-[200] max-h-40 overflow-y-auto divide-y divide-zinc-100 py-1">
+                    {(clients || [])
+                      .filter((c) => c.name.toLowerCase().includes(editSaleClientSearch.toLowerCase()) || c.mobileNumber.includes(editSaleClientSearch))
+                      .map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onMouseDown={() => {
+                            setEditSaleForm({ ...editSaleForm, clientId: c.id.toString() });
+                            setEditSaleClientSearch(c.name);
+                            setIsEditSaleClientDropdownOpen(false);
+                          }}
+                          className="w-full px-4 py-2 text-left text-xs font-semibold hover:bg-indigo-50/70 text-zinc-800 hover:text-indigo-900 flex flex-col cursor-pointer"
+                        >
+                          <span className="font-bold text-zinc-900">{c.name}</span>
+                          <span className="text-[10px] text-zinc-400 font-mono">{c.mobileNumber}</span>
+                        </button>
+                      ))}
+                    {(clients || []).filter((c) => c.name.toLowerCase().includes(editSaleClientSearch.toLowerCase()) || c.mobileNumber.includes(editSaleClientSearch)).length === 0 && (
+                      <div className="px-4 py-3 text-xs text-zinc-400 italic text-center">No matching clients</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Product Selection (Searchable Dropdown) */}
+              <div className="relative">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Product Spec / Company
+                </label>
+                <input
+                  type="text"
+                  placeholder="Search product..."
+                  value={
+                    isEditSaleProductDropdownOpen
+                      ? editSaleProductSearch
+                      : ((products || []).find((p) => p.id === Number(editSaleForm.productId))?.name || '')
+                  }
+                  onFocus={() => {
+                    setIsEditSaleProductDropdownOpen(true);
+                    setEditSaleProductSearch('');
+                  }}
+                  onChange={(e) => setEditSaleProductSearch(e.target.value)}
+                  onBlur={() => setTimeout(() => setIsEditSaleProductDropdownOpen(false), 200)}
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
+                  required
+                />
+                {isEditSaleProductDropdownOpen && (
+                  <div className="absolute left-0 mt-1.5 w-full bg-white border border-zinc-200 rounded-xl shadow-2xl z-[200] max-h-40 overflow-y-auto divide-y divide-zinc-100 py-1">
+                    {(products || [])
+                      .filter((p) => p.name.toLowerCase().includes(editSaleProductSearch.toLowerCase()) || p.serialNumber.toLowerCase().includes(editSaleProductSearch.toLowerCase()))
+                      .map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onMouseDown={() => {
+                            setEditSaleForm({ 
+                              ...editSaleForm, 
+                              productId: p.id.toString(),
+                              amount: editSaleForm.quantity * p.purchasePrice 
+                            });
+                            setEditSaleProductSearch(p.name);
+                            setIsEditSaleProductDropdownOpen(false);
+                          }}
+                          className="w-full px-4 py-2.5 text-left text-xs font-semibold hover:bg-indigo-50/70 text-zinc-850 hover:text-indigo-900 flex flex-col cursor-pointer"
+                        >
+                          <div className="flex justify-between items-center">
+                            <span className="font-bold text-zinc-900">{p.name}</span>
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-zinc-150 text-zinc-650 font-bold uppercase">{p.productFrom}</span>
+                          </div>
+                          <div className="flex justify-between items-center text-[10px] text-zinc-500 mt-0.5">
+                            <span>₹{p.purchasePrice.toFixed(2)} / {p.unit}</span>
+                            <span>Stock: {p.inventory}</span>
+                          </div>
+                        </button>
+                      ))}
+                    {(products || []).filter((p) => p.name.toLowerCase().includes(editSaleProductSearch.toLowerCase()) || p.serialNumber.toLowerCase().includes(editSaleProductSearch.toLowerCase())).length === 0 && (
+                      <div className="px-4 py-3 text-xs text-zinc-400 italic text-center">No matching products</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Quantity
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    min={0.01}
+                    value={editSaleForm.quantity}
+                    onChange={(e) => {
+                      const qty = Number(e.target.value);
+                      const p = (products || []).find((prod) => prod.id === Number(editSaleForm.productId));
+                      const rate = p ? p.purchasePrice : 0;
+                      setEditSaleForm({ 
+                        ...editSaleForm, 
+                        quantity: qty,
+                        amount: Math.round(qty * rate)
+                      });
+                    }}
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-800 bg-white text-right"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Amount (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    min={0}
+                    value={editSaleForm.amount}
+                    onChange={(e) => setEditSaleForm({ ...editSaleForm, amount: Math.round(Number(e.target.value)) })}
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-855 bg-white text-right"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Extra Charges (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    min={0}
+                    value={editSaleForm.extraCharges}
+                    onChange={(e) => setEditSaleForm({ ...editSaleForm, extraCharges: Math.round(Number(e.target.value)) })}
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-800 bg-white text-right"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Status Paid vs Due toggle */}
+              <div className="flex items-center space-x-2.5 pt-2">
+                <input
+                  type="checkbox"
+                  id="editSaleIsPaid"
+                  checked={editSaleForm.isPaid}
+                  onChange={(e) => setEditSaleForm({ ...editSaleForm, isPaid: e.target.checked })}
+                  className="h-4.5 w-4.5 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500/25 transition-all cursor-pointer"
+                />
+                <label htmlFor="editSaleIsPaid" className="text-xs font-bold text-zinc-700 cursor-pointer select-none">
+                  Mark this transaction as Fully Paid (PAID)
+                </label>
+              </div>
+
+              <div className="pt-4 border-t border-zinc-150 flex space-x-3 justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditSaleModalOpen(false);
+                    setEditingSale(null);
+                  }}
+                  className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 font-bold rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={updateSaleMutation.isPending}
+                  className="flex items-center px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-bold rounded-xl shadow transition-colors cursor-pointer"
+                >
+                  {updateSaleMutation.isPending && (
+                    <FiLoader className="mr-1.5 animate-spin h-3.5 w-3.5" />
+                  )}
+                  Save Changes
                 </button>
               </div>
             </form>
