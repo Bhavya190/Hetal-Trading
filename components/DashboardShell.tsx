@@ -84,6 +84,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
       case 'MARKETING':
         return [
           { name: 'Dashboard', href: '/marketing', tab: 'dashboard', icon: FiActivity },
+          { name: 'Inventory', href: '/marketing/inventory', tab: 'inventory', icon: FiBox },
           { name: 'Ledger', href: '/marketing/bills', tab: 'bills', icon: FiShoppingBag },
         ];
       default:

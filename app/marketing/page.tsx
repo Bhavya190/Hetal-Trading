@@ -25,7 +25,9 @@ import {
   FiPrinter,
   FiShare2,
   FiX,
-  FiUser
+  FiUser,
+  FiBox,
+  FiLayers
 } from 'react-icons/fi';
 
 interface ClientData {
@@ -36,6 +38,18 @@ interface ClientData {
   state: string;
   pincode: string;
   maxDueDays: number;
+}
+
+interface Product {
+  id: number;
+  name: string;
+  serialNumber: string;
+  purchasePrice: number;
+  sellingPrice?: number;
+  gstRate?: number;
+  unit: string;
+  productFrom: 'RE' | 'PHD';
+  inventory: number;
 }
 
 function MarketingDashboard() {
@@ -82,6 +96,10 @@ function MarketingDashboard() {
   // Client search query state
   const [clientSearchQuery, setClientSearchQuery] = useState('');
 
+  // Inventory search & filter state
+  const [inventorySearchQuery, setInventorySearchQuery] = useState('');
+  const [inventoryDeptFilter, setInventoryDeptFilter] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+
   // Fetch Clients list
   const { data: clients = [], isLoading: clientsLoading } = useQuery<ClientData[]>({
     queryKey: ['clients'],
@@ -109,6 +127,15 @@ function MarketingDashboard() {
       return res.data;
     },
     enabled: !!selectedClientForBills,
+  });
+
+  // Fetch Products list
+  const { data: products = [], isLoading: productsLoading } = useQuery<Product[]>({
+    queryKey: ['products'],
+    queryFn: async () => {
+      const res = await axios.get('/api/products');
+      return res.data;
+    },
   });
 
   // Create Client Mutation
@@ -369,13 +396,15 @@ function MarketingDashboard() {
         return 'Bills & Invoices Ledger';
       case 'clients':
         return 'Customers directory';
+        return 'Customer Directory';
       default:
-        return 'Marketing Desk';
+        return 'Marketing Portal';
     }
   };
 
   return (
     <DashboardShell title={getTabTitle()}>
+      
       {/* 1. Dashboard Tab */}
       {activeTab === 'dashboard' && (
         <div className="space-y-6 animate-in fade-in duration-300">
@@ -529,7 +558,203 @@ function MarketingDashboard() {
         </div>
       )}
 
-{/* 2. Bills Tab */}
+      {/* 2. Inventory Stock Tab */}
+      {activeTab === 'inventory' && (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          {/* Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col justify-between">
+              <div className="flex justify-between items-center">
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">Total Products</span>
+                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                  <FiBox className="h-4.5 w-4.5" />
+                </div>
+              </div>
+              <div className="mt-4">
+                <span className="text-2xl font-black text-zinc-900 leading-none">{products.length}</span>
+                <p className="text-[10px] text-zinc-400 mt-1 font-semibold">Catalog Specifications</p>
+              </div>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col justify-between">
+              <div className="flex justify-between items-center">
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">RE Department Stock</span>
+                <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+                  <FiLayers className="h-4.5 w-4.5" />
+                </div>
+              </div>
+              <div className="mt-4">
+                <span className="text-2xl font-black text-blue-600 leading-none font-mono">
+                  {products.filter((p) => p.productFrom === 'RE').reduce((acc, p) => acc + (p.inventory || 0), 0)}
+                </span>
+                <p className="text-[10px] text-zinc-400 mt-1 font-semibold">Total RE Units Available</p>
+              </div>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col justify-between">
+              <div className="flex justify-between items-center">
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">PHD Department Stock</span>
+                <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
+                  <FiLayers className="h-4.5 w-4.5" />
+                </div>
+              </div>
+              <div className="mt-4">
+                <span className="text-2xl font-black text-amber-600 leading-none font-mono">
+                  {products.filter((p) => p.productFrom === 'PHD').reduce((acc, p) => acc + (p.inventory || 0), 0)}
+                </span>
+                <p className="text-[10px] text-zinc-400 mt-1 font-semibold">Total PHD Units Available</p>
+              </div>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col justify-between">
+              <div className="flex justify-between items-center">
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">In-Stock Products</span>
+                <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                  <FiCheckCircle className="h-4.5 w-4.5" />
+                </div>
+              </div>
+              <div className="mt-4">
+                <span className="text-2xl font-black text-emerald-600 leading-none">
+                  {products.filter((p) => p.inventory > 0).length}
+                </span>
+                <p className="text-[10px] text-emerald-500 font-bold mt-1 uppercase tracking-wider">Available for Order</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Search & Filter Bar */}
+          <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col sm:flex-row gap-4 items-center justify-between">
+            <div className="relative w-full sm:w-80">
+              <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
+                <FiSearch className="h-4 w-4" />
+              </span>
+              <input
+                type="text"
+                placeholder="Search product spec or code..."
+                value={inventorySearchQuery}
+                onChange={(e) => setInventorySearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-zinc-200 rounded-xl text-xs bg-white text-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all placeholder-zinc-400"
+              />
+            </div>
+
+            {/* Department Filter Tabs */}
+            <div className="flex items-center space-x-1.5 bg-zinc-100 p-1 rounded-xl w-full sm:w-auto">
+              {(['ALL', 'RE', 'PHD'] as const).map((dept) => (
+                <button
+                  key={dept}
+                  onClick={() => setInventoryDeptFilter(dept)}
+                  className={`flex-1 sm:flex-initial px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    inventoryDeptFilter === dept
+                      ? 'bg-white text-zinc-900 shadow-xs'
+                      : 'text-zinc-500 hover:text-zinc-800'
+                  }`}
+                >
+                  {dept === 'ALL' ? 'All Departments' : dept}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Inventory Table */}
+          <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+            <div className="p-5 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/20">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Product Inventory &amp; Stock Balances</h3>
+                <p className="text-xs text-zinc-400 mt-1">Live available product stock quantities across all departments.</p>
+              </div>
+            </div>
+
+            {productsLoading ? (
+              <div className="p-12 text-center text-zinc-400">
+                <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
+                <span className="text-xs font-semibold text-zinc-500">Loading stock inventory...</span>
+              </div>
+            ) : (() => {
+              const filteredProducts = products.filter((p) => {
+                const matchesDept = inventoryDeptFilter === 'ALL' || p.productFrom === inventoryDeptFilter;
+                const matchesSearch = p.name.toLowerCase().includes(inventorySearchQuery.toLowerCase()) || p.serialNumber.toLowerCase().includes(inventorySearchQuery.toLowerCase());
+                return matchesDept && matchesSearch;
+              });
+
+              if (filteredProducts.length === 0) {
+                return (
+                  <div className="p-12 text-center text-zinc-500 text-sm font-semibold">
+                    No matching products found in stock inventory.
+                  </div>
+                );
+              }
+
+              return (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
+                    <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                      <tr>
+                        <th className="px-4 py-3">Serial / SKU</th>
+                        <th className="px-4 py-3">Product Specification</th>
+                        <th className="px-4 py-3 text-center">Company</th>
+                        <th className="px-4 py-3 text-right font-semibold">Price (₹)</th>
+                        <th className="px-4 py-3 text-right font-semibold">Available Stock Quantity</th>
+                        <th className="px-4 py-3 text-center">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
+                      {filteredProducts.map((prod) => {
+                        const price = prod.sellingPrice || prod.purchasePrice || 0;
+                        const isInStock = prod.inventory > 0;
+                        return (
+                          <tr key={prod.id} className="hover:bg-zinc-50/20 transition-colors">
+                            <td className="px-4 py-3 font-mono font-bold text-zinc-500 text-xs">
+                              {prod.serialNumber}
+                            </td>
+                            <td className="px-4 py-3 font-bold text-zinc-900">
+                              {prod.name}
+                            </td>
+                            <td className="px-4 py-3 text-center">
+                              <span
+                                className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
+                                  prod.productFrom === 'RE'
+                                    ? 'bg-blue-100 text-blue-800 border-blue-200'
+                                    : 'bg-amber-100 text-amber-800 border-amber-200'
+                                }`}
+                              >
+                                {prod.productFrom}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-right font-semibold text-zinc-800 font-mono">
+                              ₹{Math.round(price)} / {prod.unit}
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono font-extrabold text-sm">
+                              <span className={`px-2.5 py-1 rounded-xl border ${
+                                isInStock
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : 'bg-rose-50 text-rose-700 border-rose-200'
+                              }`}>
+                                {prod.inventory} {prod.unit}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-center">
+                              <span className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
+                                isInStock
+                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                  : 'bg-rose-100 text-rose-800 border-rose-200'
+                              }`}>
+                                <span className={`h-1.5 w-1.5 rounded-full ${isInStock ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                                <span>{isInStock ? 'IN STOCK' : 'OUT OF STOCK'}</span>
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+
+      {/* 3. Bills Tab */}
       {activeTab === 'bills' && (
         <div className="space-y-6 animate-in fade-in duration-300">
           {selectedClientForBills === null ? (
