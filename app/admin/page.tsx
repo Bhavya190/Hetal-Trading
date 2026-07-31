@@ -95,6 +95,7 @@ interface PurchaseData {
   vendorId: number;
   vendor: VendorData;
   quantity: number;
+  discountPercent?: number;
   extraCharges?: number;
   totalAmount: number;
   createdAt?: string;
@@ -233,6 +234,7 @@ function AdminDashboard() {
     productId: '',
     vendorId: '',
     quantity: '',
+    discountPercent: '',
     totalAmount: '',
     extraCharges: '',
     extraGstRate: 18,
@@ -655,6 +657,7 @@ function AdminDashboard() {
         productId: '',
         vendorId: '',
         quantity: '',
+        discountPercent: '',
         totalAmount: '',
         extraCharges: '',
         extraGstRate: 18,
@@ -2978,8 +2981,8 @@ function AdminDashboard() {
                   );
                 })()}
 
-                {/* Quantity & Total Amount */}
-                <div className="grid grid-cols-2 gap-4">
+                {/* Quantity, Discount (%) & Total Amount */}
+                <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                       Purchase Qty
@@ -2997,17 +3000,54 @@ function AdminDashboard() {
                         if (prod && qty) {
                           const selGstRate = (prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
                           const baseCost = Number(qty) * prod.purchasePrice;
-                          const gstCost = baseCost * (selGstRate / 100);
-                          amt = (baseCost + gstCost).toFixed(2);
+                          const discPercent = Number(purchaseForm.discountPercent) || 0;
+                          const discAmt = baseCost * (discPercent / 100);
+                          const netBase = Math.max(0, baseCost - discAmt);
+                          const gstCost = netBase * (selGstRate / 100);
+                          amt = (netBase + gstCost).toFixed(2);
                         }
                         setPurchaseForm({
                           ...purchaseForm,
                           quantity: qty,
-                          totalAmount: amt,
+                          totalAmount: amt || purchaseForm.totalAmount,
                         });
                       }}
-                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                      className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
                       required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-emerald-600 mb-1.5">
+                      Discount (%)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="any"
+                      placeholder="e.g. 10"
+                      value={purchaseForm.discountPercent}
+                      onChange={(e) => {
+                        const disc = e.target.value;
+                        const prod = products.find(p => p.id === Number(purchaseForm.productId));
+                        const qty = Number(purchaseForm.quantity) || 0;
+                        let amt = '';
+                        if (prod && qty > 0) {
+                          const selGstRate = (prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
+                          const baseCost = qty * prod.purchasePrice;
+                          const discPercent = Number(disc) || 0;
+                          const discAmt = baseCost * (discPercent / 100);
+                          const netBase = Math.max(0, baseCost - discAmt);
+                          const gstCost = netBase * (selGstRate / 100);
+                          amt = (netBase + gstCost).toFixed(2);
+                        }
+                        setPurchaseForm({
+                          ...purchaseForm,
+                          discountPercent: disc,
+                          totalAmount: amt || purchaseForm.totalAmount,
+                        });
+                      }}
+                      className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
                     />
                   </div>
                   <div>
@@ -3021,7 +3061,7 @@ function AdminDashboard() {
                       placeholder="e.g. 2275"
                       value={purchaseForm.totalAmount}
                       onChange={(e) => setPurchaseForm({ ...purchaseForm, totalAmount: e.target.value })}
-                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
+                      className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
                       required
                     />
                   </div>
@@ -3064,6 +3104,7 @@ function AdminDashboard() {
                   const selProd = products.find(p => p.id === Number(purchaseForm.productId));
                   const qty = Number(purchaseForm.quantity) || 0;
                   const totalPaidInput = Number(purchaseForm.totalAmount) || 0;
+                  const discPercent = Number(purchaseForm.discountPercent) || 0;
                   const extraBase = Number(purchaseForm.extraCharges) || 0;
                   const extraGstRate = Number(purchaseForm.extraGstRate) || 0;
                   const extraGstAmount = extraBase * (extraGstRate / 100);
@@ -3073,15 +3114,29 @@ function AdminDashboard() {
                   if (totalPaidInput <= 0 && extraBase <= 0) return null;
 
                   const gstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
-                  const baseCost = selProd ? (qty * selProd.purchasePrice) : (totalPaidInput / (1 + (gstRate / 100)));
-                  const productGstAmount = selProd ? (baseCost * (gstRate / 100)) : (totalPaidInput - baseCost);
+                  const rawBase = selProd ? (qty * selProd.purchasePrice) : (totalPaidInput / (1 + (gstRate / 100)));
+                  const discAmount = rawBase * (discPercent / 100);
+                  const netBase = Math.max(0, rawBase - discAmount);
+                  const productGstAmount = selProd ? (netBase * (gstRate / 100)) : (totalPaidInput - netBase);
 
                   return (
                     <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-3.5 text-xs space-y-1.5 font-semibold text-zinc-800">
                       <div className="flex justify-between text-zinc-600">
                         <span>Product Base (excl. GST):</span>
-                        <span className="font-mono font-bold text-zinc-900">₹{baseCost.toFixed(2)}</span>
+                        <span className="font-mono font-bold text-zinc-900">₹{rawBase.toFixed(2)}</span>
                       </div>
+                      {discPercent > 0 && (
+                        <div className="flex justify-between text-emerald-600 font-bold">
+                          <span>Discount ({discPercent}%):</span>
+                          <span className="font-mono">- ₹{discAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {discPercent > 0 && (
+                        <div className="flex justify-between text-zinc-700 font-bold">
+                          <span>Net Base (after discount):</span>
+                          <span className="font-mono">₹{netBase.toFixed(2)}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between text-emerald-700">
                         <span>Product GST ({gstRate}%):</span>
                         <span className="font-mono font-bold">+ ₹{productGstAmount.toFixed(2)}</span>
@@ -3124,6 +3179,7 @@ function AdminDashboard() {
                         productId: '',
                         vendorId: '',
                         quantity: '',
+                        discountPercent: '',
                         totalAmount: '',
                         extraCharges: '',
                         extraGstRate: 18,
@@ -3132,7 +3188,7 @@ function AdminDashboard() {
                       setPurchaseVendorSearch('');
                       setPurchaseError('');
                     }}
-                    className="flex-1 py-2.5 border border-zinc-200 hover:bg-zinc-55 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer text-center bg-white"
+                    className="flex-1 py-2.5 border border-zinc-200 hover:bg-zinc-100 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer text-center bg-white"
                   >
                     Cancel
                   </button>
@@ -3240,6 +3296,9 @@ function AdminDashboard() {
                             </td>
                             <td className="px-4 py-3 text-right font-mono font-bold text-zinc-900 text-xs">
                               <div>₹{purchase.totalAmount.toFixed(2)}</div>
+                              {Boolean(purchase.discountPercent && purchase.discountPercent > 0) && (
+                                <div className="text-[10px] text-emerald-600 font-medium">({purchase.discountPercent}% Disc.)</div>
+                              )}
                               {Boolean(purchase.extraCharges && purchase.extraCharges > 0) && (
                                 <div className="text-[10px] text-amber-600 font-medium">(Inc. ₹{(purchase.extraCharges || 0).toFixed(2)} extra)</div>
                               )}

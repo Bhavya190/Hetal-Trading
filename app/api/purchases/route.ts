@@ -10,10 +10,11 @@ async function ensurePurchaseColumnExist() {
   try {
     await prisma.$executeRawUnsafe(`
       ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "extra_charges" DOUBLE PRECISION DEFAULT 0;
+      ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "discount_percent" DOUBLE PRECISION DEFAULT 0;
     `);
     isColumnChecked = true;
   } catch (err) {
-    console.warn('Auto-create Purchase extra_charges column note:', err);
+    console.warn('Auto-create Purchase extra_charges / discount_percent column note:', err);
   }
 }
 
@@ -58,6 +59,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { date, productId, vendorId, quantity, totalAmount } = body;
     const extraChargesVal = Number(body.extraCharges) || 0;
+    const discountPercentVal = Number(body.discountPercent) || 0;
 
     const qtyVal = Number(quantity);
     const amountVal = Number(totalAmount);
@@ -94,12 +96,13 @@ export async function POST(req: NextRequest) {
       });
 
       // 2. Create purchase record
-      const purchaseRecord = await tx.purchase.create({
+      const purchaseRecord = await (tx.purchase as any).create({
         data: {
           date: date ? new Date(date) : new Date(),
           productId: Number(productId),
           vendorId: Number(vendorId),
           quantity: qtyVal,
+          discountPercent: discountPercentVal,
           extraCharges: extraChargesVal,
           totalAmount: amountVal,
         },
@@ -117,7 +120,7 @@ export async function POST(req: NextRequest) {
       data: {
         userId: currentUser.id,
         action: 'CREATE_PURCHASE_SUCCESS',
-        meta: { purchaseId: purchase.id, productId, vendorId, quantity: qtyVal, extraCharges: extraChargesVal, totalAmount: amountVal },
+        meta: { purchaseId: purchase.id, productId, vendorId, quantity: qtyVal, discountPercent: discountPercentVal, extraCharges: extraChargesVal, totalAmount: amountVal },
       },
     });
 

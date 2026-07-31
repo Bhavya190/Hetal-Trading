@@ -121,16 +121,17 @@ model Vendor {
 }
 
 model Purchase {
-  id           Int      @id @default(autoincrement())
-  date         DateTime @default(now())
-  productId    Int      @map("product_id")
-  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  vendorId     Int      @map("vendor_id")
-  vendor       Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  quantity     Int      @default(0)
-  extraCharges Float    @default(0) @map("extra_charges")
-  totalAmount  Float    @map("total_amount")
-  createdAt    DateTime @default(now())
+  id              Int      @id @default(autoincrement())
+  date            DateTime @default(now())
+  productId       Int      @map("product_id")
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  vendorId        Int      @map("vendor_id")
+  vendor          Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  quantity        Int      @default(0)
+  discountPercent Float    @default(0) @map("discount_percent")
+  extraCharges    Float    @default(0) @map("extra_charges")
+  totalAmount     Float    @map("total_amount")
+  createdAt       DateTime @default(now())
 }
 
 model Quotation {
