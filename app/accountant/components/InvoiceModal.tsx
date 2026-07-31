@@ -50,6 +50,9 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
   });
   const department = firstSale.product.productFrom;
 
+  const isFirstBulk = firstSale.billNumber.startsWith('BULK') || (firstSale.product?.name || '').toLowerCase().includes('bulk');
+  const displayBillNumber = isFirstBulk ? 'Bulk Monthly Entry' : `#${firstSale.billNumber}`;
+
   const subtotal = Math.round(sales.reduce((acc, item) => acc + item.amount, 0));
   const totalExtra = Math.round(sales.reduce((acc, item) => acc + item.extraCharges, 0));
   const grandTotal = Math.round(subtotal + totalExtra);
@@ -63,12 +66,30 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
   const handlePrint = () => {
     const itemRows = sales
       .map((item) => {
+        const isItemBulk = item.billNumber.startsWith('BULK') || (item.product?.name || '').toLowerCase().includes('bulk');
         const sellingPrice = Math.round(item.product.sellingPrice || item.product.purchasePrice || 0);
         const gstRate = item.product.gstRate || 18;
         const baseAmount = Math.round(sellingPrice * item.quantity);
         const rawTotal = Math.round(baseAmount + baseAmount * (gstRate / 100));
         const discount = Math.max(0, Math.round(rawTotal - item.amount));
         const rowTotal = Math.round(item.amount + item.extraCharges);
+
+        if (isItemBulk) {
+          return (
+            '<tr>' +
+            '<td style="padding:10px 14px;"><div style="font-weight:700;color:#111;">Bulk Monthly Sale</div></td>' +
+            '<td style="padding:10px 14px;text-align:right;">-</td>' +
+            '<td style="padding:10px 14px;text-align:right;">-</td>' +
+            '<td style="padding:10px 14px;text-align:right;">-</td>' +
+            '<td style="padding:10px 14px;text-align:right;">-</td>' +
+            '<td style="padding:10px 14px;text-align:right;">-</td>' +
+            '<td style="padding:10px 14px;text-align:right;font-weight:700;color:#18181b;">\u20b9' + Math.round(item.amount) + '</td>' +
+            '<td style="padding:10px 14px;text-align:right;">-</td>' +
+            '<td style="padding:10px 14px;text-align:right;font-weight:900;">\u20b9' + Math.round(rowTotal) + '</td>' +
+            '</tr>'
+          );
+        }
+
         return (
           '<tr>' +
           '<td style="padding:10px 14px;"><div style="font-weight:700;color:#111;">' + item.product.name + '</div><div style="font-size:11px;color:#888;">SKU: ' + item.product.serialNumber + '</div></td>' +
@@ -238,6 +259,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
               </thead>
               <tbody className="divide-y divide-zinc-200 bg-white">
                 {sales.map((item) => {
+                  const isItemBulk = item.billNumber.startsWith('BULK') || (item.product?.name || '').toLowerCase().includes('bulk');
                   const sellingPrice = Math.round(item.product.sellingPrice || item.product.purchasePrice || 0);
                   const gstRate = item.product.gstRate || 18;
                   const baseAmount = Math.round(sellingPrice * item.quantity);
@@ -247,16 +269,16 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
                   return (
                     <tr key={item.id} className="hover:bg-zinc-50">
                       <td className="px-3 py-2 font-medium text-zinc-900">
-                        {item.product.name}
-                        <div className="text-[10px] text-zinc-400 font-mono">SKU: {item.product.serialNumber}</div>
+                        {isItemBulk ? 'Bulk Monthly Sale' : item.product.name}
+                        {!isItemBulk && <div className="text-[10px] text-zinc-400 font-mono">SKU: {item.product.serialNumber}</div>}
                       </td>
-                      <td className="px-3 py-2 text-right text-zinc-500 font-mono text-xs">{gstRate}%</td>
-                      <td className="px-3 py-2 text-right font-bold text-zinc-800 font-mono text-xs">{item.quantity} {item.product.unit}s</td>
-                      <td className="px-3 py-2 text-right text-zinc-500 font-mono text-xs">₹{Math.round(baseAmount)}</td>
-                      <td className="px-3 py-2 text-right text-zinc-500 font-mono text-xs">₹{Math.round(rawTotal)}</td>
-                      <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs">₹{Math.round(discount)}</td>
+                      <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : `${gstRate}%`}</td>
+                      <td className="px-3 py-2 text-right font-bold text-zinc-800 font-mono text-xs">{isItemBulk ? '-' : `${item.quantity} ${item.product.unit}s`}</td>
+                      <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : `₹${Math.round(baseAmount)}`}</td>
+                      <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : `₹${Math.round(rawTotal)}`}</td>
+                      <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : `₹${Math.round(discount)}`}</td>
                       <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">₹{Math.round(item.amount)}</td>
-                      <td className="px-3 py-2 text-right text-zinc-500 font-mono text-xs">₹{Math.round(item.extraCharges)}</td>
+                      <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : `₹${Math.round(item.extraCharges)}`}</td>
                       <td className="px-3 py-2 text-right font-extrabold text-zinc-900 font-mono text-xs">₹{Math.round(rowTotal)}</td>
                     </tr>
                   );

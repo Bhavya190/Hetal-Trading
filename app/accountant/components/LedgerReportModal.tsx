@@ -176,13 +176,16 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
                       const limitDays = client?.maxDueDays || s.client?.maxDueDays || 30;
                       const daysElapsed = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
                       const isOverdue = !s.isPaid && daysElapsed > 0;
+                      const isBulk = s.billNumber.startsWith('BULK') || (s.product?.name || '').toLowerCase().includes('bulk');
 
                       return (
                         <tr key={i} className="text-zinc-800">
                           <td className="px-1.5 py-1.5">{new Date(s.date).toLocaleDateString('en-IN')}</td>
-                          <td className="px-1.5 py-1.5 font-medium font-mono">{s.billNumber}</td>
-                          <td className="px-1.5 py-1.5 truncate" title={s.product?.name}>{s.product?.name}</td>
-                          <td className="px-1.5 py-1.5 text-right font-mono">{s.quantity}</td>
+                          <td className="px-1.5 py-1.5 font-medium font-mono">{isBulk ? '-' : s.billNumber}</td>
+                          <td className="px-1.5 py-1.5 truncate" title={isBulk ? 'Bulk Monthly Sale' : s.product?.name}>
+                            {isBulk ? 'Bulk Monthly Sale' : s.product?.name}
+                          </td>
+                          <td className="px-1.5 py-1.5 text-right font-mono">{isBulk ? '-' : s.quantity}</td>
                           <td className="px-1.5 py-1.5 text-right font-medium font-mono">₹{Math.round(totalDebit)}</td>
                           <td className="px-1.5 py-1.5 text-right font-mono">₹{Math.round(effectiveReceived)}</td>
                           <td className="px-1.5 py-1.5 text-right font-medium font-mono text-rose-600">{outstanding > 0 ? `₹${Math.round(outstanding)}` : '-'}</td>
