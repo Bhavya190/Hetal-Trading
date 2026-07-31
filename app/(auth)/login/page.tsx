@@ -106,21 +106,21 @@ export default function LoginPage() {
             className="flex items-center justify-between p-2.5 border border-zinc-200 hover:border-rose-200 hover:bg-rose-50/20 rounded-xl transition-all text-left font-semibold text-zinc-700 cursor-pointer"
           >
             <span>Admin: Rajesh Patel</span>
-            <span className="text-[9px] bg-rose-55 text-rose-800 border border-rose-100 px-2 py-0.5 rounded-md font-bold">ADMIN</span>
+            <span className="text-[9px] bg-rose-50 text-rose-800 border border-rose-100 px-2 py-0.5 rounded-md font-bold">ADMIN</span>
           </button>
           <button
             onClick={() => fillCredentials('accountant1@example.com', 'accountantpassword')}
             className="flex items-center justify-between p-2.5 border border-zinc-200 hover:border-emerald-200 hover:bg-emerald-50/20 rounded-xl transition-all text-left font-semibold text-zinc-700 cursor-pointer"
           >
             <span>Accountant: Nisha Sharma</span>
-            <span className="text-[9px] bg-emerald-55 text-emerald-800 border border-emerald-100 px-2 py-0.5 rounded-md font-bold">ACCOUNTANT</span>
+            <span className="text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-100 px-2 py-0.5 rounded-md font-bold">ACCOUNTANT</span>
           </button>
           <button
             onClick={() => fillCredentials('marketing1@example.com', 'marketingpassword')}
             className="flex items-center justify-between p-2.5 border border-zinc-200 hover:border-indigo-200 hover:bg-indigo-50/20 rounded-xl transition-all text-left font-semibold text-zinc-700 cursor-pointer"
           >
             <span>Marketing: Priya Verma</span>
-            <span className="text-[9px] bg-indigo-55 text-indigo-800 border border-indigo-100 px-2 py-0.5 rounded-md font-bold">MARKETING</span>
+            <span className="text-[9px] bg-indigo-50 text-indigo-800 border border-indigo-100 px-2 py-0.5 rounded-md font-bold">MARKETING</span>
           </button>
         </div>
       </div>

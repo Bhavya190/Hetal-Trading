@@ -50,7 +50,7 @@ export default function RegisterPage() {
       )}
 
       {success && (
-        <div className="bg-emerald-55 border border-emerald-100 text-emerald-800 p-3.5 rounded-xl text-xs font-semibold flex items-center">
+        <div className="bg-emerald-50 border border-emerald-100 text-emerald-800 p-3.5 rounded-xl text-xs font-semibold flex items-center">
           <FiCheckCircle className="mr-1.5 h-4 w-4 text-emerald-600 animate-bounce" />
           {success}
         </div>
