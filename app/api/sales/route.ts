@@ -300,8 +300,11 @@ export async function PUT(req: NextRequest) {
           }
         });
 
+        const newIsPaid = isPaid !== undefined ? Boolean(isPaid) : existingSale.isPaid;
+        const totalSaleVal = Math.round(parsedAmount + parsedExtraCharges);
+
         // Update the sale
-        return await tx.sales.update({
+        const saleRecord = await tx.sales.update({
           where: { id: parsedSaleId },
           data: {
             date: date ? new Date(date) : existingSale.date,
@@ -311,16 +314,57 @@ export async function PUT(req: NextRequest) {
             quantity: parsedQuantity,
             amount: parsedAmount,
             extraCharges: parsedExtraCharges,
-            isPaid: isPaid !== undefined ? Boolean(isPaid) : existingSale.isPaid,
-            receivedAmount: isPaid !== undefined 
-              ? (Boolean(isPaid) ? (parsedAmount + parsedExtraCharges) : 0)
-              : Math.min(existingSale.receivedAmount, parsedAmount + parsedExtraCharges)
+            isPaid: newIsPaid,
+            receivedAmount: newIsPaid 
+              ? totalSaleVal
+              : Math.min(existingSale.receivedAmount, totalSaleVal)
           },
           include: {
             product: true,
             client: true
           }
         });
+
+        // Store as CREDIT payment in Ledger if marked as PAID and no mark as paid credit entry exists yet for this bill
+        if (newIsPaid) {
+          const currentBillNum = billNumber || existingSale.billNumber;
+          const existingLedger = await (tx as any).ledger.findFirst({
+            where: {
+              clientId: parsedClientId,
+              type: 'CREDIT',
+              summary: {
+                contains: 'mark as paid',
+              },
+              AND: {
+                summary: {
+                  contains: currentBillNum,
+                },
+              },
+            },
+          });
+
+          if (!existingLedger) {
+            const roleStr = currentUser.role === Role.ADMIN ? 'admin' : currentUser.role.toLowerCase();
+            const alreadyPaid = existingSale.receivedAmount || 0;
+            const creditVal = alreadyPaid > 0 && alreadyPaid < totalSaleVal 
+              ? (totalSaleVal - alreadyPaid) 
+              : totalSaleVal;
+
+            await (tx as any).ledger.create({
+              data: {
+                type: 'CREDIT',
+                clientId: parsedClientId,
+                department: newProduct.productFrom,
+                amount: Math.round(creditVal),
+                date: date ? new Date(date) : new Date(),
+                summary: `mark as paid by ${roleStr} | Bill #${currentBillNum} (${newProduct.name})`,
+                createdBy: currentUser.id,
+              },
+            });
+          }
+        }
+
+        return saleRecord;
       }, { timeout: 15000 });
 
       // Audit Log
@@ -339,22 +383,68 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json(updatedSale);
     } else {
       const existingSale = await prisma.sales.findUnique({
-        where: { id: Number(saleId) }
+        where: { id: Number(saleId) },
+        include: { product: true, client: true }
       });
       if (!existingSale) {
         return NextResponse.json({ error: 'Sale record not found' }, { status: 404 });
       }
 
-      const updatedSale = await prisma.sales.update({
-        where: { id: Number(saleId) },
-        data: {
-          isPaid: Boolean(isPaid),
-          receivedAmount: Boolean(isPaid) ? (existingSale.amount + existingSale.extraCharges) : 0,
-        },
-        include: {
-          product: true,
-          client: true,
-        },
+      const newIsPaid = Boolean(isPaid);
+      const totalSaleVal = Math.round(existingSale.amount + existingSale.extraCharges);
+
+      const updatedSale = await prisma.$transaction(async (tx) => {
+        const sale = await tx.sales.update({
+          where: { id: Number(saleId) },
+          data: {
+            isPaid: newIsPaid,
+            receivedAmount: newIsPaid ? totalSaleVal : 0,
+          },
+          include: {
+            product: true,
+            client: true,
+          },
+        });
+
+        // Store as CREDIT payment in Ledger if marked as PAID and no mark as paid credit entry exists yet for this bill
+        if (newIsPaid) {
+          const existingLedger = await (tx as any).ledger.findFirst({
+            where: {
+              clientId: existingSale.clientId,
+              type: 'CREDIT',
+              summary: {
+                contains: 'mark as paid',
+              },
+              AND: {
+                summary: {
+                  contains: existingSale.billNumber,
+                },
+              },
+            },
+          });
+
+          if (!existingLedger) {
+            const roleStr = currentUser.role === Role.ADMIN ? 'admin' : currentUser.role.toLowerCase();
+            const alreadyPaid = existingSale.receivedAmount || 0;
+            const creditVal = alreadyPaid > 0 && alreadyPaid < totalSaleVal 
+              ? (totalSaleVal - alreadyPaid) 
+              : totalSaleVal;
+
+            await (tx as any).ledger.create({
+              data: {
+                type: 'CREDIT',
+                clientId: existingSale.clientId,
+                department: existingSale.product.productFrom,
+                amount: Math.round(creditVal),
+                date: new Date(),
+                summary: `mark as paid by ${roleStr} | Bill #${existingSale.billNumber} (${existingSale.product.name})`,
+                createdBy: currentUser.id,
+              },
+            });
+          }
+        }
+
+        return sale;
       });
 
       // Audit Log
