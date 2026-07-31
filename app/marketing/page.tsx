@@ -63,6 +63,7 @@ function MarketingDashboard() {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [paymentForm, setPaymentForm] = useState({
     amount: '',
+    paymentType: 'Cash' as 'Cash' | 'Bank Transfer' | 'UPI',
     department: 'RE' as 'RE' | 'PHD',
     date: new Date().toISOString().split('T')[0],
     summary: '',
@@ -164,6 +165,7 @@ function MarketingDashboard() {
       setPaymentSuccess('Payment recorded and allocated successfully!');
       setPaymentForm({
         amount: '',
+        paymentType: 'Cash',
         department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE',
         date: new Date().toISOString().split('T')[0],
         summary: '',
@@ -195,15 +197,19 @@ function MarketingDashboard() {
     if (!selectedClientForBills) return;
     const amountVal = Number(paymentForm.amount);
     if (isNaN(amountVal) || amountVal <= 0) {
-      setPaymentError('Enter a valid amount greater than $0');
+      setPaymentError('Enter a valid amount greater than ₹0');
       return;
     }
+    const finalSummary = paymentForm.summary.trim()
+      ? `[${paymentForm.paymentType}] ${paymentForm.summary.trim()}`
+      : `[${paymentForm.paymentType}]`;
+
     recordPaymentMutation.mutate({
       clientId: selectedClientForBills.id,
-      amount: amountVal,
+      amount: Math.round(amountVal),
       date: paymentForm.date,
       department: paymentForm.department,
-      summary: paymentForm.summary,
+      summary: finalSummary,
     });
   };
 
@@ -764,6 +770,7 @@ function MarketingDashboard() {
                       onClick={() => {
                         setPaymentForm({
                           amount: '',
+                          paymentType: 'Cash',
                           department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE',
                           date: new Date().toISOString().split('T')[0],
                           summary: '',
@@ -1406,11 +1413,26 @@ function MarketingDashboard() {
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Payment Type / Mode
+                </label>
+                <select
+                  value={paymentForm.paymentType}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, paymentType: e.target.value as 'Cash' | 'Bank Transfer' | 'UPI' })}
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-800 bg-white cursor-pointer"
+                >
+                  <option value="Cash">Cash</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="UPI">UPI</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                   Amount Received (₹)
                 </label>
                 <div className="relative">
                   <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-zinc-500 font-bold text-sm">
-                    $
+                    ₹
                   </span>
                   <input
                     type="number"

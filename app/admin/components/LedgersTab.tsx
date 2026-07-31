@@ -48,6 +48,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
 
   // Form states
   const [type, setType] = useState<'CREDIT' | 'DEBIT'>('CREDIT');
+  const [paymentType, setPaymentType] = useState<'Cash' | 'Bank Transfer' | 'UPI'>('Cash');
   const [department, setDepartment] = useState<'RE' | 'PHD'>('RE');
   const [clientId, setClientId] = useState<string>('');
   const [amount, setAmount] = useState<string>('');
@@ -107,13 +108,17 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
       setError('Please enter a valid positive amount');
       return;
     }
+    const finalSummary = (type === 'CREDIT')
+      ? (summary.trim() ? `[${paymentType}] ${summary.trim()}` : `[${paymentType}]`)
+      : summary;
+
     createLedgerMutation.mutate({
       type,
       clientId: Number(clientId),
       amount: val,
       department,
       date,
-      summary,
+      summary: finalSummary,
     });
   };
 
@@ -340,6 +345,22 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                   </button>
                 </div>
               </div>
+
+              {/* Payment Type (For CREDIT) */}
+              {type === 'CREDIT' && (
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-zinc-450 uppercase tracking-wider block">Payment Type / Mode</label>
+                  <select
+                    value={paymentType}
+                    onChange={(e) => setPaymentType(e.target.value as 'Cash' | 'Bank Transfer' | 'UPI')}
+                    className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 bg-white font-semibold text-zinc-800 transition-all cursor-pointer"
+                  >
+                    <option value="Cash">Cash</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                    <option value="UPI">UPI</option>
+                  </select>
+                </div>
+              )}
 
               {/* Client Select */}
               <div className="space-y-1.5">
