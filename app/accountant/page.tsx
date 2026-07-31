@@ -1577,7 +1577,7 @@ function AccountantDashboard() {
                   <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Invoiced (Debits)</span>
                     <span className="text-xl font-extrabold text-zinc-800 font-mono">
-                      ₹{totalInvoiced.toFixed(2)}
+                      ₹{Math.round(totalInvoiced)}
                     </span>
                   </div>
                   
@@ -1585,7 +1585,7 @@ function AccountantDashboard() {
                   <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Received (Credits)</span>
                     <span className="text-xl font-extrabold text-emerald-600 font-mono">
-                      ₹{totalReceived.toFixed(2)}
+                      ₹{Math.round(totalReceived)}
                     </span>
                   </div>
                   
@@ -1593,7 +1593,7 @@ function AccountantDashboard() {
                   <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Due Payment</span>
                     <span className="text-xl font-extrabold text-rose-600 font-mono">
-                      ₹{accountSummaryDue.toFixed(2)}
+                      ₹{Math.round(accountSummaryDue)}
                     </span>
                   </div>
                 </div>
@@ -1828,25 +1828,25 @@ function AccountantDashboard() {
                                 {sale.quantity}
                               </td>
                               <td className="px-3 py-2 text-right font-mono text-xs">
-                                ₹{rawTotal.toFixed(2)}
+                                ₹{Math.round(rawTotal)}
                               </td>
                               <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs">
-                                ₹{discount.toFixed(2)}
+                                ₹{Math.round(discount)}
                               </td>
                               <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">
-                                ₹{sale.amount.toFixed(2)}
+                                ₹{Math.round(sale.amount)}
                               </td>
                               <td className="px-3 py-2 text-right font-mono text-xs">
-                                ₹{sale.extraCharges.toFixed(2)}
+                                ₹{Math.round(sale.extraCharges)}
                               </td>
                               <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">
-                                ₹{(sale.amount + sale.extraCharges).toFixed(2)}
+                                ₹{Math.round(sale.amount + sale.extraCharges)}
                               </td>
                               <td className="px-3 py-2 text-right font-bold font-mono text-xs text-emerald-600">
-                                ₹{(sale.receivedAmount || 0).toFixed(2)}
+                                ₹{Math.round(sale.receivedAmount || 0)}
                               </td>
                               <td className="px-3 py-2 text-right font-bold font-mono text-xs text-rose-600">
-                                ₹{Math.max(0, (sale.amount + sale.extraCharges) - (sale.receivedAmount || 0)).toFixed(2)}
+                                ₹{Math.max(0, Math.round((sale.amount + sale.extraCharges) - (sale.receivedAmount || 0)))}
                               </td>
                               <td className={`px-3 py-2 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                                 {daysElapsed} day(s)
@@ -1946,7 +1946,7 @@ function AccountantDashboard() {
                                 #PAY-{item.id}
                               </td>
                               <td className="px-3 py-2 text-right font-bold font-mono text-xs text-emerald-700">
-                                ₹{item.amount.toFixed(2)}
+                                ₹{Math.round(item.amount)}
                               </td>
                               <td className="px-3 py-2 text-zinc-600 max-w-xs truncate" title={item.summary}>
                                 {item.summary || <span className="text-zinc-400 italic text-2xs">No notes provided</span>}

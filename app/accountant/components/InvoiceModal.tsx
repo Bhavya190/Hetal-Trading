@@ -149,8 +149,8 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       ['Invoice Number: ' + billNumber],
       ['Invoice Date: ' + billDate],
       [''],
-      ['CLIENT DETAILS'],
-      ['Client Name: ' + client.name],
+      ['CUSTOMER DETAILS'],
+      ['Customer Name: ' + client.name],
       ['Mobile Number: ' + client.mobileNumber],
       ['Billing Address: ' + client.address + ', ' + client.state + ' - ' + client.pincode],
       ['Maximum Due Days: ' + client.maxDueDays + ' days'],
@@ -208,7 +208,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
         <div className="p-6 overflow-y-auto space-y-6 flex-1">
           <div className="bg-zinc-50 p-4 rounded-xl border border-zinc-200/80 flex flex-wrap justify-between gap-4">
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Client Details</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Customer Details</div>
               <div className="text-base font-bold text-zinc-900 mt-0.5">{client.name}</div>
               <div className="text-xs text-zinc-600">{client.address}, {client.state} - {client.pincode}</div>
             </div>

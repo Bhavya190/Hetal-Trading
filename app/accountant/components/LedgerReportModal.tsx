@@ -87,10 +87,10 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
       'thead th { background:#f4f4f5;padding:6px 8px;font-size:9px;font-weight:700;text-transform:uppercase;color:#555;text-align:left;border-bottom:1px solid #e5e7eb; }' +
       'tbody td { padding:6px 8px;border-bottom:1px solid #f4f4f5;color:#222; }' +
       '</style></head><body>' +
-      '<div class="header"><div class="brand-wrapper"><img src="' + window.location.origin + '/LOGO-1.jpeg" class="brand-logo" alt="Patel Home Decore Logo" /><div><div class="brand-title">' + (department ? (department + ' ') : '') + 'Client Ledger Report</div><div class="meta-date">Generated on: ' + new Date().toLocaleString('en-IN') + '</div></div></div>' +
+      '<div class="header"><div class="brand-wrapper"><img src="' + window.location.origin + '/LOGO-1.jpeg" class="brand-logo" alt="Patel Home Decore Logo" /><div><div class="brand-title">' + (department ? (department + ' ') : '') + 'Customer Ledger Report</div><div class="meta-date">Generated on: ' + new Date().toLocaleString('en-IN') + '</div></div></div>' +
       '<div class="company-info"><strong>Patel Home Decore</strong><br/>Curtain Sofa Fabrics</div></div>' +
       '<div class="summary-grid">' +
-      '<div class="summary-box"><span class="summary-label">Client Name</span><span class="summary-val">' + client.name + '</span></div>' +
+      '<div class="summary-box"><span class="summary-label">Customer Name</span><span class="summary-val">' + client.name + '</span></div>' +
       '<div class="summary-box"><span class="summary-label">Mobile</span><span class="summary-val">' + client.mobileNumber + '</span></div>' +
       '<div class="summary-box"><span class="summary-label">Total Invoiced (Debits)</span><span class="summary-val">\u20b9' + Math.round(totalInvoiced) + '</span></div>' +
       '<div class="summary-box"><span class="summary-label">Total Received (Credits)</span><span class="summary-val">\u20b9' + Math.round(totalReceived) + '</span></div>' +

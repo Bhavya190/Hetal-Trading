@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { type, clientId, amount, date, summary, department } = await req.json();
-    const ledgerAmount = Number(amount);
+    const ledgerAmount = Math.round(Number(amount));
 
     if (!type || !clientId || isNaN(ledgerAmount) || ledgerAmount <= 0 || !department) {
       return NextResponse.json(

@@ -58,11 +58,11 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const { date, productId, vendorId, quantity, totalAmount } = body;
-    const extraChargesVal = Number(body.extraCharges) || 0;
+    const extraChargesVal = Math.round(Number(body.extraCharges)) || 0;
     const discountPercentVal = Number(body.discountPercent) || 0;
 
     const qtyVal = Number(quantity);
-    const amountVal = Number(totalAmount);
+    const amountVal = Math.round(Number(totalAmount));
 
     if (!productId || !vendorId || isNaN(qtyVal) || qtyVal <= 0 || isNaN(amountVal) || amountVal < 0) {
       return NextResponse.json(

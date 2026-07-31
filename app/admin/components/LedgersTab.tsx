@@ -102,7 +102,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
       setError('Please select a customer');
       return;
     }
-    const val = Number(amount);
+    const val = Math.round(Number(amount));
     if (isNaN(val) || val <= 0) {
       setError('Please enter a valid positive amount');
       return;
@@ -234,7 +234,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                     <td className={`px-3 py-2 text-right font-bold font-mono text-xs ${
                       item.type === 'CREDIT' ? 'text-emerald-700' : 'text-zinc-900'
                     }`}>
-                      ₹{item.amount.toFixed(2)}
+                      ₹{Math.round(item.amount)}
                     </td>
                     <td className="px-3 py-2 text-zinc-600 max-w-xs truncate" title={item.summary}>
                       {item.summary || <span className="text-zinc-400 italic text-2xs">No notes provided</span>}
