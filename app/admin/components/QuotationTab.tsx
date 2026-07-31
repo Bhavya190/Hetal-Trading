@@ -333,17 +333,17 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
           <td style="font-weight: 700; font-size: 13px; color: #111; vertical-align: middle;">${item.productName}</td>
           <td style="text-align: center; font-size: 12px; color: #555; vertical-align: middle;">${item.size || '-'}</td>
           <td style="text-align: right; font-weight: 700; font-size: 12px; vertical-align: middle;">${item.quantity} ${item.unit}</td>
-          <td style="text-align: right; font-mono; font-size: 12px; vertical-align: middle;">₹${item.mrp.toFixed(2)}</td>
-          <td style="text-align: right; font-mono; font-size: 12px; vertical-align: middle;">₹${rawTotal.toFixed(2)}</td>
-          <td style="text-align: right; font-mono; font-size: 12px; color: #dc2626; font-weight: 600; vertical-align: middle;">₹${discountVal.toFixed(2)}</td>
-          <td style="text-align: right; font-mono; font-weight: 700; font-size: 12px; color: #111; vertical-align: middle;">₹${rowNet.toFixed(2)}</td>
+          <td style="text-align: right; font-mono; font-size: 12px; vertical-align: middle;">₹${Math.round(item.mrp)}</td>
+          <td style="text-align: right; font-mono; font-size: 12px; vertical-align: middle;">₹${Math.round(rawTotal)}</td>
+          <td style="text-align: right; font-mono; font-size: 12px; color: #dc2626; font-weight: 600; vertical-align: middle;">₹${Math.round(discountVal)}</td>
+          <td style="text-align: right; font-mono; font-weight: 700; font-size: 12px; color: #111; vertical-align: middle;">₹${Math.round(rowNet)}</td>
         </tr>
       `;
     });
 
-    const sub = itemsList.reduce((sum, item) => sum + (item.quantity * item.mrp), 0);
-    const disc = itemsList.reduce((sum, item) => sum + (Number(item.discount) || 0), 0);
-    const net = Math.max(0, sub - disc + (extraChargesVal || 0));
+    const sub = Math.round(itemsList.reduce((sum, item) => sum + (item.quantity * item.mrp), 0));
+    const disc = Math.round(itemsList.reduce((sum, item) => sum + (Number(item.discount) || 0), 0));
+    const net = Math.max(0, Math.round(sub - disc + (extraChargesVal || 0)));
 
     printWindow.document.write(`
       <!DOCTYPE html>
@@ -378,53 +378,45 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
           }
           .brand-sub {
             font-size: 11px;
-            font-weight: 500;
             color: #6b7280;
+            font-weight: 600;
             margin-top: 2px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
           }
           .meta-right {
             text-align: right;
           }
           .doc-title {
             font-family: 'Outfit', sans-serif;
-            font-size: 26px;
+            font-size: 24px;
             font-weight: 900;
             color: #4f46e5;
             text-transform: uppercase;
             letter-spacing: 1px;
-            margin: 0;
           }
           .meta-row {
-            font-size: 12px;
-            color: #4b5563;
-            margin-top: 4px;
-            font-weight: 500;
-          }
-          .meta-row strong {
-            color: #111827;
+            font-size: 11px;
+            color: #6b7280;
+            margin-top: 3px;
           }
           .client-section {
+            display: flex;
+            justify-content: space-between;
             background: #f9fafb;
             border: 1px solid #e5e7eb;
             border-radius: 12px;
-            padding: 16px;
-            display: grid;
-            grid-template-columns: 2fr 1fr;
-            gap: 20px;
-            margin-bottom: 30px;
+            padding: 16px 20px;
+            margin-bottom: 25px;
           }
           .client-title {
             font-size: 10px;
             font-weight: 800;
-            color: #9ca3af;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 6px;
+            color: #9ca3af;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
           }
           .client-name {
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 800;
             color: #111827;
           }
@@ -495,7 +487,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
         <div class="header">
           <div>
             <div class="brand-name">${deptName}</div>
-            <div class="brand-sub">Curtain & Sofa Fabrics Hub</div>
+            <div class="brand-sub">Curtain & Sofa Fabrics Enterprise</div>
           </div>
           <div class="meta-right">
             <h1 class="doc-title">Quotation</h1>
@@ -539,21 +531,21 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
           <div class="totals-card">
             <div class="total-line">
               <span>Subtotal:</span>
-              <span>₹${sub.toFixed(2)}</span>
+              <span>₹${Math.round(sub)}</span>
             </div>
             <div class="total-line" style="color: #dc2626;">
               <span>Total Discount:</span>
-              <span>- ₹${disc.toFixed(2)}</span>
+              <span>- ₹${Math.round(disc)}</span>
             </div>
             ${extraChargesVal > 0 ? `
             <div class="total-line" style="color: #d97706;">
               <span>Extra Charges:</span>
-              <span>+ ₹${extraChargesVal.toFixed(2)}</span>
+              <span>+ ₹${Math.round(extraChargesVal)}</span>
             </div>
             ` : ''}
             <div class="grand-net-line">
               <span>Grand Net Total:</span>
-              <span>₹${net.toFixed(2)}</span>
+              <span>₹${Math.round(net)}</span>
             </div>
           </div>
         </div>

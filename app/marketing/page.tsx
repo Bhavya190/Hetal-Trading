@@ -246,9 +246,9 @@ function MarketingDashboard() {
       `*Mobile:* ${sale.client.mobileNumber}\n` +
       `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
       `*Quantity:* ${sale.quantity} ${sale.product.unit}(s)\n` +
-      `*Subtotal:* ₹${sale.amount.toFixed(2)}\n` +
-      `*Extra Charges:* ₹${sale.extraCharges.toFixed(2)}\n` +
-      `*Grand Total:* ₹${(sale.amount + sale.extraCharges).toFixed(2)}\n` +
+      `*Subtotal:* ₹${Math.round(sale.amount)}\n` +
+      `*Extra Charges:* ₹${Math.round(sale.extraCharges)}\n` +
+      `*Grand Total:* ₹${Math.round(sale.amount + sale.extraCharges)}\n` +
       `*Payment Status:* ${statusText}\n` +
       `--------------------------------\n` +
       `Thank you for doing business with us!`;
@@ -275,7 +275,7 @@ function MarketingDashboard() {
         `• *Bill #${s.billNumber}* (${new Date(s.date).toLocaleDateString()}):\n` +
         `  Product: ${s.product.name}\n` +
         `  Qty: ${s.quantity} ${s.product.unit}\n` +
-        `  Total: ₹${invoiceTotal.toFixed(2)} (${statusSymbol})\n\n`;
+        `  Total: ₹${Math.round(invoiceTotal)} (${statusSymbol})\n\n`;
     });
 
     const deptPrefix = ledgerDeptTab !== 'ALL' ? `${ledgerDeptTab} ` : '';
@@ -284,7 +284,7 @@ function MarketingDashboard() {
       `-------------------------------------------\n` +
       `*Client:* ${selectedClientForBills.name}\n` +
       `*Mobile:* ${selectedClientForBills.mobileNumber}\n` +
-      `*Statement Outstanding Dues:* ₹${totalDues.toFixed(2)}\n` +
+      `*Statement Outstanding Dues:* ₹${Math.round(totalDues)}\n` +
       `-------------------------------------------\n\n` +
       statementText +
       `Please clear any outstanding payments. Thank you for doing business with us!`;
@@ -453,7 +453,7 @@ function MarketingDashboard() {
                         <div key={c.name} className="space-y-2">
                           <div className="flex justify-between items-center text-xs font-bold">
                             <span className="text-zinc-800">{c.name}</span>
-                            <span className="text-rose-600 font-mono">₹{c.due.toFixed(2)}</span>
+                            <span className="text-rose-600 font-mono">₹{Math.round(c.due)}</span>
                           </div>
                           <div className="w-full bg-zinc-100 h-2.5 rounded-full overflow-hidden">
                             <div 
@@ -507,7 +507,7 @@ function MarketingDashboard() {
                             </span>
                           </div>
                           <div className="text-right">
-                            <span className="text-xs font-bold text-rose-600 block font-mono">₹{(sale.amount + sale.extraCharges).toFixed(2)}</span>
+                            <span className="text-xs font-bold text-rose-600 block font-mono">₹{Math.round(sale.amount + sale.extraCharges)}</span>
                             <span className="text-[9px] font-bold text-rose-500 uppercase tracking-wider flex items-center justify-end mt-0.5">
                               <FiClock className="mr-1" /> {days} days old
                             </span>
@@ -712,7 +712,7 @@ function MarketingDashboard() {
                   <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Invoiced (Debits)</span>
                     <span className="text-xl font-extrabold text-zinc-800 font-mono">
-                      ₹{totalInvoiced.toFixed(2)}
+                      ₹{Math.round(totalInvoiced)}
                     </span>
                   </div>
                   
@@ -720,7 +720,7 @@ function MarketingDashboard() {
                   <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Received (Credits)</span>
                     <span className="text-xl font-extrabold text-emerald-600 font-mono">
-                      ₹{totalReceived.toFixed(2)}
+                      ₹{Math.round(totalReceived)}
                     </span>
                   </div>
                   
@@ -728,7 +728,7 @@ function MarketingDashboard() {
                   <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Due Payment</span>
                     <span className="text-xl font-extrabold text-rose-600 font-mono">
-                      ₹{totalDuePayment.toFixed(2)}
+                      ₹{Math.round(totalDuePayment)}
                     </span>
                   </div>
                 </div>
@@ -983,25 +983,25 @@ function MarketingDashboard() {
                                 {sale.quantity} {sale.product.unit}s
                               </td>
                               <td className="px-3 py-2 text-right font-mono text-xs">
-                                ₹{rawTotal.toFixed(2)}
+                                ₹{Math.round(rawTotal)}
                               </td>
                               <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs">
-                                ₹{discount.toFixed(2)}
+                                ₹{Math.round(discount)}
                               </td>
                               <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">
-                                ₹{sale.amount.toFixed(2)}
+                                ₹{Math.round(sale.amount)}
                               </td>
                               <td className="px-3 py-2 text-right font-mono text-xs">
-                                ₹{sale.extraCharges.toFixed(2)}
+                                ₹{Math.round(sale.extraCharges)}
                               </td>
                               <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">
-                                ₹{(sale.amount + sale.extraCharges).toFixed(2)}
+                                ₹{Math.round(sale.amount + sale.extraCharges)}
                               </td>
                               <td className="px-3 py-2 text-right font-bold font-mono text-xs text-emerald-600">
-                                ₹{(sale.receivedAmount || 0).toFixed(2)}
+                                ₹{Math.round(sale.receivedAmount || 0)}
                               </td>
                               <td className="px-3 py-2 text-right font-bold font-mono text-xs text-rose-600">
-                                ₹{Math.max(0, (sale.amount + sale.extraCharges) - (sale.receivedAmount || 0)).toFixed(2)}
+                                ₹{Math.max(0, Math.round((sale.amount + sale.extraCharges) - (sale.receivedAmount || 0)))}
                               </td>
                               <td className={`px-3 py-2 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                                 {daysElapsed} day(s)
