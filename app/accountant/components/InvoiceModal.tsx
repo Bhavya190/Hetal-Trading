@@ -3,6 +3,7 @@
 import React from 'react';
 import * as XLSX from 'xlsx';
 import { FiX, FiPrinter, FiFileText } from 'react-icons/fi';
+import { useBankDetails } from '@/hooks/useBankDetails';
 
 interface SaleItem {
   id: number;
@@ -38,6 +39,7 @@ interface InvoiceModalProps {
 }
 
 export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
+  const { bankDetails } = useBankDetails();
   if (!sales || sales.length === 0) return null;
 
   const firstSale = sales[0];
@@ -49,6 +51,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
     day: 'numeric',
   });
   const department = firstSale.product.productFrom;
+  const deptBankDetails = department === 'RE' ? bankDetails.re : bankDetails.phd;
 
   const isFirstBulk = firstSale.billNumber.startsWith('BULK') || (firstSale.product?.name || '').toLowerCase().includes('bulk');
   const displayBillNumber = isFirstBulk ? 'Bulk Monthly Entry' : `#${firstSale.billNumber}`;
@@ -140,7 +143,9 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '.totals-row { display:flex;justify-content:space-between;padding:6px 0;font-size:12px;color:#4b5563; }' +
       '.totals-row.grand { border-top:2px solid #111;padding-top:10px;margin-top:4px;font-size:15px;font-weight:900;color:#111; }' +
       '.totals-row.grand .grand-amount { font-size:16px; }' +
-      '.footer { margin-top:40px;padding-top:16px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#9ca3af;font-weight:600; }' +
+      '.payment-section { margin-top:30px;border-top:2px dashed #cbd5e1;padding-top:16px;page-break-inside:avoid; }' +
+      '.payment-card { border:1px solid #cbd5e1;border-radius:8px;padding:12px;background:#f8fafc;display:flex;gap:14px;align-items:center; }' +
+      '.footer { margin-top:24px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#9ca3af;font-weight:600; }' +
       '</style></head><body>' +
       '<div class="header"><div class="brand-wrapper"><img src="/LOGO-1.jpeg" class="brand-logo"/>' +
       '<div class="brand-info"><h1>Patel Home Decor</h1><p>Curtain Sofa Fabrics</p></div></div>' +
@@ -156,6 +161,21 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '<div class="totals-row"><span>Received Amount:<\/span><span style="color:#059669;font-weight:700;">\u20b9' + Math.round(totalReceived) + '<\/span><\/div>' +
       '<div class="totals-row grand"><span>Remaining Due:<\/span><span class="grand-amount" style="color:#dc2626;">\u20b9' + Math.round(totalDue) + '<\/span><\/div>' +
       '<\/div><\/div>' +
+      '<div class="payment-section">' +
+      '<div style="font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#1e293b;margin-bottom:8px;">Payment / Bank Transfer Details (' + department + ' Department)</div>' +
+      '<div class="payment-card">' +
+      '<div style="width:110px;height:110px;flex-shrink:0;border:1px solid #e2e8f0;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px;">' +
+      '<img src="' + window.location.origin + deptBankDetails.qrPath + '" style="width:100%;height:100%;object-fit:contain;" alt="QR Code" onerror="this.onerror=null;this.src=\'' + window.location.origin + '/qr-re.svg\';" />' +
+      '</div>' +
+      '<div style="flex:1;font-size:11px;line-height:1.5;color:#1e293b;">' +
+      '<div><strong>Bank Name:</strong> ' + deptBankDetails.bankName + '</div>' +
+      '<div><strong>A/C Number:</strong> <span style="font-family:monospace;font-weight:800;font-size:12px;color:#0f172a;">' + deptBankDetails.accountNumber + '</span></div>' +
+      '<div><strong>IFSC Code:</strong> <span style="font-family:monospace;font-weight:700;">' + deptBankDetails.ifscCode + '</span></div>' +
+      '<div><strong>A/C Name:</strong> ' + deptBankDetails.accountName + '</div>' +
+      '<div><strong>UPI ID:</strong> <span style="font-family:monospace;font-weight:700;color:#2563eb;">' + deptBankDetails.upiId + '</span></div>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
       '<div class="footer">Patel Home Decore \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>' +
       '<script>window.onload=function(){window.print();};<\/script>' +
       '<\/body><\/html>'

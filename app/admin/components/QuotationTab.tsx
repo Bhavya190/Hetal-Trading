@@ -19,6 +19,7 @@ import {
   FiCheck,
   FiClock
 } from 'react-icons/fi';
+import { useBankDetails } from '@/hooks/useBankDetails';
 
 interface Product {
   id: number;
@@ -64,6 +65,7 @@ interface QuotationTabProps {
 }
 
 export default function QuotationTab({ products = [] }: QuotationTabProps) {
+  const { bankDetails } = useBankDetails();
   // Customer details state
   const [customer, setCustomer] = useState({
     name: '',
@@ -548,7 +550,27 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
               <span>₹${Math.round(net)}</span>
             </div>
           </div>
-        </div>
+        ${(() => {
+          const deptBank = dept === 'RE' ? bankDetails.re : bankDetails.phd;
+          return `
+          <div style="margin-top: 30px; border-top: 2px dashed #cbd5e1; padding-top: 16px; page-break-inside: avoid;">
+            <div style="font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #1e293b; margin-bottom: 8px;">
+              Payment / Bank Transfer Details (${dept} Department)
+            </div>
+            <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; background: #f8fafc; display: flex; gap: 14px; align-items: center;">
+              <div style="width: 110px; height: 110px; flex-shrink: 0; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 4px;">
+                <img src="${window.location.origin}${deptBank.qrPath}" style="width: 100%; height: 100%; object-fit: contain;" alt="QR Code" onerror="this.onerror=null;this.src='${window.location.origin}/qr-re.svg';" />
+              </div>
+              <div style="flex: 1; font-size: 11px; line-height: 1.5; color: #1e293b;">
+                <div><strong>Bank Name:</strong> ${deptBank.bankName}</div>
+                <div><strong>A/C Number:</strong> <span style="font-family: monospace; font-weight: 800; font-size: 12px; color: #0f172a;">${deptBank.accountNumber}</span></div>
+                <div><strong>IFSC Code:</strong> <span style="font-family: monospace; font-weight: 700;">${deptBank.ifscCode}</span></div>
+                <div><strong>A/C Name:</strong> ${deptBank.accountName}</div>
+                <div><strong>UPI ID:</strong> <span style="font-family: monospace; font-weight: 700; color: #2563eb;">${deptBank.upiId}</span></div>
+              </div>
+            </div>
+          </div>`;
+        })()}
 
         <div class="footer-note">
           Thank you for considering our quote. This quotation is subject to terms and availability.

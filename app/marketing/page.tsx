@@ -249,16 +249,16 @@ function MarketingDashboard() {
 
     setIsBulkProcessing(true);
     try {
-      await Promise.all(
-        selectedIds.map((id) =>
-          axios.put('/api/sales', { saleId: Number(id), isPaid })
-        )
-      );
+      for (const id of selectedIds) {
+        await axios.put('/api/sales', { saleId: Number(id), isPaid });
+      }
       queryClient.invalidateQueries({ queryKey: ['sales-history'] });
       queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
       setCheckedInvoices({});
-    } catch (err) {
+    } catch (err: any) {
       console.error("Bulk payment status toggle failed", err);
+      alert(err.response?.data?.error || err.message || "Failed to update payment status for some items.");
     } finally {
       setIsBulkProcessing(false);
     }
@@ -578,7 +578,7 @@ function MarketingDashboard() {
 
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col justify-between">
               <div className="flex justify-between items-center">
-                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">RE Department Stock</span>
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">RE Company Stock</span>
                 <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
                   <FiLayers className="h-4.5 w-4.5" />
                 </div>
@@ -593,7 +593,7 @@ function MarketingDashboard() {
 
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col justify-between">
               <div className="flex justify-between items-center">
-                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">PHD Department Stock</span>
+                <span className="text-2xs font-bold uppercase tracking-wider text-zinc-500">PHD Company Stock</span>
                 <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
                   <FiLayers className="h-4.5 w-4.5" />
                 </div>
@@ -782,16 +782,17 @@ function MarketingDashboard() {
                   <div>
                     <span>Total Outstanding Dues: </span>
                     <span className="font-bold text-rose-600 font-mono">
-                      ₹{salesHistoryList
-                        .filter((s) => !s.isPaid)
-                        .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0)
-                        .toFixed(2)}
+                      ₹{Math.round(
+                        salesHistoryList
+                          .filter((s) => !s.isPaid && (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab))
+                          .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0)
+                      )}
                     </span>
                   </div>
                   <div>
                     <span>Pending Bills: </span>
                     <span className="font-bold text-zinc-800 font-mono">
-                      {salesHistoryList.filter((s) => !s.isPaid).length}
+                      {salesHistoryList.filter((s) => !s.isPaid && (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab)).length}
                     </span>
                   </div>
                 </div>
@@ -827,23 +828,16 @@ function MarketingDashboard() {
                       <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                         {(() => {
                           const clientBillsSummary = (clients || []).map((client) => {
-                            const clientSales = salesHistoryList.filter((s) => s.clientId === client.id);
-                            if (clientSales.length > 0) {
-                              clientSales.forEach((s: any) => {
-                                const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-                                const limitDays = client?.maxDueDays || 30;
-                                const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
-                                const effectiveReceived = s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0);
-                              });
-                            }
+                            const clientSales = salesHistoryList.filter((s) => s.clientId === client.id && (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab));
                             const dueSales = clientSales.filter((s) => !s.isPaid);
                             const totalDue = dueSales.reduce((acc, curr) => acc + (curr.amount + curr.extraCharges - (curr.receivedAmount || 0)), 0);
                             const pendingCount = dueSales.length;
 
                             // Check if overdue
                             const hasOverdue = dueSales.some((s) => {
-                              const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-                              return days > client.maxDueDays;
+                              const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+                              const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
+                              return totalDays > limitDays;
                             });
 
                             return { client, pendingCount, totalDue, hasOverdue };
@@ -887,7 +881,7 @@ function MarketingDashboard() {
                                 </span>
                               </td>
                               <td className="px-3 py-2 text-right font-bold font-mono text-xs text-zinc-900">
-                                ₹{totalDue.toFixed(2)}
+                                ₹{Math.round(totalDue)}
                               </td>
                               <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
                                 {client.maxDueDays} Days

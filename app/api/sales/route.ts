@@ -332,14 +332,10 @@ export async function PUT(req: NextRequest) {
             where: {
               clientId: parsedClientId,
               type: 'CREDIT',
-              summary: {
-                contains: 'mark as paid',
-              },
-              AND: {
-                summary: {
-                  contains: currentBillNum,
-                },
-              },
+              AND: [
+                { summary: { contains: 'mark as paid' } },
+                { summary: { contains: currentBillNum } }
+              ]
             },
           });
 
@@ -412,14 +408,10 @@ export async function PUT(req: NextRequest) {
             where: {
               clientId: existingSale.clientId,
               type: 'CREDIT',
-              summary: {
-                contains: 'mark as paid',
-              },
-              AND: {
-                summary: {
-                  contains: existingSale.billNumber,
-                },
-              },
+              AND: [
+                { summary: { contains: 'mark as paid' } },
+                { summary: { contains: existingSale.billNumber } }
+              ]
             },
           });
 

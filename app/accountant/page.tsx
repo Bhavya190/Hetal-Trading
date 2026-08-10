@@ -791,15 +791,16 @@ function AccountantDashboard() {
 
     setIsBulkProcessing(true);
     try {
-      await Promise.all(
-        selectedIds.map((id) =>
-          axios.put('/api/sales', { saleId: Number(id), isPaid })
-        )
-      );
+      for (const id of selectedIds) {
+        await axios.put('/api/sales', { saleId: Number(id), isPaid });
+      }
       queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
       setCheckedInvoices({});
-    } catch (err) {
+    } catch (err: any) {
       console.error("Bulk payment toggle failed", err);
+      alert(err.response?.data?.error || err.message || "Failed to update payment status for some items.");
     } finally {
       setIsBulkProcessing(false);
     }
@@ -1593,16 +1594,17 @@ function AccountantDashboard() {
                   <div>
                     <span>Total Outstanding Dues: </span>
                     <span className="font-bold text-rose-600 font-mono">
-                      ₹{salesHistoryList
-                        .filter((s) => !s.isPaid)
-                        .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0)
-                        .toFixed(2)}
+                      ₹{Math.round(
+                        salesHistoryList
+                          .filter((s) => !s.isPaid && (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab))
+                          .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0)
+                      )}
                     </span>
                   </div>
                   <div>
                     <span>Pending Bills: </span>
                     <span className="font-bold text-zinc-800 font-mono">
-                      {salesHistoryList.filter((s) => !s.isPaid).length}
+                      {salesHistoryList.filter((s) => !s.isPaid && (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab)).length}
                     </span>
                   </div>
                 </div>
@@ -1638,15 +1640,16 @@ function AccountantDashboard() {
                       <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                         {(() => {
                           const clientBillsSummary = (clients || []).map((client) => {
-                            const clientSales = salesHistoryList.filter((s) => s.clientId === client.id);
+                            const clientSales = salesHistoryList.filter((s) => s.clientId === client.id && (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab));
                             const dueSales = clientSales.filter((s) => !s.isPaid);
                             const totalDue = dueSales.reduce((acc, curr) => acc + (curr.amount + curr.extraCharges - (curr.receivedAmount || 0)), 0);
                             const pendingCount = dueSales.length;
 
                             // Check if overdue
                             const hasOverdue = dueSales.some((s) => {
-                              const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-                              return days > client.maxDueDays;
+                              const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+                              const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
+                              return totalDays > limitDays;
                             });
 
                             return { client, pendingCount, totalDue, hasOverdue };
@@ -1690,7 +1693,7 @@ function AccountantDashboard() {
                                 </span>
                               </td>
                               <td className="px-3 py-2 text-right font-bold font-mono text-xs text-zinc-900">
-                                ₹{totalDue.toFixed(2)}
+                                ₹{Math.round(totalDue)}
                               </td>
                               <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
                                 {client.maxDueDays} Days

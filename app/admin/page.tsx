@@ -961,16 +961,16 @@ function AdminDashboard() {
 
     setIsBulkProcessing(true);
     try {
-      await Promise.all(
-        selectedIds.map((id) =>
-          axios.put('/api/sales', { saleId: Number(id), isPaid })
-        )
-      );
+      for (const id of selectedIds) {
+        await axios.put('/api/sales', { saleId: Number(id), isPaid });
+      }
       queryClient.invalidateQueries({ queryKey: ['sales-history'] });
       queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
       setCheckedInvoices({});
-    } catch (err) {
+    } catch (err: any) {
       console.error("Bulk payment status toggle failed", err);
+      alert(err.response?.data?.error || err.message || "Failed to update payment status for some items.");
     } finally {
       setIsBulkProcessing(false);
     }
@@ -1194,7 +1194,7 @@ function AdminDashboard() {
   // CALCULATIONS & FILTERINGS
   // ----------------------------------------------------
 
-  const unpaidSalesList = salesHistoryList.filter((s) => !s.isPaid);
+  const unpaidSalesList = salesHistoryList.filter((s) => !s.isPaid && (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab));
   const totalOutstandingSum = unpaidSalesList.reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0);
 
   // 1. Total inventory purchase price (Current available stock valuation at purchase price)
@@ -1834,16 +1834,15 @@ function AdminDashboard() {
                       <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                         {(() => {
                           const clientBillsSummary = (clients || []).map((client) => {
-                            const clientSales = salesHistoryList.filter((s) => s.clientId === client.id);
+                            const clientSales = salesHistoryList.filter((s) => s.clientId === client.id && (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab));
                             const dueSales = clientSales.filter((s) => !s.isPaid);
                             const totalDue = dueSales.reduce((acc, curr) => acc + (curr.amount + curr.extraCharges - (curr.receivedAmount || 0)), 0);
                             const pendingCount = dueSales.length;
 
                             const hasOverdue = dueSales.some((s) => {
                               const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-                              const limitDays = s.client?.maxDueDays || 30;
-                              const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
-                              return days > client.maxDueDays;
+                              const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
+                              return totalDays > limitDays;
                             });
 
                             return { client, pendingCount, totalDue, hasOverdue };
@@ -4820,6 +4819,7 @@ function AdminDashboard() {
           totalReceived={clientInvoices.reduce((sum, s) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0)}
           totalDuePayment={clientInvoices.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0) - clientInvoices.reduce((sum, s) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0)}
           department={ledgerDeptTab !== 'ALL' ? ledgerDeptTab : undefined}
+          allowEditBank={true}
           onClose={() => setIsLedgerReportModalOpen(false)}
         />
       )}

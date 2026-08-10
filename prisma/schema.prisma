@@ -166,3 +166,21 @@ model QuotationItem {
   discount    Float     @default(0)
   imageUrl    String    @default("") @map("image_url")
 }
+
+model BankDetails {
+  id             Int      @id @default(1)
+  reBankName     String   @default("HDFC Bank") @map("re_bank_name")
+  reAccountNumber String  @default("50200012345678") @map("re_account_number")
+  reIfscCode     String   @default("HDFC0001234") @map("re_ifsc_code")
+  reAccountName  String   @default("Patel Home Decore (RE Dept)") @map("re_account_name")
+  reUpiId        String   @default("patelhomedecore.re@hdfcbank") @map("re_upi_id")
+  reQrPath       String   @default("/qr-re.svg") @map("re_qr_path")
+  phdBankName    String   @default("ICICI Bank") @map("phd_bank_name")
+  phdAccountNumber String @default("001105987654") @map("phd_account_number")
+  phdIfscCode    String   @default("ICIC0000011") @map("phd_ifsc_code")
+  phdAccountName String   @default("Patel Home Decore (PHD Dept)") @map("phd_account_name")
+  phdUpiId       String   @default("patelhomedecore.phd@icici") @map("phd_upi_id")
+  phdQrPath      String   @default("/qr-phd.svg") @map("phd_qr_path")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+}
+

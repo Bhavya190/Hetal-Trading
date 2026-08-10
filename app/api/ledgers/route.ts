@@ -45,14 +45,10 @@ export async function GET(req: NextRequest) {
         where: {
           clientId: sale.clientId,
           type: 'CREDIT',
-          summary: {
-            contains: 'mark as paid',
-          },
-          AND: {
-            summary: {
-              contains: sale.billNumber,
-            },
-          },
+          AND: [
+            { summary: { contains: 'mark as paid' } },
+            { summary: { contains: sale.billNumber } }
+          ]
         },
       });
 
