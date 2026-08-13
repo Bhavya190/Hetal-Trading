@@ -148,3 +148,40 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to update product' }, { status: 500 });
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const productId = searchParams.get('productId') || searchParams.get('id');
+
+    if (!productId) {
+      return NextResponse.json({ error: 'Product ID is required' }, { status: 400 });
+    }
+
+    const deletedProduct = await prisma.product.delete({
+      where: { id: Number(productId) },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'DELETE_PRODUCT_SUCCESS',
+        meta: { productId: Number(productId), name: deletedProduct.name, serialNumber: deletedProduct.serialNumber },
+      },
+    });
+
+    return NextResponse.json({ message: 'Product deleted successfully', product: deletedProduct });
+  } catch (error: any) {
+    console.error('Delete product error:', error);
+    return NextResponse.json({ error: error.message || 'Failed to delete product' }, { status: 500 });
+  }
+}
