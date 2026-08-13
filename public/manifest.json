@@ -1,0 +1,23 @@
+{
+  "name": "Patel Home Decor",
+  "short_name": "Patel Home",
+  "description": "Secure Enterprise Accounting, Admin and Marketing Portal",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/LOGO-1.jpeg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/LOGO-1.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

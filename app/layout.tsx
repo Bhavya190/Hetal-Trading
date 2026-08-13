@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import QueryProvider from "@/components/QueryProvider";
+import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,9 +15,19 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#4f46e5",
+};
+
 export const metadata: Metadata = {
   title: "Patel Home Decore",
   description: "Secure Admin, Accounting, and Marketing Dashboard System",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Patel Home Decor",
+  },
 };
 
 export default function RootLayout({
@@ -34,6 +45,7 @@ export default function RootLayout({
         <QueryProvider>
           <AuthProvider>
             {children}
+            <PWAInstallPrompt />
           </AuthProvider>
         </QueryProvider>
       </body>

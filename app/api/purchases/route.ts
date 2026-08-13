@@ -8,10 +8,12 @@ let isColumnChecked = false;
 async function ensurePurchaseColumnExist() {
   if (isColumnChecked) return;
   try {
-    await prisma.$executeRawUnsafe(`
-      ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "extra_charges" DOUBLE PRECISION DEFAULT 0;
-      ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "discount_percent" DOUBLE PRECISION DEFAULT 0;
-    `);
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "extra_charges" DOUBLE PRECISION DEFAULT 0;`
+    );
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "discount_percent" DOUBLE PRECISION DEFAULT 0;`
+    );
     isColumnChecked = true;
   } catch (err) {
     console.warn('Auto-create Purchase extra_charges / discount_percent column note:', err);

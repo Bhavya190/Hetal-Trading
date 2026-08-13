@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { FiLoader, FiKey, FiMail, FiLock } from 'react-icons/fi';
-import Link from 'next/link';
 
 export default function LoginPage() {
   const { login, isLoading: authLoading } = useAuth();
@@ -26,11 +25,6 @@ export default function LoginPage() {
       setError(err.message || 'Login failed. Please check your credentials.');
       setLoading(false);
     }
-  };
-
-  const fillCredentials = (e: string, p: string) => {
-    setEmail(e);
-    setPassword(p);
   };
 
   return (
@@ -94,43 +88,6 @@ export default function LoginPage() {
           Sign In
         </button>
       </form>
-
-      <div className="border-t border-zinc-100 pt-5">
-        <div className="flex items-center space-x-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-3">
-          <FiKey className="h-3.5 w-3.5" />
-          <span>Demo Accounts (Autofill)</span>
-        </div>
-        <div className="grid grid-cols-1 gap-2 text-xs">
-          <button
-            onClick={() => fillCredentials('admin1@example.com', 'adminpassword')}
-            className="flex items-center justify-between p-2.5 border border-zinc-200 hover:border-rose-200 hover:bg-rose-50/20 rounded-xl transition-all text-left font-semibold text-zinc-700 cursor-pointer"
-          >
-            <span>Admin: Rajesh Patel</span>
-            <span className="text-[9px] bg-rose-50 text-rose-800 border border-rose-100 px-2 py-0.5 rounded-md font-bold">ADMIN</span>
-          </button>
-          <button
-            onClick={() => fillCredentials('accountant1@example.com', 'accountantpassword')}
-            className="flex items-center justify-between p-2.5 border border-zinc-200 hover:border-emerald-200 hover:bg-emerald-50/20 rounded-xl transition-all text-left font-semibold text-zinc-700 cursor-pointer"
-          >
-            <span>Accountant: Nisha Sharma</span>
-            <span className="text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-100 px-2 py-0.5 rounded-md font-bold">ACCOUNTANT</span>
-          </button>
-          <button
-            onClick={() => fillCredentials('marketing1@example.com', 'marketingpassword')}
-            className="flex items-center justify-between p-2.5 border border-zinc-200 hover:border-indigo-200 hover:bg-indigo-50/20 rounded-xl transition-all text-left font-semibold text-zinc-700 cursor-pointer"
-          >
-            <span>Marketing: Priya Verma</span>
-            <span className="text-[9px] bg-indigo-50 text-indigo-800 border border-indigo-100 px-2 py-0.5 rounded-md font-bold">MARKETING</span>
-          </button>
-        </div>
-      </div>
-      
-      {/* <div className="text-center pt-2 text-xs text-zinc-400 font-medium">
-        Need to register a new user?{' '}
-        <Link href="/register" className="text-indigo-600 hover:text-indigo-700 hover:underline font-bold transition-colors">
-          Create Account
-        </Link>
-      </div> */}
     </div>
   );
 }
