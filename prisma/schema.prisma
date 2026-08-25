@@ -43,7 +43,7 @@ model Product {
   gstRate       Float      @default(18) @map("gst_rate")
   unit          String     @default("mtr")
   productFrom   Department @map("product_from") // RE or PHD
-  inventory     Int        @default(0) // stock level
+  inventory     Float      @default(0) // stock level
   sales         Sales[]
   purchases     Purchase[]
 
@@ -127,7 +127,7 @@ model Purchase {
   product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   vendorId        Int      @map("vendor_id")
   vendor          Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  quantity        Int      @default(0)
+  quantity        Float    @default(0)
   discountPercent Float    @default(0) @map("discount_percent")
   extraCharges    Float    @default(0) @map("extra_charges")
   totalAmount     Float    @map("total_amount")

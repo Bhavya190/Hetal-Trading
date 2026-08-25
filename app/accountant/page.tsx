@@ -1420,7 +1420,7 @@ function AccountantDashboard() {
                                       <input
                                         type="number"
                                         step="any"
-                                        min={0.01}
+                                        min={0.001}
                                         value={item.quantity}
                                         onChange={(e) => handleRowChange(item.id, 'quantity', Number(e.target.value))}
                                         className="w-16 px-2.5 py-1.5 border border-zinc-250 rounded-xl text-right text-xs font-bold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
@@ -2466,6 +2466,8 @@ function AccountantDashboard() {
                   </label>
                   <input
                     type="number"
+                    step="any"
+                    min="0"
                     value={editingProduct ? editingProduct.inventory : productForm.inventory}
                     onChange={(e) => {
                       if (editingProduct) {
@@ -2853,7 +2855,7 @@ function AccountantDashboard() {
                   <input
                     type="number"
                     step="any"
-                    min={0.01}
+                    min={0.001}
                     value={editSaleForm.quantity}
                     onChange={(e) => {
                       const qty = Number(e.target.value);

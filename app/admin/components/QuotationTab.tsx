@@ -967,9 +967,10 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                       <td className="px-4 py-3">
                         <input
                           type="number"
-                          min="1"
+                          min="0.001"
+                          step="any"
                           value={item.quantity}
-                          onChange={(e) => updateRow(item.id, 'quantity', Math.max(1, Number(e.target.value)))}
+                          onChange={(e) => updateRow(item.id, 'quantity', Math.max(0.001, Number(e.target.value)))}
                           className="w-full px-2 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-indigo-500 text-right font-bold text-zinc-800 bg-white font-mono"
                         />
                       </td>
@@ -1003,6 +1004,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                         <input
                           type="number"
                           min="0"
+                          step="any"
                           value={item.discount || ''}
                           placeholder="0.00"
                           onChange={(e) => updateRow(item.id, 'discount', Math.max(0, Number(e.target.value)))}

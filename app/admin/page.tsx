@@ -3075,8 +3075,8 @@ function AdminDashboard() {
                     </label>
                     <input
                       type="number"
-                      min="1"
-                      step="1"
+                      min="0.001"
+                      step="any"
                       placeholder="e.g. 50"
                       value={purchaseForm.quantity}
                       onChange={(e) => {
@@ -3783,6 +3783,8 @@ function AdminDashboard() {
                   </label>
                   <input
                     type="number"
+                    step="any"
+                    min="0"
                     value={productForm.inventory}
                     onChange={(e) => setProductForm({ ...productForm, inventory: Number(e.target.value) })}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
@@ -4394,7 +4396,7 @@ function AdminDashboard() {
                                   <input
                                     type="number"
                                     step="any"
-                                    min={0.01}
+                                    min={0.001}
                                     value={item.quantity}
                                     onChange={(e) => handleRowChange(item.id, 'quantity', Number(e.target.value))}
                                     className="w-16 px-2.5 py-1.5 border border-zinc-250 rounded-xl text-right text-xs font-bold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
@@ -4716,7 +4718,7 @@ function AdminDashboard() {
                   <input
                     type="number"
                     step="any"
-                    min={0.01}
+                    min={0.001}
                     value={editSaleForm.quantity}
                     onChange={(e) => {
                       const qty = Number(e.target.value);

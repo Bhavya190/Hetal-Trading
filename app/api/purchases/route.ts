@@ -14,9 +14,15 @@ async function ensurePurchaseColumnExist() {
     await prisma.$executeRawUnsafe(
       `ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "discount_percent" DOUBLE PRECISION DEFAULT 0;`
     );
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "Purchase" ALTER COLUMN "quantity" TYPE DOUBLE PRECISION;`
+    );
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "Product" ALTER COLUMN "inventory" TYPE DOUBLE PRECISION;`
+    );
     isColumnChecked = true;
   } catch (err) {
-    console.warn('Auto-create Purchase extra_charges / discount_percent column note:', err);
+    console.warn('Auto-create Purchase extra_charges / discount_percent / quantity column note:', err);
   }
 }
 
