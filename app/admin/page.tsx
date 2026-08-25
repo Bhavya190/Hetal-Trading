@@ -168,15 +168,24 @@ function AdminDashboard() {
   const [clientError, setClientError] = useState('');
   const [clientSuccess, setClientSuccess] = useState('');
 
-  const [productForm, setProductForm] = useState({
+  const [productForm, setProductForm] = useState<{
+    name: string;
+    serialNumber: string;
+    purchasePrice: number | string;
+    sellingPrice: number | string;
+    gstRate: number;
+    unit: string;
+    productFrom: 'RE' | 'PHD';
+    inventory: number | string;
+  }>({
     name: '',
     serialNumber: '',
-    purchasePrice: 0,
-    sellingPrice: 0,
+    purchasePrice: '',
+    sellingPrice: '',
     gstRate: 18,
     unit: 'mtr',
-    productFrom: 'RE' as 'RE' | 'PHD',
-    inventory: 0,
+    productFrom: 'RE',
+    inventory: '',
   });
   const [productError, setProductError] = useState('');
 
@@ -241,6 +250,7 @@ function AdminDashboard() {
   const [editingVendor, setEditingVendor] = useState<VendorData | null>(null);
 
   // Purchase Form states
+  const [editingPurchase, setEditingPurchase] = useState<any | null>(null);
   const [purchaseForm, setPurchaseForm] = useState({
     date: new Date().toISOString().split('T')[0],
     productId: '',
@@ -737,6 +747,35 @@ function AdminDashboard() {
     },
   });
 
+  const updatePurchaseMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await axios.put('/api/purchases', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['purchases'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      setEditingPurchase(null);
+      setPurchaseForm({
+        date: new Date().toISOString().split('T')[0],
+        productId: '',
+        vendorId: '',
+        quantity: '',
+        discountPercent: '',
+        totalAmount: '',
+        extraCharges: '',
+        extraGstRate: 18,
+      });
+      setPurchaseError('');
+      setPurchaseProductSearch('');
+      setPurchaseVendorSearch('');
+    },
+    onError: (err: any) => {
+      setPurchaseError(err.response?.data?.error || 'Failed to update purchase record');
+    },
+  });
+
   // ----------------------------------------------------
   // HANDLERS
   // ----------------------------------------------------
@@ -810,26 +849,38 @@ function AdminDashboard() {
 
   const handleProductSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!productForm.name || !productForm.serialNumber || productForm.purchasePrice <= 0 || productForm.inventory < 0) {
-      setProductError('Verify product specifications & inventory numbers');
+    setProductError('');
+    const pPrice = Number(productForm.purchasePrice) || 0;
+    const sPrice = Number(productForm.sellingPrice) || 0;
+    const inv = Number(productForm.inventory) || 0;
+
+    if (!productForm.name || !productForm.serialNumber) {
+      setProductError('Product name and serial number are required');
       return;
     }
+
     if (editingProduct) {
       updateProductMutation.mutate({
-        ...editingProduct,
-        ...productForm,
-        purchasePrice: Number(productForm.purchasePrice),
-        sellingPrice: Number(productForm.sellingPrice),
-        gstRate: Number(productForm.gstRate),
-        inventory: Number(productForm.inventory),
+        id: editingProduct.id,
+        name: productForm.name,
+        serialNumber: productForm.serialNumber,
+        purchasePrice: pPrice,
+        sellingPrice: sPrice,
+        gstRate: Number(productForm.gstRate) || 18,
+        unit: productForm.unit || 'mtr',
+        productFrom: productForm.productFrom,
+        inventory: inv,
       });
     } else {
       createProductMutation.mutate({
-        ...productForm,
-        purchasePrice: Number(productForm.purchasePrice),
-        sellingPrice: Number(productForm.sellingPrice),
-        gstRate: Number(productForm.gstRate),
-        inventory: Number(productForm.inventory),
+        name: productForm.name,
+        serialNumber: productForm.serialNumber,
+        purchasePrice: pPrice,
+        sellingPrice: sPrice,
+        gstRate: Number(productForm.gstRate) || 18,
+        unit: productForm.unit || 'mtr',
+        productFrom: productForm.productFrom,
+        inventory: inv,
       });
     }
   };
@@ -848,14 +899,28 @@ function AdminDashboard() {
     const totalExtraWithGst = extraBase + extraGstAmount;
     const finalNetTotal = baseAmt + totalExtraWithGst;
 
-    createPurchaseMutation.mutate({
-      date: purchaseForm.date,
-      productId: Number(purchaseForm.productId),
-      vendorId: Number(purchaseForm.vendorId),
-      quantity: Number(purchaseForm.quantity),
-      totalAmount: finalNetTotal,
-      extraCharges: totalExtraWithGst,
-    });
+    if (editingPurchase) {
+      updatePurchaseMutation.mutate({
+        id: editingPurchase.id,
+        date: purchaseForm.date,
+        productId: Number(purchaseForm.productId),
+        vendorId: Number(purchaseForm.vendorId),
+        quantity: Number(purchaseForm.quantity),
+        totalAmount: finalNetTotal,
+        extraCharges: totalExtraWithGst,
+        discountPercent: Number(purchaseForm.discountPercent) || 0,
+      });
+    } else {
+      createPurchaseMutation.mutate({
+        date: purchaseForm.date,
+        productId: Number(purchaseForm.productId),
+        vendorId: Number(purchaseForm.vendorId),
+        quantity: Number(purchaseForm.quantity),
+        totalAmount: finalNetTotal,
+        extraCharges: totalExtraWithGst,
+        discountPercent: Number(purchaseForm.discountPercent) || 0,
+      });
+    }
   };
 
   const handlePaymentSubmit = (e: React.FormEvent) => {
@@ -2385,7 +2450,7 @@ function AdminDashboard() {
                   }}
                   className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow transition-all cursor-pointer whitespace-nowrap"
                 >
-                  <FiPlus className="mr-1.5 h-4 w-4" /> Add Client
+                  <FiPlus className="mr-1.5 h-4 w-4" /> Add Customer
                 </button>
               </div>
             </div>
@@ -2555,7 +2620,7 @@ function AdminDashboard() {
                 <button
                   onClick={() => {
                     setEditingProduct(null);
-                    setProductForm({ name: '', serialNumber: '', purchasePrice: 0, sellingPrice: 0, gstRate: 18, unit: 'mtr', productFrom: 'RE', inventory: 0 });
+                    setProductForm({ name: '', serialNumber: '', purchasePrice: '', sellingPrice: '', gstRate: 18, unit: 'mtr', productFrom: 'RE', inventory: '' });
                     setProductError('');
                     setIsProductModalOpen(true);
                   }}
@@ -2634,12 +2699,12 @@ function AdminDashboard() {
                                   setProductForm({
                                     name: prod.name,
                                     serialNumber: prod.serialNumber,
-                                    purchasePrice: prod.purchasePrice,
-                                    sellingPrice: prod.sellingPrice || 0,
+                                    purchasePrice: prod.purchasePrice === 0 ? '' : prod.purchasePrice.toString(),
+                                    sellingPrice: prod.sellingPrice === 0 ? '' : prod.sellingPrice.toString(),
                                     gstRate: prod.gstRate || 18,
-                                    unit: prod.unit,
-                                    productFrom: prod.productFrom,
-                                    inventory: prod.inventory,
+                                    unit: prod.unit || 'mtr',
+                                    productFrom: prod.productFrom || 'RE',
+                                    inventory: prod.inventory === 0 ? '' : prod.inventory.toString(),
                                   });
                                   setProductError('');
                                   setIsProductModalOpen(true);
@@ -2799,8 +2864,12 @@ function AdminDashboard() {
             {/* Purchase Intake Form */}
             <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm p-6 lg:col-span-1 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Save</h3>
-                <p className="text-xs text-zinc-400 mt-1">Record a supplier purchase to add quantities into stock.</p>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
+                  {editingPurchase ? 'Edit Purchase Record' : 'Record New Purchase'}
+                </h3>
+                <p className="text-xs text-zinc-400 mt-1">
+                  {editingPurchase ? 'Modify details of recorded stock purchase.' : 'Record a supplier purchase to add quantities into stock.'}
+                </p>
               </div>
 
               {/* RE / PHD Form Tab Selector */}
@@ -2921,12 +2990,12 @@ function AdminDashboard() {
                             setProductForm({
                               name: purchaseProductSearch,
                               serialNumber: '',
-                              purchasePrice: 0,
-                              sellingPrice: 0,
+                              purchasePrice: '',
+                              sellingPrice: '',
                               gstRate: 18,
                               unit: 'mtr',
                               productFrom: purchaseDept,
-                              inventory: 0,
+                              inventory: '',
                             });
                             setProductError('');
                             setEditingProduct(null);
@@ -3081,6 +3150,7 @@ function AdminDashboard() {
                       value={purchaseForm.quantity}
                       onChange={(e) => {
                         const qty = e.target.value;
+                        if (qty !== '' && Number(qty) < 0) return;
                         const prod = products.find(p => p.id === Number(purchaseForm.productId));
                         let amt = '';
                         if (prod && qty) {
@@ -3115,6 +3185,7 @@ function AdminDashboard() {
                       value={purchaseForm.discountPercent}
                       onChange={(e) => {
                         const disc = e.target.value;
+                        if (disc !== '' && Number(disc) < 0) return;
                         const prod = products.find(p => p.id === Number(purchaseForm.productId));
                         const qty = Number(purchaseForm.quantity) || 0;
                         let amt = '';
@@ -3146,7 +3217,10 @@ function AdminDashboard() {
                       min="0"
                       placeholder="e.g. 2275"
                       value={purchaseForm.totalAmount}
-                      onChange={(e) => setPurchaseForm({ ...purchaseForm, totalAmount: e.target.value })}
+                      onChange={(e) => {
+                        if (e.target.value !== '' && Number(e.target.value) < 0) return;
+                        setPurchaseForm({ ...purchaseForm, totalAmount: e.target.value });
+                      }}
                       className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
                       required
                     />
@@ -3165,7 +3239,10 @@ function AdminDashboard() {
                       min="0"
                       placeholder="e.g. 200"
                       value={purchaseForm.extraCharges}
-                      onChange={(e) => setPurchaseForm({ ...purchaseForm, extraCharges: e.target.value })}
+                      onChange={(e) => {
+                        if (e.target.value !== '' && Number(e.target.value) < 0) return;
+                        setPurchaseForm({ ...purchaseForm, extraCharges: e.target.value });
+                      }}
                       className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
                     />
                   </div>
@@ -3260,6 +3337,7 @@ function AdminDashboard() {
                   <button
                     type="button"
                     onClick={() => {
+                      setEditingPurchase(null);
                       setPurchaseForm({
                         date: new Date().toISOString().split('T')[0],
                         productId: '',
@@ -3276,17 +3354,17 @@ function AdminDashboard() {
                     }}
                     className="flex-1 py-2.5 border border-zinc-200 hover:bg-zinc-100 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer text-center bg-white"
                   >
-                    Cancel
+                    {editingPurchase ? 'Cancel Edit' : 'Cancel'}
                   </button>
                   <button
                     type="submit"
-                    disabled={createPurchaseMutation.isPending}
+                    disabled={createPurchaseMutation.isPending || updatePurchaseMutation.isPending}
                     className="flex-[2] flex items-center justify-center py-2.5 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
                   >
-                    {createPurchaseMutation.isPending ? (
+                    {createPurchaseMutation.isPending || updatePurchaseMutation.isPending ? (
                       <FiLoader className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
-                      <>Save</>
+                      <>{editingPurchase ? 'Update Purchase' : 'Save'}</>
                     )}
                   </button>
                 </div>
@@ -3390,6 +3468,37 @@ function AdminDashboard() {
                               )}
                             </td>
                             <td className="px-4 py-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingPurchase(purchase);
+                                  setPurchaseForm({
+                                    date: purchase.date ? new Date(purchase.date).toISOString().split('T')[0] : '',
+                                    productId: purchase.productId.toString(),
+                                    vendorId: purchase.vendorId.toString(),
+                                    quantity: purchase.quantity.toString(),
+                                    discountPercent: (purchase.discountPercent || 0).toString(),
+                                    totalAmount: purchase.totalAmount.toString(),
+                                    extraCharges: (purchase.extraCharges || 0).toString(),
+                                    extraGstRate: 18,
+                                  });
+                                  if (purchase.product) {
+                                    setPurchaseProductSearch(`${purchase.product.name} (#${purchase.product.serialNumber})`);
+                                    if (purchase.product.productFrom) {
+                                      setPurchaseDept(purchase.product.productFrom);
+                                    }
+                                  }
+                                  if (purchase.vendor) {
+                                    setPurchaseVendorSearch(`${purchase.vendor.name} (${purchase.vendor.mobileNumber})`);
+                                  }
+                                  setPurchaseError('');
+                                  window.scrollTo({ top: 500, behavior: 'smooth' });
+                                }}
+                                className="text-indigo-600 hover:text-indigo-800 p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white mr-1.5"
+                                title="Edit purchase record"
+                              >
+                                <FiEdit className="h-3.5 w-3.5" />
+                              </button>
                               <button
                                 onClick={() => {
                                   if (confirm(`Cancel purchase record for ${purchase.product.name}? This will decrease the product's inventory stock by ${purchase.quantity} units.`)) {
@@ -3758,8 +3867,14 @@ function AdminDashboard() {
                   <input
                     type="number"
                     step="any"
+                    min="0"
+                    placeholder="0"
                     value={productForm.purchasePrice}
-                    onChange={(e) => setProductForm({ ...productForm, purchasePrice: Number(e.target.value) })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val !== '' && Number(val) < 0) return;
+                      setProductForm({ ...productForm, purchasePrice: val });
+                    }}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
@@ -3785,8 +3900,13 @@ function AdminDashboard() {
                     type="number"
                     step="any"
                     min="0"
+                    placeholder="0"
                     value={productForm.inventory}
-                    onChange={(e) => setProductForm({ ...productForm, inventory: Number(e.target.value) })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val !== '' && Number(val) < 0) return;
+                      setProductForm({ ...productForm, inventory: val });
+                    }}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
@@ -3801,8 +3921,14 @@ function AdminDashboard() {
                   <input
                     type="number"
                     step="any"
+                    min="0"
+                    placeholder="0"
                     value={productForm.sellingPrice}
-                    onChange={(e) => setProductForm({ ...productForm, sellingPrice: Number(e.target.value) })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val !== '' && Number(val) < 0) return;
+                      setProductForm({ ...productForm, sellingPrice: val });
+                    }}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
@@ -4048,8 +4174,13 @@ function AdminDashboard() {
                   <input
                     type="number"
                     step="any"
+                    min="0"
                     value={paymentForm.amount}
-                    onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val !== '' && Number(val) < 0) return;
+                      setPaymentForm({ ...paymentForm, amount: val });
+                    }}
                     placeholder="0.00"
                     className="w-full pl-8 pr-4 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-800 font-mono bg-white"
                     required

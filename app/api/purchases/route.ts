@@ -195,3 +195,116 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: error.message || 'Failed to delete purchase record' }, { status: 500 });
   }
 }
+
+export async function PUT(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Editing purchase record is restricted ONLY to ADMIN
+    if (currentUser.role !== Role.ADMIN) {
+      return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    }
+
+    await ensurePurchaseColumnExist();
+
+    const body = await req.json();
+    const { id, date, productId, vendorId, quantity, totalAmount } = body;
+    const extraChargesVal = Math.round(Number(body.extraCharges)) || 0;
+    const discountPercentVal = Number(body.discountPercent) || 0;
+
+    const qtyVal = Number(quantity);
+    const amountVal = Math.round(Number(totalAmount));
+
+    if (!id || !productId || !vendorId || isNaN(qtyVal) || qtyVal <= 0 || isNaN(amountVal) || amountVal < 0) {
+      return NextResponse.json(
+        { error: 'Purchase ID, Product ID, Vendor ID, valid quantity (>0), and total amount (>=0) are required' },
+        { status: 400 }
+      );
+    }
+
+    // Find existing purchase record
+    const oldPurchase = await prisma.purchase.findUnique({
+      where: { id: Number(id) },
+    });
+    if (!oldPurchase) {
+      return NextResponse.json({ error: 'Purchase record not found' }, { status: 404 });
+    }
+
+    // Verify product exists
+    const product = await prisma.product.findUnique({
+      where: { id: Number(productId) },
+    });
+    if (!product) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    }
+
+    // Verify vendor exists
+    const vendor = await prisma.vendor.findUnique({
+      where: { id: Number(vendorId) },
+    });
+    if (!vendor) {
+      return NextResponse.json({ error: 'Vendor not found' }, { status: 404 });
+    }
+
+    // Perform transaction to update purchase and adjust inventory
+    const updatedPurchase = await prisma.$transaction(async (tx) => {
+      if (oldPurchase.productId === Number(productId)) {
+        // Same product: adjust inventory by difference (newQty - oldQty)
+        const qtyDiff = qtyVal - oldPurchase.quantity;
+        if (qtyDiff !== 0) {
+          await tx.product.update({
+            where: { id: Number(productId) },
+            data: { inventory: { increment: qtyDiff } },
+          });
+        }
+      } else {
+        // Product changed: revert old product stock and increment new product stock
+        await tx.product.update({
+          where: { id: oldPurchase.productId },
+          data: { inventory: { decrement: oldPurchase.quantity } },
+        });
+        await tx.product.update({
+          where: { id: Number(productId) },
+          data: { inventory: { increment: qtyVal } },
+        });
+      }
+
+      // Update Purchase record
+      const record = await (tx.purchase as any).update({
+        where: { id: Number(id) },
+        data: {
+          date: date ? new Date(date) : new Date(),
+          productId: Number(productId),
+          vendorId: Number(vendorId),
+          quantity: qtyVal,
+          discountPercent: discountPercentVal,
+          extraCharges: extraChargesVal,
+          totalAmount: amountVal,
+        },
+        include: {
+          product: true,
+          vendor: true,
+        },
+      });
+
+      return record;
+    });
+
+    // Create Audit Log
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'UPDATE_PURCHASE_SUCCESS',
+        meta: { purchaseId: updatedPurchase.id, productId, vendorId, quantity: qtyVal, discountPercent: discountPercentVal, extraCharges: extraChargesVal, totalAmount: amountVal },
+      },
+    });
+
+    return NextResponse.json(updatedPurchase);
+  } catch (error: any) {
+    console.error('Update purchase error:', error);
+    return NextResponse.json({ error: error.message || 'Failed to update purchase record' }, { status: 500 });
+  }
+}

@@ -42,6 +42,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const pPriceVal = Number(purchasePrice);
+    const sPriceVal = sellingPrice !== undefined ? Number(sellingPrice) : 0;
+    const invVal = inventory ? Number(inventory) : 0;
+
+    if (isNaN(pPriceVal) || pPriceVal < 0 || isNaN(sPriceVal) || sPriceVal < 0 || isNaN(invVal) || invVal < 0) {
+      return NextResponse.json(
+        { error: 'Purchase price, selling price, and inventory must be non-negative numbers' },
+        { status: 400 }
+      );
+    }
+
     // Validate productFrom
     if (productFrom !== 'RE' && productFrom !== 'PHD') {
       return NextResponse.json({ error: 'Invalid department. Must be RE or PHD' }, { status: 400 });
@@ -117,6 +128,16 @@ export async function PUT(req: NextRequest) {
       if (serialExists) {
         return NextResponse.json({ error: 'Product serial number must be unique' }, { status: 400 });
       }
+    }
+
+    if (purchasePrice !== undefined && (isNaN(Number(purchasePrice)) || Number(purchasePrice) < 0)) {
+      return NextResponse.json({ error: 'Purchase price cannot be negative' }, { status: 400 });
+    }
+    if (sellingPrice !== undefined && (isNaN(Number(sellingPrice)) || Number(sellingPrice) < 0)) {
+      return NextResponse.json({ error: 'Selling price cannot be negative' }, { status: 400 });
+    }
+    if (inventory !== undefined && (isNaN(Number(inventory)) || Number(inventory) < 0)) {
+      return NextResponse.json({ error: 'Inventory stock cannot be negative' }, { status: 400 });
     }
 
     const updated = await prisma.product.update({

@@ -1386,7 +1386,7 @@ function MarketingDashboard() {
                   }}
                   className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer whitespace-nowrap"
                 >
-                  <FiPlus className="mr-1.5 h-4 w-4" /> Add Client
+                  <FiPlus className="mr-1.5 h-4 w-4" /> Add Customer
                 </button>
               </div>
             </div>
@@ -1656,8 +1656,13 @@ function MarketingDashboard() {
                   <input
                     type="number"
                     step="any"
+                    min="0"
                     value={paymentForm.amount}
-                    onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val !== '' && Number(val) < 0) return;
+                      setPaymentForm({ ...paymentForm, amount: val });
+                    }}
                     placeholder="0.00"
                     className="w-full pl-8 pr-4 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-800 font-mono bg-white"
                     required

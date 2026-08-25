@@ -136,15 +136,24 @@ function AccountantDashboard() {
   // Product Modals
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [productForm, setProductForm] = useState({
+  const [productForm, setProductForm] = useState<{
+    name: string;
+    serialNumber: string;
+    purchasePrice: number | string;
+    sellingPrice: number | string;
+    gstRate: number;
+    unit: string;
+    productFrom: 'RE' | 'PHD';
+    inventory: number | string;
+  }>({
     name: '',
     serialNumber: '',
-    purchasePrice: 0,
-    sellingPrice: 0,
+    purchasePrice: '',
+    sellingPrice: '',
     gstRate: 18,
     unit: 'mtr',
-    productFrom: 'RE' as 'RE' | 'PHD',
-    inventory: 0
+    productFrom: 'RE',
+    inventory: ''
   });
   const [productError, setProductError] = useState('');
 
@@ -302,7 +311,7 @@ function AccountantDashboard() {
       setClientError('');
     },
     onError: (err: any) => {
-      setClientError(err.response?.data?.error || 'Failed to add client');
+      setClientError(err.response?.data?.error || 'Failed to add customer');
     }
   });
 
@@ -874,6 +883,17 @@ function AccountantDashboard() {
   // Product edit setup
   const openEditProduct = (prod: Product) => {
     setEditingProduct(prod);
+    setProductForm({
+      name: prod.name,
+      serialNumber: prod.serialNumber,
+      purchasePrice: prod.purchasePrice === 0 ? '' : prod.purchasePrice.toString(),
+      sellingPrice: prod.sellingPrice === 0 ? '' : prod.sellingPrice.toString(),
+      gstRate: prod.gstRate || 18,
+      unit: prod.unit || 'mtr',
+      productFrom: prod.productFrom || 'RE',
+      inventory: prod.inventory === 0 ? '' : prod.inventory.toString(),
+    });
+    setProductError('');
     setIsProductModalOpen(true);
   };
 
@@ -2163,7 +2183,7 @@ function AccountantDashboard() {
               onClick={() => setIsClientModalOpen(true)}
               className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-950 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
             >
-              <FiPlus className="mr-1.5 h-4 w-4" /> Add Client
+              <FiPlus className="mr-1.5 h-4 w-4" /> Add Customer
             </button>
           </div>
 
@@ -2219,12 +2239,12 @@ function AccountantDashboard() {
                 setProductForm({
                   name: '',
                   serialNumber: '',
-                  purchasePrice: 0,
-                  sellingPrice: 0,
+                  purchasePrice: '',
+                  sellingPrice: '',
                   gstRate: 18,
                   unit: 'mtr',
                   productFrom: 'RE',
-                  inventory: 0
+                  inventory: ''
                 });
                 setIsProductModalOpen(true);
               }}
@@ -2346,10 +2366,39 @@ function AccountantDashboard() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                setProductError('');
+                const pPrice = Number(productForm.purchasePrice) || 0;
+                const sPrice = Number(productForm.sellingPrice) || 0;
+                const inv = Number(productForm.inventory) || 0;
+
+                if (!productForm.name || !productForm.serialNumber) {
+                  setProductError('Product name and serial number are required');
+                  return;
+                }
+
                 if (editingProduct) {
-                  updateProductMutation.mutate(editingProduct);
+                  updateProductMutation.mutate({
+                    id: editingProduct.id,
+                    name: productForm.name,
+                    serialNumber: productForm.serialNumber,
+                    purchasePrice: pPrice,
+                    sellingPrice: sPrice,
+                    gstRate: Number(productForm.gstRate) || 18,
+                    unit: productForm.unit || 'mtr',
+                    productFrom: productForm.productFrom,
+                    inventory: inv,
+                  });
                 } else {
-                  createProductMutation.mutate(productForm);
+                  createProductMutation.mutate({
+                    name: productForm.name,
+                    serialNumber: productForm.serialNumber,
+                    purchasePrice: pPrice,
+                    sellingPrice: sPrice,
+                    gstRate: Number(productForm.gstRate) || 18,
+                    unit: productForm.unit || 'mtr',
+                    productFrom: productForm.productFrom,
+                    inventory: inv,
+                  });
                 }
               }}
               className="p-6 space-y-4"
@@ -2366,14 +2415,8 @@ function AccountantDashboard() {
                 </label>
                 <input
                   type="text"
-                  value={editingProduct ? editingProduct.name : productForm.name}
-                  onChange={(e) => {
-                    if (editingProduct) {
-                      setEditingProduct({ ...editingProduct, name: e.target.value });
-                    } else {
-                      setProductForm({ ...productForm, name: e.target.value });
-                    }
-                  }}
+                  value={productForm.name}
+                  onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
                   required
                 />
@@ -2385,14 +2428,8 @@ function AccountantDashboard() {
                 </label>
                 <input
                   type="text"
-                  value={editingProduct ? editingProduct.serialNumber : productForm.serialNumber}
-                  onChange={(e) => {
-                    if (editingProduct) {
-                      setEditingProduct({ ...editingProduct, serialNumber: e.target.value });
-                    } else {
-                      setProductForm({ ...productForm, serialNumber: e.target.value });
-                    }
-                  }}
+                  value={productForm.serialNumber}
+                  onChange={(e) => setProductForm({ ...productForm, serialNumber: e.target.value })}
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-mono font-bold text-zinc-800"
                   required
                 />
@@ -2406,13 +2443,13 @@ function AccountantDashboard() {
                   <input
                     type="number"
                     step="any"
-                    value={editingProduct ? editingProduct.purchasePrice : productForm.purchasePrice}
+                    min="0"
+                    placeholder="0"
+                    value={productForm.purchasePrice}
                     onChange={(e) => {
-                      if (editingProduct) {
-                        setEditingProduct({ ...editingProduct, purchasePrice: Number(e.target.value) });
-                      } else {
-                        setProductForm({ ...productForm, purchasePrice: Number(e.target.value) });
-                      }
+                      const val = e.target.value;
+                      if (val !== '' && Number(val) < 0) return;
+                      setProductForm({ ...productForm, purchasePrice: val });
                     }}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
                     required
@@ -2424,14 +2461,9 @@ function AccountantDashboard() {
                   </label>
                   <input
                     type="text"
-                    value={editingProduct ? editingProduct.unit : productForm.unit}
-                    onChange={(e) => {
-                      if (editingProduct) {
-                        setEditingProduct({ ...editingProduct, unit: e.target.value });
-                      } else {
-                        setProductForm({ ...productForm, unit: e.target.value });
-                      }
-                    }}
+                    value={productForm.unit}
+                    onChange={(e) => setProductForm({ ...productForm, unit: e.target.value })}
+                    placeholder="e.g. mtr"
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
                     required
                   />
@@ -2444,15 +2476,8 @@ function AccountantDashboard() {
                     Company
                   </label>
                   <select
-                    value={editingProduct ? editingProduct.productFrom : productForm.productFrom}
-                    onChange={(e) => {
-                      const val = e.target.value as 'RE' | 'PHD';
-                      if (editingProduct) {
-                        setEditingProduct({ ...editingProduct, productFrom: val });
-                      } else {
-                        setProductForm({ ...productForm, productFrom: val });
-                      }
-                    }}
+                    value={productForm.productFrom}
+                    onChange={(e) => setProductForm({ ...productForm, productFrom: e.target.value as 'RE' | 'PHD' })}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
                     required
                   >
@@ -2468,13 +2493,12 @@ function AccountantDashboard() {
                     type="number"
                     step="any"
                     min="0"
-                    value={editingProduct ? editingProduct.inventory : productForm.inventory}
+                    placeholder="0"
+                    value={productForm.inventory}
                     onChange={(e) => {
-                      if (editingProduct) {
-                        setEditingProduct({ ...editingProduct, inventory: Number(e.target.value) });
-                      } else {
-                        setProductForm({ ...productForm, inventory: Number(e.target.value) });
-                      }
+                      const val = e.target.value;
+                      if (val !== '' && Number(val) < 0) return;
+                      setProductForm({ ...productForm, inventory: val });
                     }}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
                     required
@@ -2490,14 +2514,13 @@ function AccountantDashboard() {
                   <input
                     type="number"
                     step="any"
-                    value={editingProduct ? (editingProduct.sellingPrice || 0) : productForm.sellingPrice}
+                    min="0"
+                    placeholder="0"
+                    value={productForm.sellingPrice}
                     onChange={(e) => {
-                      const val = Number(e.target.value);
-                      if (editingProduct) {
-                        setEditingProduct({ ...editingProduct, sellingPrice: val });
-                      } else {
-                        setProductForm({ ...productForm, sellingPrice: val });
-                      }
+                      const val = e.target.value;
+                      if (val !== '' && Number(val) < 0) return;
+                      setProductForm({ ...productForm, sellingPrice: val });
                     }}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
                     required
@@ -2508,15 +2531,8 @@ function AccountantDashboard() {
                     GST Percentage
                   </label>
                   <select
-                    value={editingProduct ? (editingProduct.gstRate || 18) : productForm.gstRate}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      if (editingProduct) {
-                        setEditingProduct({ ...editingProduct, gstRate: val });
-                      } else {
-                        setProductForm({ ...productForm, gstRate: val });
-                      }
-                    }}
+                    value={productForm.gstRate}
+                    onChange={(e) => setProductForm({ ...productForm, gstRate: Number(e.target.value) })}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
                     required
                   >
