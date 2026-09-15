@@ -58,13 +58,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid department. Must be RE or PHD' }, { status: 400 });
     }
 
-    // Check unique serial number
-    const existing = await prisma.product.findUnique({
-      where: { serialNumber },
-    });
-    if (existing) {
-      return NextResponse.json({ error: 'Product serial number must be unique' }, { status: 400 });
-    }
 
     const product = await prisma.product.create({
       data: {
@@ -120,15 +113,6 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Product not found' }, { status: 404 });
     }
 
-    // Check unique serial number if updated
-    if (serialNumber && serialNumber !== existingProduct.serialNumber) {
-      const serialExists = await prisma.product.findUnique({
-        where: { serialNumber },
-      });
-      if (serialExists) {
-        return NextResponse.json({ error: 'Product serial number must be unique' }, { status: 400 });
-      }
-    }
 
     if (purchasePrice !== undefined && (isNaN(Number(purchasePrice)) || Number(purchasePrice) < 0)) {
       return NextResponse.json({ error: 'Purchase price cannot be negative' }, { status: 400 });

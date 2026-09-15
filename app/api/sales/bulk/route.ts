@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
 
     // Find or create dedicated bulk product spec for this department
     const serialCode = `BULK-${department}`;
-    let product = await prisma.product.findUnique({
+    let product = await prisma.product.findFirst({
       where: { serialNumber: serialCode },
     });
 
