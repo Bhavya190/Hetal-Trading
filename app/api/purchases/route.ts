@@ -65,6 +65,57 @@ export async function POST(req: NextRequest) {
     await ensurePurchaseColumnExist();
 
     const body = await req.json();
+
+    // Handle batch purchase creation (multiple products)
+    if (Array.isArray(body.items) && body.items.length > 0) {
+      const createdPurchases = await prisma.$transaction(async (tx) => {
+        const records = [];
+        for (const item of body.items) {
+          const { date, productId, vendorId, quantity, totalAmount } = item;
+          const extraChargesVal = Math.round(Number(item.extraCharges)) || 0;
+          const discountPercentVal = Number(item.discountPercent) || 0;
+          const qtyVal = Number(quantity);
+          const amountVal = Math.round(Number(totalAmount));
+
+          if (!productId || !vendorId || isNaN(qtyVal) || qtyVal <= 0 || isNaN(amountVal) || amountVal < 0) {
+            throw new Error('Invalid item details: Product, Vendor, Quantity (>0), and Total Amount are required');
+          }
+
+          // 1. Increment product inventory
+          await tx.product.update({
+            where: { id: Number(productId) },
+            data: { inventory: { increment: qtyVal } },
+          });
+
+          // 2. Create purchase record
+          const purchaseRecord = await (tx.purchase as any).create({
+            data: {
+              date: date ? new Date(date) : new Date(),
+              productId: Number(productId),
+              vendorId: Number(vendorId),
+              quantity: qtyVal,
+              discountPercent: discountPercentVal,
+              extraCharges: extraChargesVal,
+              totalAmount: amountVal,
+            },
+          });
+          records.push(purchaseRecord);
+        }
+        return records;
+      }, { maxWait: 10000, timeout: 30000 });
+
+      // Create Audit Log
+      await prisma.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          action: 'CREATE_BATCH_PURCHASE_SUCCESS',
+          meta: { count: createdPurchases.length, ids: createdPurchases.map((p: any) => p.id) },
+        },
+      });
+
+      return NextResponse.json(createdPurchases, { status: 201 });
+    }
+
     const { date, productId, vendorId, quantity, totalAmount } = body;
     const extraChargesVal = Math.round(Number(body.extraCharges)) || 0;
     const discountPercentVal = Number(body.discountPercent) || 0;
@@ -114,14 +165,10 @@ export async function POST(req: NextRequest) {
           extraCharges: extraChargesVal,
           totalAmount: amountVal,
         },
-        include: {
-          product: true,
-          vendor: true,
-        },
       });
 
       return purchaseRecord;
-    });
+    }, { maxWait: 10000, timeout: 30000 });
 
     // Create Audit Log
     await prisma.auditLog.create({
@@ -179,7 +226,7 @@ export async function DELETE(req: NextRequest) {
       await tx.purchase.delete({
         where: { id: Number(purchaseId) },
       });
-    });
+    }, { maxWait: 10000, timeout: 30000 });
 
     await prisma.auditLog.create({
       data: {
@@ -291,7 +338,7 @@ export async function PUT(req: NextRequest) {
       });
 
       return record;
-    });
+    }, { maxWait: 10000, timeout: 30000 });
 
     // Create Audit Log
     await prisma.auditLog.create({

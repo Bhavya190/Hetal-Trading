@@ -250,27 +250,58 @@ function AdminDashboard() {
   const [editingVendor, setEditingVendor] = useState<VendorData | null>(null);
 
   // Purchase Form states
-  const [editingPurchase, setEditingPurchase] = useState<any | null>(null);
-  const [purchaseForm, setPurchaseForm] = useState({
-    date: new Date().toISOString().split('T')[0],
+  interface PurchaseFormItem {
+    id: string;
+    productId: string;
+    productSearch: string;
+    isDropdownOpen: boolean;
+    quantity: string;
+    discountPercent: string;
+    totalAmount: string;
+    extraCharges: string;
+    extraGstRate: number;
+  }
+
+  const createEmptyPurchaseItem = (): PurchaseFormItem => ({
+    id: String(Date.now() + Math.random()),
     productId: '',
-    vendorId: '',
+    productSearch: '',
+    isDropdownOpen: false,
     quantity: '',
     discountPercent: '',
     totalAmount: '',
     extraCharges: '',
     extraGstRate: 18,
   });
+
+  const [editingPurchase, setEditingPurchase] = useState<any | null>(null);
+  const [purchaseCommonForm, setPurchaseCommonForm] = useState({
+    date: new Date().toISOString().split('T')[0],
+    vendorId: '',
+  });
+  const [purchaseItems, setPurchaseItems] = useState<PurchaseFormItem[]>([createEmptyPurchaseItem()]);
   const [purchaseError, setPurchaseError] = useState('');
 
   // Dropdown search terms and states
-  const [purchaseProductSearch, setPurchaseProductSearch] = useState('');
-  const [isPurchaseProductDropdownOpen, setIsPurchaseProductDropdownOpen] = useState(false);
   const [purchaseVendorSearch, setPurchaseVendorSearch] = useState('');
   const [isPurchaseVendorDropdownOpen, setIsPurchaseVendorDropdownOpen] = useState(false);
   const [vendorSearchQuery, setVendorSearchQuery] = useState('');
   const [purchaseDept, setPurchaseDept] = useState<'RE' | 'PHD'>('RE');
   const [purchaseTableDept, setPurchaseTableDept] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+
+  const addPurchaseItem = () => {
+    setPurchaseItems(prev => [...prev, createEmptyPurchaseItem()]);
+  };
+
+  const removePurchaseItem = (id: string) => {
+    if (purchaseItems.length > 1) {
+      setPurchaseItems(prev => prev.filter(item => item.id !== id));
+    }
+  };
+
+  const updatePurchaseItem = (id: string, updates: Partial<PurchaseFormItem>) => {
+    setPurchaseItems(prev => prev.map(item => (item.id === id ? { ...item, ...updates } : item)));
+  };
   const [selectedMonthFilter, setSelectedMonthFilter] = useState<string>(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -714,19 +745,14 @@ function AdminDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchases'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
-      setPurchaseForm({
+      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      setPurchaseCommonForm({
         date: new Date().toISOString().split('T')[0],
-        productId: '',
         vendorId: '',
-        quantity: '',
-        discountPercent: '',
-        totalAmount: '',
-        extraCharges: '',
-        extraGstRate: 18,
       });
-      setPurchaseError('');
-      setPurchaseProductSearch('');
       setPurchaseVendorSearch('');
+      setPurchaseItems([createEmptyPurchaseItem()]);
+      setPurchaseError('');
     },
     onError: (err: any) => {
       setPurchaseError(err.response?.data?.error || 'Failed to save purchase');
@@ -757,19 +783,13 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['adminStats'] });
       setEditingPurchase(null);
-      setPurchaseForm({
+      setPurchaseCommonForm({
         date: new Date().toISOString().split('T')[0],
-        productId: '',
         vendorId: '',
-        quantity: '',
-        discountPercent: '',
-        totalAmount: '',
-        extraCharges: '',
-        extraGstRate: 18,
       });
-      setPurchaseError('');
-      setPurchaseProductSearch('');
       setPurchaseVendorSearch('');
+      setPurchaseItems([createEmptyPurchaseItem()]);
+      setPurchaseError('');
     },
     onError: (err: any) => {
       setPurchaseError(err.response?.data?.error || 'Failed to update purchase record');
@@ -888,38 +908,75 @@ function AdminDashboard() {
   const handlePurchaseSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setPurchaseError('');
-    if (!purchaseForm.productId || !purchaseForm.vendorId || !purchaseForm.quantity || !purchaseForm.totalAmount) {
-      setPurchaseError('Please select product, vendor, quantity, and total paid amount');
+
+    if (!purchaseCommonForm.vendorId) {
+      setPurchaseError('Please select a vendor supplier for this purchase');
       return;
     }
-    const baseAmt = Number(purchaseForm.totalAmount) || 0;
-    const extraBase = Number(purchaseForm.extraCharges) || 0;
-    const extraGstRate = Number(purchaseForm.extraGstRate) || 0;
-    const extraGstAmount = extraBase * (extraGstRate / 100);
-    const totalExtraWithGst = extraBase + extraGstAmount;
-    const finalNetTotal = baseAmt + totalExtraWithGst;
+
+    if (purchaseItems.length === 0) {
+      setPurchaseError('Please add at least one product item');
+      return;
+    }
+
+    for (let idx = 0; idx < purchaseItems.length; idx++) {
+      const item = purchaseItems[idx];
+      if (!item.productId) {
+        setPurchaseError(`Please select a product for Item #${idx + 1}`);
+        return;
+      }
+      const qty = Number(item.quantity);
+      if (isNaN(qty) || qty <= 0) {
+        setPurchaseError(`Please enter a valid quantity (>0) for Item #${idx + 1}`);
+        return;
+      }
+      const amt = Number(item.totalAmount);
+      if (isNaN(amt) || amt < 0) {
+        setPurchaseError(`Please enter a valid total paid amount for Item #${idx + 1}`);
+        return;
+      }
+    }
 
     if (editingPurchase) {
+      const item = purchaseItems[0];
+      const baseAmt = Number(item.totalAmount) || 0;
+      const extraBase = Number(item.extraCharges) || 0;
+      const extraGstRate = Number(item.extraGstRate) || 0;
+      const extraGstAmount = extraBase * (extraGstRate / 100);
+      const totalExtraWithGst = extraBase + extraGstAmount;
+      const finalNetTotal = baseAmt + totalExtraWithGst;
+
       updatePurchaseMutation.mutate({
         id: editingPurchase.id,
-        date: purchaseForm.date,
-        productId: Number(purchaseForm.productId),
-        vendorId: Number(purchaseForm.vendorId),
-        quantity: Number(purchaseForm.quantity),
+        date: purchaseCommonForm.date,
+        productId: Number(item.productId),
+        vendorId: Number(purchaseCommonForm.vendorId),
+        quantity: Number(item.quantity),
         totalAmount: finalNetTotal,
         extraCharges: totalExtraWithGst,
-        discountPercent: Number(purchaseForm.discountPercent) || 0,
+        discountPercent: Number(item.discountPercent) || 0,
       });
     } else {
-      createPurchaseMutation.mutate({
-        date: purchaseForm.date,
-        productId: Number(purchaseForm.productId),
-        vendorId: Number(purchaseForm.vendorId),
-        quantity: Number(purchaseForm.quantity),
-        totalAmount: finalNetTotal,
-        extraCharges: totalExtraWithGst,
-        discountPercent: Number(purchaseForm.discountPercent) || 0,
+      const formattedItems = purchaseItems.map((item) => {
+        const baseAmt = Number(item.totalAmount) || 0;
+        const extraBase = Number(item.extraCharges) || 0;
+        const extraGstRate = Number(item.extraGstRate) || 0;
+        const extraGstAmount = extraBase * (extraGstRate / 100);
+        const totalExtraWithGst = extraBase + extraGstAmount;
+        const finalNetTotal = baseAmt + totalExtraWithGst;
+
+        return {
+          date: purchaseCommonForm.date,
+          productId: Number(item.productId),
+          vendorId: Number(purchaseCommonForm.vendorId),
+          quantity: Number(item.quantity),
+          totalAmount: finalNetTotal,
+          extraCharges: totalExtraWithGst,
+          discountPercent: Number(item.discountPercent) || 0,
+        };
       });
+
+      createPurchaseMutation.mutate({ items: formattedItems });
     }
   };
 
@@ -1391,15 +1448,6 @@ function AdminDashboard() {
   // Bulk processing check
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
 
-  // Purchase Form searchable select filters
-  const filteredPurchaseProducts = useMemo(() => {
-    const deptProducts = products.filter(p => p.productFrom === purchaseDept);
-    if (!purchaseProductSearch) return deptProducts;
-    return deptProducts.filter(p =>
-      p.name.toLowerCase().includes(purchaseProductSearch.toLowerCase()) ||
-      p.serialNumber.toLowerCase().includes(purchaseProductSearch.toLowerCase())
-    );
-  }, [products, purchaseProductSearch, purchaseDept]);
 
   const filteredPurchaseVendors = useMemo(() => {
     if (!purchaseVendorSearch) return vendors;
@@ -2860,9 +2908,9 @@ function AdminDashboard() {
           ==================================================== */}
       {activeTab === 'purchases' && (
         <div className="space-y-6 animate-in fade-in duration-300">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             {/* Purchase Intake Form */}
-            <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm p-6 lg:col-span-1 space-y-4">
+            <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm p-6 lg:col-span-1 space-y-4 max-h-[calc(100vh-140px)] overflow-y-auto">
               <div>
                 <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
                   {editingPurchase ? 'Edit Purchase Record' : 'Record New Purchase'}
@@ -2878,8 +2926,7 @@ function AdminDashboard() {
                   type="button"
                   onClick={() => {
                     setPurchaseDept('RE');
-                    setPurchaseForm(prev => ({ ...prev, productId: '' }));
-                    setPurchaseProductSearch('');
+                    setPurchaseItems(prev => prev.map(item => ({ ...item, productId: '', productSearch: '' })));
                   }}
                   className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                     purchaseDept === 'RE'
@@ -2893,8 +2940,7 @@ function AdminDashboard() {
                   type="button"
                   onClick={() => {
                     setPurchaseDept('PHD');
-                    setPurchaseForm(prev => ({ ...prev, productId: '' }));
-                    setPurchaseProductSearch('');
+                    setPurchaseItems(prev => prev.map(item => ({ ...item, productId: '', productSearch: '' })));
                   }}
                   className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                     purchaseDept === 'PHD'
@@ -2924,129 +2970,13 @@ function AdminDashboard() {
                     </span>
                     <input
                       type="date"
-                      value={purchaseForm.date}
-                      onChange={(e) => setPurchaseForm({ ...purchaseForm, date: e.target.value })}
+                      value={purchaseCommonForm.date}
+                      onChange={(e) => setPurchaseCommonForm({ ...purchaseCommonForm, date: e.target.value })}
                       className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
                       required
                     />
                   </div>
                 </div>
-
-                {/* Product Searchable Dropdown */}
-                <div className="relative">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Select Product
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Search product name or serial number..."
-                    value={purchaseProductSearch}
-                    onChange={(e) => {
-                      setPurchaseProductSearch(e.target.value);
-                      setIsPurchaseProductDropdownOpen(true);
-                    }}
-                    onFocus={() => setIsPurchaseProductDropdownOpen(true)}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
-                  />
-                  {isPurchaseProductDropdownOpen && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setIsPurchaseProductDropdownOpen(false)} />
-                      <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-lg z-20 divide-y divide-zinc-100">
-                        {filteredPurchaseProducts.length === 0 ? (
-                          <div className="p-3 text-xs text-zinc-400 text-center font-medium">
-                            No products found matching "{purchaseProductSearch}"
-                          </div>
-                        ) : (
-                          filteredPurchaseProducts.map((p) => (
-                            <button
-                              key={p.id}
-                              type="button"
-                              onClick={() => {
-                                const selGstRate = (p.gstRate !== undefined) ? Number(p.gstRate) : 18;
-                                const qtyNum = Number(purchaseForm.quantity) || 1;
-                                const baseCost = qtyNum * p.purchasePrice;
-                                const gstCost = baseCost * (selGstRate / 100);
-                                const totalPaidWithGst = baseCost + gstCost;
-
-                                setPurchaseForm({
-                                  ...purchaseForm,
-                                  productId: p.id.toString(),
-                                  quantity: purchaseForm.quantity || '1',
-                                  totalAmount: totalPaidWithGst.toFixed(2)
-                                });
-                                setPurchaseProductSearch(`${p.name} (#${p.serialNumber})`);
-                                setIsPurchaseProductDropdownOpen(false);
-                              }}
-                              className="w-full text-left px-4 py-2 hover:bg-zinc-50 flex justify-between items-center text-xs font-semibold text-zinc-800"
-                            >
-                              <span>{p.name} <span className="text-[10px] font-mono text-zinc-400">#{p.serialNumber}</span></span>
-                              <span className="text-[10px] text-indigo-650 bg-indigo-50/50 px-1.5 py-0.5 rounded-md">₹{p.purchasePrice.toFixed(2)} / {p.unit}</span>
-                            </button>
-                          ))
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setProductForm({
-                              name: purchaseProductSearch,
-                              serialNumber: '',
-                              purchasePrice: '',
-                              sellingPrice: '',
-                              gstRate: 18,
-                              unit: 'mtr',
-                              productFrom: purchaseDept,
-                              inventory: '',
-                            });
-                            setProductError('');
-                            setEditingProduct(null);
-                            setIsProductModalOpen(true);
-                            setIsPurchaseProductDropdownOpen(false);
-                          }}
-                          className="w-full text-left px-4 py-2.5 bg-zinc-50 hover:bg-zinc-100 flex items-center text-xs font-bold text-zinc-900 border-t border-zinc-200 cursor-pointer"
-                        >
-                          <FiPlus className="mr-1.5 h-3.5 w-3.5 text-zinc-650" /> Add New Product
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {/* Display selected product details if any */}
-                {(() => {
-                  const selProd = products.find(p => p.id === Number(purchaseForm.productId));
-                  if (!selProd) return null;
-                  const gstRate = (selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
-                  const unitWithGst = selProd.purchasePrice * (1 + (gstRate / 100));
-
-                  return (
-                    <div className="bg-zinc-50 border border-zinc-200/80 rounded-xl p-3 text-xs space-y-1 font-semibold text-zinc-700">
-                      <div className="flex justify-between">
-                        <span className="text-[10px] text-zinc-400 uppercase">Selected Product:</span>
-                        <span className="text-zinc-900">{selProd.name}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[10px] text-zinc-400 uppercase">SKU / Serial:</span>
-                        <span className="font-mono text-zinc-900">#{selProd.serialNumber}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[10px] text-zinc-400 uppercase">Current Stock:</span>
-                        <span className="text-zinc-900">{selProd.inventory} {selProd.unit}s</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[10px] text-zinc-400 uppercase">Base Price (excl. GST):</span>
-                        <span className="text-zinc-800">₹{selProd.purchasePrice.toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[10px] text-zinc-400 uppercase">Product GST Rate:</span>
-                        <span className="text-emerald-700 font-bold">{gstRate}% GST</span>
-                      </div>
-                      <div className="flex justify-between pt-1 border-t border-zinc-200">
-                        <span className="text-[10px] text-indigo-600 uppercase font-bold">Cost per unit (inc. GST):</span>
-                        <span className="text-indigo-700 font-bold font-mono">₹{unitWithGst.toFixed(2)} / {selProd.unit}</span>
-                      </div>
-                    </div>
-                  );
-                })()}
 
                 {/* Vendor Searchable Dropdown */}
                 <div className="relative">
@@ -3078,8 +3008,8 @@ function AdminDashboard() {
                               key={v.id}
                               type="button"
                               onClick={() => {
-                                setPurchaseForm({
-                                  ...purchaseForm,
+                                setPurchaseCommonForm({
+                                  ...purchaseCommonForm,
                                   vendorId: v.id.toString(),
                                 });
                                 setPurchaseVendorSearch(v.name);
@@ -3116,7 +3046,7 @@ function AdminDashboard() {
 
                 {/* Display selected vendor details if any */}
                 {(() => {
-                  const selVendor = vendors.find(v => v.id === Number(purchaseForm.vendorId));
+                  const selVendor = vendors.find(v => v.id === Number(purchaseCommonForm.vendorId));
                   if (!selVendor) return null;
                   return (
                     <div className="bg-zinc-50 border border-zinc-200/80 rounded-xl p-3 text-xs space-y-1 font-semibold text-zinc-700">
@@ -3136,197 +3066,356 @@ function AdminDashboard() {
                   );
                 })()}
 
-                {/* Quantity, Discount (%) & Total Amount */}
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                      Purchase Qty
+                {/* PRODUCT ITEMS BUILDER */}
+                <div className="space-y-4 pt-2 border-t border-zinc-100">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-extrabold uppercase tracking-wider text-zinc-700">
+                      Product Items ({purchaseItems.length})
                     </label>
-                    <input
-                      type="number"
-                      min="0.001"
-                      step="any"
-                      placeholder="e.g. 50"
-                      value={purchaseForm.quantity}
-                      onChange={(e) => {
-                        const qty = e.target.value;
-                        if (qty !== '' && Number(qty) < 0) return;
-                        const prod = products.find(p => p.id === Number(purchaseForm.productId));
-                        let amt = '';
-                        if (prod && qty) {
-                          const selGstRate = (prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
-                          const baseCost = Number(qty) * prod.purchasePrice;
-                          const discPercent = Number(purchaseForm.discountPercent) || 0;
-                          const discAmt = baseCost * (discPercent / 100);
-                          const netBase = Math.max(0, baseCost - discAmt);
-                          const gstCost = netBase * (selGstRate / 100);
-                          amt = (netBase + gstCost).toFixed(2);
-                        }
-                        setPurchaseForm({
-                          ...purchaseForm,
-                          quantity: qty,
-                          totalAmount: amt || purchaseForm.totalAmount,
-                        });
-                      }}
-                      className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
-                      required
-                    />
                   </div>
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-emerald-600 mb-1.5">
-                      Discount (%)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="any"
-                      placeholder="e.g. 10"
-                      value={purchaseForm.discountPercent}
-                      onChange={(e) => {
-                        const disc = e.target.value;
-                        if (disc !== '' && Number(disc) < 0) return;
-                        const prod = products.find(p => p.id === Number(purchaseForm.productId));
-                        const qty = Number(purchaseForm.quantity) || 0;
-                        let amt = '';
-                        if (prod && qty > 0) {
-                          const selGstRate = (prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
-                          const baseCost = qty * prod.purchasePrice;
-                          const discPercent = Number(disc) || 0;
-                          const discAmt = baseCost * (discPercent / 100);
-                          const netBase = Math.max(0, baseCost - discAmt);
-                          const gstCost = netBase * (selGstRate / 100);
-                          amt = (netBase + gstCost).toFixed(2);
-                        }
-                        setPurchaseForm({
-                          ...purchaseForm,
-                          discountPercent: disc,
-                          totalAmount: amt || purchaseForm.totalAmount,
-                        });
-                      }}
-                      className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                      Total Paid (₹)
-                    </label>
-                    <input
-                      type="number"
-                      step="any"
-                      min="0"
-                      placeholder="e.g. 2275"
-                      value={purchaseForm.totalAmount}
-                      onChange={(e) => {
-                        if (e.target.value !== '' && Number(e.target.value) < 0) return;
-                        setPurchaseForm({ ...purchaseForm, totalAmount: e.target.value });
-                      }}
-                      className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
-                      required
-                    />
-                  </div>
-                </div>
 
-                {/* Extra Charges & Extra GST Rate */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-600 mb-1.5">
-                      Extra Charges (₹)
-                    </label>
-                    <input
-                      type="number"
-                      step="any"
-                      min="0"
-                      placeholder="e.g. 200"
-                      value={purchaseForm.extraCharges}
-                      onChange={(e) => {
-                        if (e.target.value !== '' && Number(e.target.value) < 0) return;
-                        setPurchaseForm({ ...purchaseForm, extraCharges: e.target.value });
-                      }}
-                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-600 mb-1.5">
-                      Extra Charges GST
-                    </label>
-                    <select
-                      value={purchaseForm.extraGstRate}
-                      onChange={(e) => setPurchaseForm({ ...purchaseForm, extraGstRate: Number(e.target.value) })}
-                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-bold text-zinc-800 bg-white cursor-pointer"
+                  {purchaseItems.map((item, idx) => {
+                    const filteredItemProducts = products
+                      .filter(p => p.productFrom === purchaseDept)
+                      .filter(p =>
+                        !item.productSearch ||
+                        p.name.toLowerCase().includes(item.productSearch.toLowerCase()) ||
+                        p.serialNumber.toLowerCase().includes(item.productSearch.toLowerCase())
+                      );
+                    const selProd = products.find(p => p.id === Number(item.productId));
+
+                    return (
+                      <div key={item.id} className="bg-zinc-50/70 border border-zinc-200 rounded-2xl p-4 space-y-3 relative transition-all">
+                        {/* Item Header */}
+                        <div className="flex justify-between items-center pb-2 border-b border-zinc-200/60">
+                          <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider flex items-center">
+                            <span className="w-5 h-5 rounded-full bg-zinc-900 text-white flex items-center justify-center text-[10px] font-bold mr-2">
+                              {idx + 1}
+                            </span>
+                            Item #{idx + 1}
+                          </span>
+                          {purchaseItems.length > 1 && !editingPurchase && (
+                            <button
+                              type="button"
+                              onClick={() => removePurchaseItem(item.id)}
+                              className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-1 rounded-lg transition-colors cursor-pointer"
+                              title="Remove item"
+                            >
+                              <FiTrash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Product Searchable Dropdown */}
+                        <div className="relative">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">
+                            Select Product
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Search product name or serial number..."
+                            value={item.productSearch}
+                            onChange={(e) => {
+                              updatePurchaseItem(item.id, {
+                                productSearch: e.target.value,
+                                isDropdownOpen: true,
+                              });
+                            }}
+                            onFocus={() => updatePurchaseItem(item.id, { isDropdownOpen: true })}
+                            className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                          />
+                          {item.isDropdownOpen && (
+                            <>
+                              <div className="fixed inset-0 z-10" onClick={() => updatePurchaseItem(item.id, { isDropdownOpen: false })} />
+                              <div className="absolute left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-lg z-20 divide-y divide-zinc-100">
+                                {filteredItemProducts.length === 0 ? (
+                                  <div className="p-3 text-xs text-zinc-400 text-center font-medium">
+                                    No products found matching "{item.productSearch}"
+                                  </div>
+                                ) : (
+                                  filteredItemProducts.map((p) => (
+                                    <button
+                                      key={p.id}
+                                      type="button"
+                                      onClick={() => {
+                                        const selGstRate = (p.gstRate !== undefined) ? Number(p.gstRate) : 18;
+                                        const qtyNum = Number(item.quantity) || 1;
+                                        const baseCost = qtyNum * p.purchasePrice;
+                                        const gstCost = baseCost * (selGstRate / 100);
+                                        const totalPaidWithGst = baseCost + gstCost;
+
+                                        updatePurchaseItem(item.id, {
+                                          productId: p.id.toString(),
+                                          productSearch: `${p.name} (#${p.serialNumber})`,
+                                          quantity: item.quantity || '1',
+                                          totalAmount: totalPaidWithGst.toFixed(2),
+                                          isDropdownOpen: false,
+                                        });
+                                      }}
+                                      className="w-full text-left px-4 py-2 hover:bg-zinc-50 flex justify-between items-center text-xs font-semibold text-zinc-800"
+                                    >
+                                      <span>{p.name} <span className="text-[10px] font-mono text-zinc-400">#{p.serialNumber}</span></span>
+                                      <span className="text-[10px] text-indigo-650 bg-indigo-50/50 px-1.5 py-0.5 rounded-md">₹{p.purchasePrice.toFixed(2)} / {p.unit}</span>
+                                    </button>
+                                  ))
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setProductForm({
+                                      name: item.productSearch,
+                                      serialNumber: '',
+                                      purchasePrice: '',
+                                      sellingPrice: '',
+                                      gstRate: 18,
+                                      unit: 'mtr',
+                                      productFrom: purchaseDept,
+                                      inventory: '',
+                                    });
+                                    setProductError('');
+                                    setEditingProduct(null);
+                                    setIsProductModalOpen(true);
+                                    updatePurchaseItem(item.id, { isDropdownOpen: false });
+                                  }}
+                                  className="w-full text-left px-4 py-2.5 bg-zinc-50 hover:bg-zinc-100 flex items-center text-xs font-bold text-zinc-900 border-t border-zinc-200 cursor-pointer"
+                                >
+                                  <FiPlus className="mr-1.5 h-3.5 w-3.5 text-zinc-650" /> Add New Product
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+
+                        {/* Selected Product Details Badge */}
+                        {selProd && (() => {
+                          const gstRate = (selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                          const unitWithGst = selProd.purchasePrice * (1 + (gstRate / 100));
+                          return (
+                            <div className="bg-white border border-zinc-200/80 rounded-xl p-2.5 text-[11px] space-y-1 font-semibold text-zinc-700">
+                              <div className="flex justify-between">
+                                <span className="text-[10px] text-zinc-400 uppercase">Product:</span>
+                                <span className="text-zinc-900 font-bold">{selProd.name} (#{selProd.serialNumber})</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-[10px] text-zinc-400 uppercase">Current Stock:</span>
+                                <span className="text-zinc-900">{selProd.inventory} {selProd.unit}s</span>
+                              </div>
+                              <div className="flex justify-between pt-0.5 border-t border-zinc-100">
+                                <span className="text-[10px] text-indigo-600 uppercase font-bold">Cost per unit (inc. GST):</span>
+                                <span className="text-indigo-700 font-bold font-mono">₹{unitWithGst.toFixed(2)} / {selProd.unit}</span>
+                              </div>
+                            </div>
+                          );
+                        })()}
+
+                        {/* Quantity, Discount (%), Total Paid */}
+                        <div className="grid grid-cols-3 gap-2.5">
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">
+                              Qty
+                            </label>
+                            <input
+                              type="number"
+                              min="0.001"
+                              step="any"
+                              placeholder="e.g. 50"
+                              value={item.quantity}
+                              onChange={(e) => {
+                                const qty = e.target.value;
+                                if (qty !== '' && Number(qty) < 0) return;
+                                const prod = products.find(p => p.id === Number(item.productId));
+                                let amt = '';
+                                if (prod && qty) {
+                                  const selGstRate = (prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
+                                  const baseCost = Number(qty) * prod.purchasePrice;
+                                  const discPercent = Number(item.discountPercent) || 0;
+                                  const discAmt = baseCost * (discPercent / 100);
+                                  const netBase = Math.max(0, baseCost - discAmt);
+                                  const gstCost = netBase * (selGstRate / 100);
+                                  amt = (netBase + gstCost).toFixed(2);
+                                }
+                                updatePurchaseItem(item.id, {
+                                  quantity: qty,
+                                  totalAmount: amt || item.totalAmount,
+                                });
+                              }}
+                              className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-emerald-600 mb-1">
+                              Disc (%)
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="any"
+                              placeholder="e.g. 10"
+                              value={item.discountPercent}
+                              onChange={(e) => {
+                                const disc = e.target.value;
+                                if (disc !== '' && Number(disc) < 0) return;
+                                const prod = products.find(p => p.id === Number(item.productId));
+                                const qty = Number(item.quantity) || 0;
+                                let amt = '';
+                                if (prod && qty > 0) {
+                                  const selGstRate = (prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
+                                  const baseCost = qty * prod.purchasePrice;
+                                  const discPercent = Number(disc) || 0;
+                                  const discAmt = baseCost * (discPercent / 100);
+                                  const netBase = Math.max(0, baseCost - discAmt);
+                                  const gstCost = netBase * (selGstRate / 100);
+                                  amt = (netBase + gstCost).toFixed(2);
+                                }
+                                updatePurchaseItem(item.id, {
+                                  discountPercent: disc,
+                                  totalAmount: amt || item.totalAmount,
+                                });
+                              }}
+                              className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">
+                              Total Paid (₹)
+                            </label>
+                            <input
+                              type="number"
+                              step="any"
+                              min="0"
+                              placeholder="e.g. 2275"
+                              value={item.totalAmount}
+                              onChange={(e) => {
+                                if (e.target.value !== '' && Number(e.target.value) < 0) return;
+                                updatePurchaseItem(item.id, { totalAmount: e.target.value });
+                              }}
+                              className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        {/* Extra Charges & GST */}
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-600 mb-1">
+                              Extra Charges (₹)
+                            </label>
+                            <input
+                              type="number"
+                              step="any"
+                              min="0"
+                              placeholder="e.g. 200"
+                              value={item.extraCharges}
+                              onChange={(e) => {
+                                if (e.target.value !== '' && Number(e.target.value) < 0) return;
+                                updatePurchaseItem(item.id, { extraCharges: e.target.value });
+                              }}
+                              className="w-full px-3 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-600 mb-1">
+                              Extra GST
+                            </label>
+                            <select
+                              value={item.extraGstRate}
+                              onChange={(e) => updatePurchaseItem(item.id, { extraGstRate: Number(e.target.value) })}
+                              className="w-full px-3 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-bold text-zinc-800 bg-white cursor-pointer"
+                            >
+                              <option value={0}>0% GST</option>
+                              <option value={5}>5% GST</option>
+                              <option value={18}>18% GST</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* Live Item Calculation Summary */}
+                        {(() => {
+                          const qty = Number(item.quantity) || 0;
+                          const totalPaidInput = Number(item.totalAmount) || 0;
+                          const discPercent = Number(item.discountPercent) || 0;
+                          const extraBase = Number(item.extraCharges) || 0;
+                          const extraGstRate = Number(item.extraGstRate) || 0;
+                          const extraGstAmount = extraBase * (extraGstRate / 100);
+                          const totalExtraWithGst = extraBase + extraGstAmount;
+                          const itemTotalWithExtra = totalPaidInput + totalExtraWithGst;
+
+                          if (totalPaidInput <= 0 && extraBase <= 0) return null;
+
+                          const gstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                          const rawBase = selProd ? (qty * selProd.purchasePrice) : (totalPaidInput / (1 + (gstRate / 100)));
+                          const discAmount = rawBase * (discPercent / 100);
+                          const productGstAmount = selProd ? (Math.max(0, rawBase - discAmount) * (gstRate / 100)) : (totalPaidInput - Math.max(0, rawBase - discAmount));
+
+                          return (
+                            <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-2.5 text-[11px] space-y-1 font-semibold text-zinc-800">
+                              <div className="flex justify-between text-zinc-600">
+                                <span>Item Base (excl. GST):</span>
+                                <span className="font-mono font-bold text-zinc-900">₹{rawBase.toFixed(2)}</span>
+                              </div>
+                              {discPercent > 0 && (
+                                <div className="flex justify-between text-emerald-600 font-bold">
+                                  <span>Discount ({discPercent}%):</span>
+                                  <span className="font-mono">- ₹{discAmount.toFixed(2)}</span>
+                                </div>
+                              )}
+                              <div className="flex justify-between text-emerald-700">
+                                <span>Item GST ({gstRate}%):</span>
+                                <span className="font-mono font-bold">+ ₹{productGstAmount.toFixed(2)}</span>
+                              </div>
+                              {extraBase > 0 && (
+                                <div className="flex justify-between text-amber-700">
+                                  <span>Extra (inc. GST):</span>
+                                  <span className="font-mono font-bold">+ ₹{totalExtraWithGst.toFixed(2)}</span>
+                                </div>
+                              )}
+                              <div className="flex justify-between text-indigo-950 font-bold pt-1 border-t border-indigo-200">
+                                <span>Item Subtotal Total:</span>
+                                <span className="font-mono text-indigo-700">₹{itemTotalWithExtra.toFixed(2)}</span>
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    );
+                  })}
+
+                  {/* Add Product Button */}
+                  {!editingPurchase && (
+                    <button
+                      type="button"
+                      onClick={addPurchaseItem}
+                      className="w-full py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl border border-indigo-200/80 transition-colors flex items-center justify-center cursor-pointer shadow-sm"
                     >
-                      <option value={0}>0% GST</option>
-                      <option value={5}>5% GST</option>
-                      <option value={18}>18% GST</option>
-                    </select>
-                  </div>
+                      <FiPlus className="mr-1.5 h-4 w-4 text-indigo-600" /> Add Another Product
+                    </button>
+                  )}
                 </div>
 
-                {/* Live Purchase Calculation Summary */}
+                {/* Grand Total Summary across all items */}
                 {(() => {
-                  const selProd = products.find(p => p.id === Number(purchaseForm.productId));
-                  const qty = Number(purchaseForm.quantity) || 0;
-                  const totalPaidInput = Number(purchaseForm.totalAmount) || 0;
-                  const discPercent = Number(purchaseForm.discountPercent) || 0;
-                  const extraBase = Number(purchaseForm.extraCharges) || 0;
-                  const extraGstRate = Number(purchaseForm.extraGstRate) || 0;
-                  const extraGstAmount = extraBase * (extraGstRate / 100);
-                  const totalExtraWithGst = extraBase + extraGstAmount;
-                  const finalBillTotal = totalPaidInput + totalExtraWithGst;
+                  const grandTotal = purchaseItems.reduce((acc, item) => {
+                    const baseAmt = Number(item.totalAmount) || 0;
+                    const extraBase = Number(item.extraCharges) || 0;
+                    const extraGstRate = Number(item.extraGstRate) || 0;
+                    const totalExtraWithGst = extraBase * (1 + extraGstRate / 100);
+                    return acc + baseAmt + totalExtraWithGst;
+                  }, 0);
 
-                  if (totalPaidInput <= 0 && extraBase <= 0) return null;
-
-                  const gstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
-                  const rawBase = selProd ? (qty * selProd.purchasePrice) : (totalPaidInput / (1 + (gstRate / 100)));
-                  const discAmount = rawBase * (discPercent / 100);
-                  const netBase = Math.max(0, rawBase - discAmount);
-                  const productGstAmount = selProd ? (netBase * (gstRate / 100)) : (totalPaidInput - netBase);
+                  if (grandTotal <= 0) return null;
 
                   return (
-                    <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-3.5 text-xs space-y-1.5 font-semibold text-zinc-800">
-                      <div className="flex justify-between text-zinc-600">
-                        <span>Product Base (excl. GST):</span>
-                        <span className="font-mono font-bold text-zinc-900">₹{rawBase.toFixed(2)}</span>
+                    <div className="bg-zinc-900 text-white rounded-2xl p-4 shadow-sm space-y-1">
+                      <div className="flex justify-between items-center text-xs font-medium text-zinc-400">
+                        <span>Total Products Selected:</span>
+                        <span className="font-bold text-white">{purchaseItems.length} Product{purchaseItems.length > 1 ? 's' : ''}</span>
                       </div>
-                      {discPercent > 0 && (
-                        <div className="flex justify-between text-emerald-600 font-bold">
-                          <span>Discount ({discPercent}%):</span>
-                          <span className="font-mono">- ₹{discAmount.toFixed(2)}</span>
-                        </div>
-                      )}
-                      {discPercent > 0 && (
-                        <div className="flex justify-between text-zinc-700 font-bold">
-                          <span>Net Base (after discount):</span>
-                          <span className="font-mono">₹{netBase.toFixed(2)}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between text-emerald-700">
-                        <span>Product GST ({gstRate}%):</span>
-                        <span className="font-mono font-bold">+ ₹{productGstAmount.toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between text-indigo-900 font-bold pt-1 border-t border-indigo-100">
-                        <span>Product Total Paid (inc. GST):</span>
-                        <span className="font-mono">₹{totalPaidInput.toFixed(2)}</span>
-                      </div>
-                      {extraBase > 0 && (
-                        <>
-                          <div className="flex justify-between text-amber-700 pt-1 border-t border-zinc-200/60">
-                            <span>Extra Charges Base:</span>
-                            <span className="font-mono font-bold">₹{extraBase.toFixed(2)}</span>
-                          </div>
-                          <div className="flex justify-between text-amber-700">
-                            <span>Extra Charges GST ({extraGstRate}%):</span>
-                            <span className="font-mono font-bold">+ ₹{extraGstAmount.toFixed(2)}</span>
-                          </div>
-                          <div className="flex justify-between text-amber-800 font-bold">
-                            <span>Total Extra (inc. GST):</span>
-                            <span className="font-mono">₹{totalExtraWithGst.toFixed(2)}</span>
-                          </div>
-                        </>
-                      )}
-                      <div className="flex justify-between text-indigo-950 font-extrabold text-sm pt-1.5 border-t border-indigo-200">
-                        <span>Grand Purchase Bill Total:</span>
-                        <span className="font-mono text-indigo-700">₹{finalBillTotal.toFixed(2)}</span>
+                      <div className="flex justify-between items-center text-sm font-bold">
+                        <span className="uppercase tracking-wider text-xs text-zinc-300">Grand Purchase Bill Total:</span>
+                        <span className="font-mono text-lg text-emerald-400">₹{grandTotal.toFixed(2)}</span>
                       </div>
                     </div>
                   );
@@ -3338,18 +3427,12 @@ function AdminDashboard() {
                     type="button"
                     onClick={() => {
                       setEditingPurchase(null);
-                      setPurchaseForm({
+                      setPurchaseCommonForm({
                         date: new Date().toISOString().split('T')[0],
-                        productId: '',
                         vendorId: '',
-                        quantity: '',
-                        discountPercent: '',
-                        totalAmount: '',
-                        extraCharges: '',
-                        extraGstRate: 18,
                       });
-                      setPurchaseProductSearch('');
                       setPurchaseVendorSearch('');
+                      setPurchaseItems([createEmptyPurchaseItem()]);
                       setPurchaseError('');
                     }}
                     className="flex-1 py-2.5 border border-zinc-200 hover:bg-zinc-100 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer text-center bg-white"
@@ -3364,7 +3447,7 @@ function AdminDashboard() {
                     {createPurchaseMutation.isPending || updatePurchaseMutation.isPending ? (
                       <FiLoader className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
-                      <>{editingPurchase ? 'Update Purchase' : 'Save'}</>
+                      <>{editingPurchase ? 'Update Purchase' : `Save Purchase (${purchaseItems.length})`}</>
                     )}
                   </button>
                 </div>
@@ -3372,8 +3455,8 @@ function AdminDashboard() {
             </div>
 
             {/* Purchase History List */}
-            <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden lg:col-span-2 flex flex-col">
-              <div className="p-6 border-b border-zinc-100 bg-zinc-50/20 flex flex-wrap justify-between items-center gap-4">
+            <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden lg:col-span-2 flex flex-col max-h-[calc(100vh-140px)]">
+              <div className="p-6 border-b border-zinc-100 bg-zinc-50/20 flex flex-wrap justify-between items-center gap-4 shrink-0">
                 <div>
                   <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Purchase History Logs</h3>
                   <p className="text-xs text-zinc-400 mt-1">Audit trail of stock purchases recorded in the system.</p>
@@ -3422,9 +3505,9 @@ function AdminDashboard() {
                   <span className="text-xs font-semibold text-zinc-500">Loading purchase records...</span>
                 </div>
               ) : (
-                <div className="overflow-x-auto flex-1">
+                <div className="overflow-x-auto overflow-y-auto flex-1">
                   <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
-                    <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
+                    <thead className="bg-zinc-50 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100 sticky top-0 z-10 shadow-xs">
                       <tr>
                         <th className="px-4 py-3">Date</th>
                         <th className="px-4 py-3">Product Specifications</th>
@@ -3472,24 +3555,28 @@ function AdminDashboard() {
                                 type="button"
                                 onClick={() => {
                                   setEditingPurchase(purchase);
-                                  setPurchaseForm({
-                                    date: purchase.date ? new Date(purchase.date).toISOString().split('T')[0] : '',
-                                    productId: purchase.productId.toString(),
+                                  setPurchaseCommonForm({
+                                    date: purchase.date ? new Date(purchase.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
                                     vendorId: purchase.vendorId.toString(),
-                                    quantity: purchase.quantity.toString(),
-                                    discountPercent: (purchase.discountPercent || 0).toString(),
-                                    totalAmount: purchase.totalAmount.toString(),
-                                    extraCharges: (purchase.extraCharges || 0).toString(),
-                                    extraGstRate: 18,
                                   });
-                                  if (purchase.product) {
-                                    setPurchaseProductSearch(`${purchase.product.name} (#${purchase.product.serialNumber})`);
-                                    if (purchase.product.productFrom) {
-                                      setPurchaseDept(purchase.product.productFrom);
+                                  setPurchaseItems([
+                                    {
+                                      id: '1',
+                                      productId: purchase.productId.toString(),
+                                      productSearch: purchase.product ? `${purchase.product.name} (#${purchase.product.serialNumber})` : '',
+                                      isDropdownOpen: false,
+                                      quantity: purchase.quantity.toString(),
+                                      discountPercent: (purchase.discountPercent || 0).toString(),
+                                      totalAmount: (purchase.totalAmount - (purchase.extraCharges || 0)).toString(),
+                                      extraCharges: (purchase.extraCharges || 0).toString(),
+                                      extraGstRate: 18,
                                     }
+                                  ]);
+                                  if (purchase.product && purchase.product.productFrom) {
+                                    setPurchaseDept(purchase.product.productFrom);
                                   }
                                   if (purchase.vendor) {
-                                    setPurchaseVendorSearch(`${purchase.vendor.name} (${purchase.vendor.mobileNumber})`);
+                                    setPurchaseVendorSearch(purchase.vendor.name);
                                   }
                                   setPurchaseError('');
                                   window.scrollTo({ top: 500, behavior: 'smooth' });
