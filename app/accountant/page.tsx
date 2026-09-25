@@ -9,6 +9,8 @@ import LedgerReportModal from './components/LedgerReportModal';
 import LedgersTab from '@/app/admin/components/LedgersTab';
 import { usePathname, useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
+import { formatCurrency, formatAmount } from '@/lib/formatters';
+import { exportCustomerDuesToExcel } from '@/lib/excelExport';
 import {
   FiFileText,
   FiBox,
@@ -61,6 +63,7 @@ interface BillingItem {
   id: string; // client-side temp UUID/key
   productId: string;
   quantity: number;
+  sellingPrice?: number;
   extraCharges: number;
   amount: number; // custom editable sale amount
   discount: number;
@@ -175,7 +178,9 @@ function AccountantDashboard() {
     queryFn: async () => {
       const res = await axios.get('/api/products');
       return res.data;
-    }
+    },
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   // Fetch Clients
@@ -184,7 +189,9 @@ function AccountantDashboard() {
     queryFn: async () => {
       const res = await axios.get('/api/clients');
       return res.data;
-    }
+    },
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   // Fetch Sales (Recent History)
@@ -193,7 +200,9 @@ function AccountantDashboard() {
     queryFn: async () => {
       const res = await axios.get('/api/sales');
       return res.data;
-    }
+    },
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   // Fetch client specific ledgers
@@ -205,6 +214,8 @@ function AccountantDashboard() {
       return res.data;
     },
     enabled: !!selectedClientForBills,
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   // Filter products by currently selected department
@@ -463,15 +474,24 @@ function AccountantDashboard() {
         if (item.id === rowId) {
           const updatedItem = { ...item, [field]: value };
           
-          // Auto calculate default selling amount if product or quantity changes
-          if (field === 'productId' || field === 'quantity') {
-            const prodId = field === 'productId' ? value : item.productId;
-            const qty = field === 'quantity' ? Number(value) : item.quantity;
-            const prod = products?.find((p) => p.id === Number(prodId));
+          if (field === 'productId') {
+            const prod = products?.find((p) => p.id === Number(value));
             if (prod) {
-              const price = prod.sellingPrice || prod.purchasePrice;
-              updatedItem.amount = qty * price;
+              const price = prod.sellingPrice || prod.purchasePrice || 0;
+              updatedItem.sellingPrice = price;
+              updatedItem.amount = item.quantity * price;
             }
+          }
+          if (field === 'sellingPrice') {
+            const price = Number(value);
+            updatedItem.sellingPrice = price;
+            updatedItem.amount = item.quantity * price;
+          }
+          if (field === 'quantity') {
+            const qty = Number(value);
+            const prod = products?.find((p) => p.id === Number(item.productId));
+            const price = item.sellingPrice !== undefined ? Number(item.sellingPrice) : (prod ? (prod.sellingPrice || prod.purchasePrice || 0) : 0);
+            updatedItem.amount = qty * price;
           }
           return updatedItem;
         }
@@ -525,7 +545,7 @@ function AccountantDashboard() {
       date: selectedDate,
       items: billingItems.map((item, idx) => {
         const prod = products?.find((p) => p.id === Number(item.productId));
-        const price = prod ? (prod.sellingPrice || prod.purchasePrice) : 0;
+        const price = item.sellingPrice !== undefined ? Number(item.sellingPrice) : (prod ? (prod.sellingPrice || prod.purchasePrice || 0) : 0);
         const baseAmount = price * item.quantity;
         const gstRate = prod ? (prod.gstRate || 18) : 18;
         const raw = baseAmount + baseAmount * (gstRate / 100);
@@ -549,7 +569,7 @@ function AccountantDashboard() {
   const getBillingTotals = () => {
     const sub = billingItems.reduce((acc, curr) => {
       const prod = products?.find((p) => p.id === Number(curr.productId));
-      const price = prod ? (prod.sellingPrice || prod.purchasePrice) : 0;
+      const price = curr.sellingPrice !== undefined ? Number(curr.sellingPrice) : (prod ? (prod.sellingPrice || prod.purchasePrice || 0) : 0);
       const baseAmount = price * curr.quantity;
       const gstRate = prod ? (prod.gstRate || 18) : 18;
       const raw = baseAmount + baseAmount * (gstRate / 100);
@@ -943,7 +963,7 @@ function AccountantDashboard() {
               </div>
               <div className="mt-4">
                 <span className="text-2xl font-black text-indigo-600 font-mono leading-none">
-                  ₹{totalSaleOfMonth.toLocaleString()}
+                  {formatCurrency(totalSaleOfMonth)}
                 </span>
                 <p className="text-[10px] text-indigo-500 font-bold mt-1 uppercase tracking-wider">Current Month Sales</p>
               </div>
@@ -959,7 +979,7 @@ function AccountantDashboard() {
               </div>
               <div className="mt-4">
                 <span className="text-2xl font-black text-emerald-600 font-mono leading-none">
-                  ₹{totalMonthRevenue.toLocaleString()}
+                  {formatCurrency(totalMonthRevenue)}
                 </span>
                 <p className="text-[10px] text-zinc-400 mt-1 font-semibold font-bold text-emerald-500 uppercase tracking-wider">Payments Received</p>
               </div>
@@ -975,7 +995,7 @@ function AccountantDashboard() {
               </div>
               <div className="mt-4">
                 <span className="text-2xl font-black text-rose-600 font-mono leading-none">
-                  ₹{totalDuePaymentOfMonth.toLocaleString()}
+                  {formatCurrency(totalDuePaymentOfMonth)}
                 </span>
                 <p className="text-[10px] text-rose-500 font-bold mt-1 uppercase tracking-wider">Month Dues Balance</p>
               </div>
@@ -996,7 +1016,7 @@ function AccountantDashboard() {
                     <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
                     <span className="text-xs font-semibold text-zinc-700">Total Profit (All-Time)</span>
                   </div>
-                  <span className="text-sm font-bold text-zinc-900 font-mono">₹{totalProfitAllTime.toFixed(2)}</span>
+                  <span className="text-sm font-bold text-zinc-900 font-mono">{formatCurrency(totalProfitAllTime)}</span>
                 </div>
                 <div className="flex justify-between items-center border-b border-zinc-100 pb-3">
                   <div className="flex items-center space-x-2">
@@ -1004,7 +1024,7 @@ function AccountantDashboard() {
                     <span className="text-xs font-semibold text-zinc-700">RE Dept Sales logged</span>
                   </div>
                   <span className="text-sm font-bold text-zinc-900 font-mono">
-                    ₹{salesHistoryList.filter(s => s.product?.productFrom === 'RE').reduce((sum, s) => sum + s.amount + s.extraCharges, 0).toFixed(2)}
+                    {formatCurrency(salesHistoryList.filter(s => s.product?.productFrom === 'RE').reduce((sum, s) => sum + s.amount + s.extraCharges, 0))}
                   </span>
                 </div>
                 <div className="flex justify-between items-center pb-1">
@@ -1201,7 +1221,7 @@ function AccountantDashboard() {
 
                 {/* Modal Form Scroll Area */}
                 <form onSubmit={handleBillingSubmit} className="flex-1 flex flex-col overflow-hidden">
-                  <div className="p-6 space-y-6 overflow-y-auto flex-1">
+                  <div className="p-6 space-y-6 overflow-y-auto flex-1 pb-52">
                     {billingError && (
                       <div className="bg-rose-50 text-rose-800 p-3.5 rounded-xl text-xs font-semibold border border-rose-100">
                         {billingError}
@@ -1327,16 +1347,17 @@ function AccountantDashboard() {
                         <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                           <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                             <tr>
-                              <th className="px-4 py-3 w-[18%]">Product Specifications</th>
-                              <th className="px-4 py-3 w-[10%]">Serial / SKU</th>
+                              <th className="px-4 py-3 w-[16%]">Product Specifications</th>
+                              <th className="px-4 py-3 w-[8%]">Serial / SKU</th>
                               {/* <th className="px-5 py-3 w-[8%] text-right font-semibold">Purchase Price</th> */}
-                              <th className="px-4 py-3 w-[7%] text-center font-semibold">GST %</th>
+                              <th className="px-4 py-3 w-[6%] text-center font-semibold">GST %</th>
                               <th className="px-4 py-3 w-[9%] text-center font-semibold">Qty</th>
+                              <th className="px-4 py-3 w-[11%] text-center font-semibold">Selling Price (₹)</th>
                               <th className="px-4 py-3 w-[10%] text-right font-semibold">Amount (₹)</th>
-                              <th className="px-4 py-3 w-[10%] text-center font-semibold">Discount (%)</th>
-                              <th className="px-4 py-3 w-[11%] text-right font-semibold">Discount (₹)</th>
-                              <th className="px-4 py-3 w-[11%] text-right font-semibold">Raw Total</th>
-                              <th className="px-4 py-3 w-[12%] text-right font-semibold">Discounted Total</th>
+                              <th className="px-4 py-3 w-[9%] text-center font-semibold">Discount (%)</th>
+                              <th className="px-4 py-3 w-[10%] text-right font-semibold">Discount (₹)</th>
+                              <th className="px-4 py-3 w-[10%] text-right font-semibold">Raw Total</th>
+                              <th className="px-4 py-3 w-[11%] text-right font-semibold">Discounted Total</th>
                               <th className="px-4 py-3 text-center w-[6%]">Action</th>
                             </tr>
                           </thead>
@@ -1347,7 +1368,8 @@ function AccountantDashboard() {
                               const unit = selectedProduct?.unit || 'mtr';
                               const purchasePrice = selectedProduct?.purchasePrice || 0;
                               const gstRate = selectedProduct?.gstRate || 18;
-                              const sellingPrice = selectedProduct ? (selectedProduct.sellingPrice || selectedProduct.purchasePrice) : 0;
+                              const defaultPrice = selectedProduct ? (selectedProduct.sellingPrice || selectedProduct.purchasePrice || 0) : 0;
+                              const sellingPrice = item.sellingPrice !== undefined ? item.sellingPrice : defaultPrice;
                               const baseAmount = sellingPrice * item.quantity;
                               const rawTotal = baseAmount + baseAmount * (gstRate / 100);
                               const discPercent = item.discountPercent !== undefined ? Number(item.discountPercent) : (item.discount ? (rawTotal > 0 ? (item.discount / rawTotal) * 100 : 0) : 0);
@@ -1355,7 +1377,7 @@ function AccountantDashboard() {
                               const discountedTotal = Math.max(0, rawTotal - discountAmount);
 
                               return (
-                                <tr key={item.id} className="hover:bg-zinc-50/10 transition-all duration-150" style={{ position: 'relative', zIndex: activeProductDropdownRowId === item.id ? 50 : 1 }}>
+                                <tr key={item.id} className="hover:bg-zinc-50/10 transition-all duration-150" style={{ position: 'relative', zIndex: activeProductDropdownRowId === item.id ? 9999 : 1 }}>
                                   <td className="px-4 py-3 relative overflow-visible">
                                     <div className="relative">
                                       <input
@@ -1386,7 +1408,7 @@ function AccountantDashboard() {
                                         required={!item.productId}
                                       />
                                       {activeProductDropdownRowId === item.id && (
-                                        <div className="absolute left-0 mt-1.5 w-80 bg-white border border-zinc-200 rounded-xl shadow-2xl z-[100] max-h-60 overflow-y-auto divide-y divide-zinc-100 py-1 animate-in fade-in slide-in-from-top-1 duration-150">
+                                        <div className="absolute left-0 mt-1.5 w-80 bg-white border border-zinc-200 rounded-xl shadow-2xl z-[9999] max-h-72 overflow-y-auto divide-y divide-zinc-100 py-1 animate-in fade-in slide-in-from-top-1 duration-150">
                                           {filteredProducts
                                             .filter((p) => {
                                               const query = (productSearchTerms[item.id] || '').toLowerCase();
@@ -1447,6 +1469,23 @@ function AccountantDashboard() {
                                         required
                                       />
                                       <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">{unit}</span>
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <div className="flex items-center justify-center space-x-1">
+                                      <span className="text-xs font-bold text-zinc-400">₹</span>
+                                      <input
+                                        type="number"
+                                        step="any"
+                                        min={0}
+                                        value={item.sellingPrice !== undefined ? (item.sellingPrice === 0 ? '' : item.sellingPrice) : (selectedProduct ? (defaultPrice === 0 ? '' : defaultPrice) : '')}
+                                        onChange={(e) => {
+                                          const val = e.target.value === '' ? 0 : Number(e.target.value);
+                                          handleRowChange(item.id, 'sellingPrice', val);
+                                        }}
+                                        placeholder={defaultPrice ? defaultPrice.toString() : "0.00"}
+                                        className="w-20 px-2.5 py-1.5 border border-zinc-250 rounded-xl text-right text-xs font-bold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
+                                      />
                                     </div>
                                   </td>
                                   <td className="px-4 py-3 text-right font-semibold text-zinc-700 font-mono text-xs">
@@ -1632,14 +1671,53 @@ function AccountantDashboard() {
 
               {/* Client Summary Table */}
               <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
-                <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/20">
+                <div className="p-6 border-b border-zinc-150 flex flex-wrap justify-between items-center bg-zinc-50/20 gap-4">
                   <div>
                     <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Customer Accounts Dues</h3>
                     <p className="text-xs text-zinc-500 mt-1">Outstanding balances, invoice count, and credit terms status per customer.</p>
                   </div>
+                  <button
+                    onClick={() => {
+                      const summaryData = (clients || []).map((client) => {
+                        const clientSales = salesHistoryList.filter(
+                          (s) =>
+                            (Number(s.clientId) === Number(client.id) || Number(s.client?.id) === Number(client.id)) &&
+                            (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab)
+                        );
+                        const dueSales = clientSales.filter(
+                          (s) => !s.isPaid && Math.round((s.amount + s.extraCharges) - (s.receivedAmount || 0)) > 0
+                        );
+                        const reDue = dueSales.filter((s) => s.product?.productFrom === 'RE').reduce(
+                          (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
+                          0
+                        );
+                        const phdDue = dueSales.filter((s) => s.product?.productFrom === 'PHD').reduce(
+                          (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
+                          0
+                        );
+                        const totalDue = dueSales.reduce(
+                          (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
+                          0
+                        );
+                        const pendingCount = dueSales.length;
+                        const hasOverdue = dueSales.some((s) => {
+                          const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+                          const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
+                          return totalDays > limitDays;
+                        });
+                        return { client, pendingCount, reDue, phdDue, totalDue, hasOverdue };
+                      }).filter((cs) => cs.client.name.toLowerCase().includes(billSearchQuery.toLowerCase()))
+                        .sort((a, b) => b.totalDue - a.totalDue);
+
+                      exportCustomerDuesToExcel(summaryData, ledgerDeptTab);
+                    }}
+                    className="flex items-center px-4 py-2 bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold rounded-xl transition-all shadow-md cursor-pointer border border-transparent"
+                  >
+                    <FiDownload className="mr-1.5 h-3.5 w-3.5" /> Export All Customer Due Payment Data
+                  </button>
                 </div>
 
-                {clientsLoading ? (
+                {clientsLoading || salesLoading ? (
                   <div className="p-12 text-center text-zinc-400">
                     <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
                     <span className="text-xs font-semibold text-zinc-500">Loading accounts summary...</span>
@@ -1649,10 +1727,12 @@ function AccountantDashboard() {
                     <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                       <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                         <tr>
-                          <th className="px-3 py-2">Customer Name</th>
-                          <th className="px-3 py-2">Outstanding Bills</th>
+                          <th className="px-3 py-2 text-left">Customer Name</th>
+                          <th className="px-3 py-2 text-center">Outstanding Bills</th>
+                          <th className="px-3 py-2 text-right">RE Dept Due</th>
+                          <th className="px-3 py-2 text-right">PHD Dept Due</th>
                           <th className="px-3 py-2 text-right">Total Due Payment</th>
-                          <th className="px-3 py-2">Allowed Terms Limit</th>
+                          <th className="px-3 py-2 text-center">Allowed Terms Limit</th>
                           <th className="px-3 py-2 text-center">Credit Status</th>
                           <th className="px-3 py-2 text-right">Action</th>
                         </tr>
@@ -1660,9 +1740,26 @@ function AccountantDashboard() {
                       <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                         {(() => {
                           const clientBillsSummary = (clients || []).map((client) => {
-                            const clientSales = salesHistoryList.filter((s) => s.clientId === client.id && (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab));
-                            const dueSales = clientSales.filter((s) => !s.isPaid);
-                            const totalDue = dueSales.reduce((acc, curr) => acc + (curr.amount + curr.extraCharges - (curr.receivedAmount || 0)), 0);
+                            const clientSales = salesHistoryList.filter(
+                              (s) =>
+                                (Number(s.clientId) === Number(client.id) || Number(s.client?.id) === Number(client.id)) &&
+                                (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab)
+                            );
+                            const dueSales = clientSales.filter(
+                              (s) => !s.isPaid && Math.round((s.amount + s.extraCharges) - (s.receivedAmount || 0)) > 0
+                            );
+                            const reDue = dueSales.filter((s) => s.product?.productFrom === 'RE').reduce(
+                              (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
+                              0
+                            );
+                            const phdDue = dueSales.filter((s) => s.product?.productFrom === 'PHD').reduce(
+                              (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
+                              0
+                            );
+                            const totalDue = dueSales.reduce(
+                              (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
+                              0
+                            );
                             const pendingCount = dueSales.length;
 
                             // Check if overdue
@@ -1672,7 +1769,7 @@ function AccountantDashboard() {
                               return totalDays > limitDays;
                             });
 
-                            return { client, pendingCount, totalDue, hasOverdue };
+                            return { client, pendingCount, reDue, phdDue, totalDue, hasOverdue };
                           });
 
                           const filteredSummary = clientBillsSummary.filter((cs) =>
@@ -1684,16 +1781,16 @@ function AccountantDashboard() {
                           if (sortedSummary.length === 0) {
                             return (
                               <tr>
-                                <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                                <td colSpan={8} className="px-6 py-12 text-center text-zinc-500 font-semibold">
                                   No client records match the search lookup.
                                 </td>
                               </tr>
                             );
                           }
 
-                          return sortedSummary.map(({ client, pendingCount, totalDue, hasOverdue }) => (
+                          return sortedSummary.map(({ client, pendingCount, reDue, phdDue, totalDue, hasOverdue }) => (
                             <tr key={client.id} className="hover:bg-zinc-50/10 transition-colors">
-                              <td className="px-3 py-2">
+                              <td className="px-3 py-2 text-left">
                                 <button
                                   onClick={() => {
                                     setSelectedClientForBills(client);
@@ -1707,16 +1804,22 @@ function AccountantDashboard() {
                                 </button>
                                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">{client.mobileNumber}</div>
                               </td>
-                              <td className="px-3 py-2">
-                                <span className={`text-xs font-semibold ${pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
-                                  {pendingCount} outstanding bill(s)
+                              <td className="px-3 py-2 text-center font-mono text-xs">
+                                <span className={`font-semibold ${pendingCount > 0 ? 'text-zinc-900 font-bold' : 'text-zinc-400'}`}>
+                                  {pendingCount}
                                 </span>
                               </td>
-                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-zinc-900">
-                                ₹{Math.round(totalDue)}
+                              <td className="px-3 py-2 text-right font-mono text-xs text-indigo-700 font-bold">
+                                {formatCurrency(reDue)}
                               </td>
-                              <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
-                                {client.maxDueDays} Days
+                              <td className="px-3 py-2 text-right font-mono text-xs text-teal-700 font-bold">
+                                {formatCurrency(phdDue)}
+                              </td>
+                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-zinc-900">
+                                {formatCurrency(totalDue)}
+                              </td>
+                              <td className="px-3 py-2 text-center text-zinc-600 font-mono text-xs">
+                                {client.maxDueDays}
                               </td>
                               <td className="px-3 py-2 text-center">
                                 <span
@@ -1768,7 +1871,7 @@ function AccountantDashboard() {
                   <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Invoiced (Debits)</span>
                     <span className="text-xl font-extrabold text-zinc-800 font-mono">
-                      ₹{Math.round(totalInvoiced)}
+                      {formatCurrency(totalInvoiced)}
                     </span>
                   </div>
                   
@@ -1776,7 +1879,7 @@ function AccountantDashboard() {
                   <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Received (Credits)</span>
                     <span className="text-xl font-extrabold text-emerald-600 font-mono">
-                      ₹{Math.round(totalReceived)}
+                      {formatCurrency(totalReceived)}
                     </span>
                   </div>
                   
@@ -1784,7 +1887,7 @@ function AccountantDashboard() {
                   <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Due Payment</span>
                     <span className="text-xl font-extrabold text-rose-600 font-mono">
-                      ₹{Math.round(accountSummaryDue)}
+                      {formatCurrency(accountSummaryDue)}
                     </span>
                   </div>
                 </div>
@@ -1818,10 +1921,9 @@ function AccountantDashboard() {
                   <div className="text-right">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Customer Outstanding</span>
                     <span className="text-lg font-black text-rose-600 font-mono">
-                      ₹{salesHistoryList
+                      {formatCurrency(salesHistoryList
                         .filter((s) => s.clientId === selectedClientForBills.id && !s.isPaid)
-                        .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0)
-                        .toFixed(2)}
+                        .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0))}
                     </span>
                   </div>
                 </div>

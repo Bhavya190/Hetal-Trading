@@ -2,8 +2,10 @@
 
 import React from 'react';
 import * as XLSX from 'xlsx';
+import { exportInvoiceModalExcel } from '@/lib/excelExport';
 import { FiX, FiPrinter, FiFileText } from 'react-icons/fi';
 import { useBankDetails } from '@/hooks/useBankDetails';
+import { formatCurrency, formatAmount } from '@/lib/formatters';
 
 interface SaleItem {
   id: number;
@@ -155,11 +157,11 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '<table><thead><tr><th>Product Name / SKU<\/th><th class="right">GST %<\/th><th class="right">Quantity<\/th><th class="right">Amount<\/th><th class="right">Raw Total<\/th><th class="right">Discount<\/th><th class="right">Discounted Total<\/th><th class="right">Extra Charges<\/th><th class="right">Row Total<\/th><\/tr><\/thead>' +
       '<tbody>' + itemRows + '<\/tbody><\/table>' +
       '<div class="totals"><div class="totals-box">' +
-      '<div class="totals-row"><span>Subtotal:<\/span><span>\u20b9' + Math.round(subtotal) + '<\/span><\/div>' +
-      '<div class="totals-row"><span>Total Extra Charges:<\/span><span>\u20b9' + Math.round(totalExtra) + '<\/span><\/div>' +
-      '<div class="totals-row"><span>Grand Total:<\/span><span>\u20b9' + Math.round(grandTotal) + '<\/span><\/div>' +
-      '<div class="totals-row"><span>Received Amount:<\/span><span style="color:#059669;font-weight:700;">\u20b9' + Math.round(totalReceived) + '<\/span><\/div>' +
-      '<div class="totals-row grand"><span>Remaining Due:<\/span><span class="grand-amount" style="color:#dc2626;">\u20b9' + Math.round(totalDue) + '<\/span><\/div>' +
+      '<div class="totals-row"><span>Subtotal:<\/span><span>\u20b9' + formatAmount(subtotal) + '<\/span><\/div>' +
+      '<div class="totals-row"><span>Total Extra Charges:<\/span><span>\u20b9' + formatAmount(totalExtra) + '<\/span><\/div>' +
+      '<div class="totals-row"><span>Grand Total:<\/span><span>\u20b9' + formatAmount(grandTotal) + '<\/span><\/div>' +
+      '<div class="totals-row"><span>Received Amount:<\/span><span style="color:#059669;font-weight:700;">\u20b9' + formatAmount(totalReceived) + '<\/span><\/div>' +
+      '<div class="totals-row grand"><span>Remaining Due:<\/span><span class="grand-amount" style="color:#dc2626;">\u20b9' + formatAmount(totalDue) + '<\/span><\/div>' +
       '<\/div><\/div>' +
       '<div class="payment-section">' +
       '<div style="font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#1e293b;margin-bottom:8px;">Payment / Bank Transfer Details (' + department + ' Department)</div>' +
@@ -184,48 +186,18 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
   };
 
   const handleExportExcel = () => {
-    const content: (string | number)[][] = [
-      ['PATEL HOME DECORE'],
-      ['Company: ' + department + ' billing board'],
-      ['Invoice Number: ' + billNumber],
-      ['Invoice Date: ' + billDate],
-      [''],
-      ['CUSTOMER DETAILS'],
-      ['Customer Name: ' + client.name],
-      ['Mobile Number: ' + client.mobileNumber],
-      ['Billing Address: ' + client.address + ', ' + client.state + ' - ' + client.pincode],
-      ['Maximum Due Days: ' + client.maxDueDays + ' days'],
-      ['Days Elapsed: ' + daysElapsed + ' days'],
-      [''],
-      ['Product Name', 'Serial No.', 'Quantity (mtr)', 'Unit', 'Rate / Price (Rs.)', 'Extra Charges (Rs.)', 'Row Total (Rs.)'],
-    ];
-
-    sales.forEach((item) => {
-      const itemTotal = Math.round(item.amount + item.extraCharges);
-      content.push([
-        item.product.name,
-        item.product.serialNumber,
-        item.quantity,
-        item.product.unit,
-        Math.round(item.product.purchasePrice),
-        Math.round(item.extraCharges),
-        itemTotal,
-      ]);
-    });
-
-    content.push(
-      [''],
-      ['Subtotal (Rs.)', Math.round(subtotal)],
-      ['Total Extra Charges (Rs.)', Math.round(totalExtra)],
-      ['Grand Total (Rs.)', Math.round(grandTotal)],
-      ['Received Amount (Rs.)', Math.round(totalReceived)],
-      ['Remaining Due (Rs.)', Math.round(totalDue)]
+    exportInvoiceModalExcel(
+      billNumber,
+      client,
+      sales,
+      subtotal,
+      totalExtra,
+      grandTotal,
+      totalReceived,
+      totalDue,
+      department,
+      `Invoice_${billNumber}_${client.name.replace(/\s+/g, '_')}.xlsx`
     );
-
-    const worksheet = XLSX.utils.aoa_to_sheet(content);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Invoice Summary');
-    XLSX.writeFile(workbook, `Invoice_${billNumber}_${client.name.replace(/\s+/g, '_')}.xlsx`);
   };
 
   return (
@@ -294,12 +266,12 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
                       </td>
                       <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : `${gstRate}%`}</td>
                       <td className="px-3 py-2 text-right font-bold text-zinc-800 font-mono text-xs">{isItemBulk ? '-' : `${item.quantity} ${item.product.unit}s`}</td>
-                      <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : `₹${Math.round(baseAmount)}`}</td>
-                      <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : `₹${Math.round(rawTotal)}`}</td>
-                      <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : `₹${Math.round(discount)}`}</td>
-                      <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">₹{Math.round(item.amount)}</td>
-                      <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : `₹${Math.round(item.extraCharges)}`}</td>
-                      <td className="px-3 py-2 text-right font-extrabold text-zinc-900 font-mono text-xs">₹{Math.round(rowTotal)}</td>
+                      <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : formatCurrency(baseAmount)}</td>
+                      <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : formatCurrency(rawTotal)}</td>
+                      <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : formatCurrency(discount)}</td>
+                      <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">{formatCurrency(item.amount)}</td>
+                      <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : formatCurrency(item.extraCharges)}</td>
+                      <td className="px-3 py-2 text-right font-extrabold text-zinc-900 font-mono text-xs">{formatCurrency(rowTotal)}</td>
                     </tr>
                   );
                 })}
@@ -311,23 +283,23 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
             <div className="w-full max-w-xs space-y-2.5 text-sm text-zinc-600">
               <div className="flex justify-between">
                 <span>Subtotal:</span>
-                <span className="font-medium text-zinc-900">₹{Math.round(subtotal)}</span>
+                <span className="font-medium text-zinc-900">{formatCurrency(subtotal)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Total Extra Charges:</span>
-                <span className="font-medium text-zinc-900">₹{Math.round(totalExtra)}</span>
+                <span className="font-medium text-zinc-900">{formatCurrency(totalExtra)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Grand Total:</span>
-                <span className="font-bold text-zinc-900">₹{Math.round(grandTotal)}</span>
+                <span className="font-bold text-zinc-900">{formatCurrency(grandTotal)}</span>
               </div>
               <div className="flex justify-between text-emerald-600 font-semibold">
                 <span>Received Amount:</span>
-                <span>₹{Math.round(totalReceived)}</span>
+                <span>{formatCurrency(totalReceived)}</span>
               </div>
               <div className="flex justify-between border-t border-zinc-200 pt-2.5 text-base font-extrabold text-zinc-950">
                 <span>Remaining Due:</span>
-                <span className="text-rose-650">₹{Math.round(totalDue)}</span>
+                <span className="text-rose-650">{formatCurrency(totalDue)}</span>
               </div>
             </div>
           </div>

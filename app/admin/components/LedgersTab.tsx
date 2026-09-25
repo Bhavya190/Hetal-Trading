@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
+import { formatCurrency } from '@/lib/formatters';
 import { 
   FiPlus, 
   FiLoader, 
@@ -67,6 +68,8 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
       const res = await axios.get(url);
       return res.data;
     },
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   // Create Ledger Mutation
@@ -239,7 +242,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                     <td className={`px-3 py-2 text-right font-bold font-mono text-xs ${
                       item.type === 'CREDIT' ? 'text-emerald-700' : 'text-zinc-900'
                     }`}>
-                      ₹{Math.round(item.amount)}
+                      {formatCurrency(item.amount)}
                     </td>
                     <td className="px-3 py-2 text-zinc-600 max-w-xs truncate" title={item.summary}>
                       {item.summary || <span className="text-zinc-400 italic text-2xs">No notes provided</span>}

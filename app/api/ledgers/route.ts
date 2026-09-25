@@ -28,48 +28,45 @@ export async function GET(req: NextRequest) {
       filter.clientId = Number(clientIdParam);
     }
 
-    // Auto-sync missing CREDIT ledger entries for any sales marked as isPaid
-    const paidSalesFilter: any = { isPaid: true };
+    // Auto-sync missing CREDIT ledger entries for any sales marked as isPaid only when querying a specific client
     if (clientIdParam) {
-      paidSalesFilter.clientId = Number(clientIdParam);
-    }
-
-    const paidSales = await prisma.sales.findMany({
-      where: paidSalesFilter,
-      include: { product: true },
-    });
-
-    for (const sale of paidSales) {
-      if (!sale.billNumber) continue;
-      const existingLedger = await (prisma as any).ledger.findFirst({
-        where: {
-          clientId: sale.clientId,
-          type: 'CREDIT',
-          AND: [
-            { summary: { contains: 'mark as paid' } },
-            { summary: { contains: sale.billNumber } }
-          ]
-        },
+      const paidSales = await prisma.sales.findMany({
+        where: { isPaid: true, clientId: Number(clientIdParam) },
+        include: { product: true },
       });
 
-      if (!existingLedger) {
-        const totalSaleVal = Math.round(sale.amount + sale.extraCharges);
-        const alreadyPaid = sale.receivedAmount || 0;
-        const creditVal = alreadyPaid > 0 && alreadyPaid < totalSaleVal 
-          ? (totalSaleVal - alreadyPaid) 
-          : totalSaleVal;
-
-        await (prisma as any).ledger.create({
-          data: {
-            type: 'CREDIT',
+      for (const sale of paidSales) {
+        if (!sale.billNumber) continue;
+        const existingLedger = await (prisma as any).ledger.findFirst({
+          where: {
             clientId: sale.clientId,
-            department: sale.product?.productFrom || 'RE',
-            amount: Math.round(creditVal),
-            date: sale.date || new Date(),
-            summary: `mark as paid by admin | Bill #${sale.billNumber} (${sale.product?.name || 'Product'})`,
-            createdBy: sale.createdBy || currentUser.id,
+            type: 'CREDIT',
+            AND: [
+              { summary: { contains: 'mark as paid' } },
+              { summary: { contains: sale.billNumber } }
+            ]
           },
         });
+
+        if (!existingLedger) {
+          const totalSaleVal = Math.round(sale.amount + sale.extraCharges);
+          const alreadyPaid = sale.receivedAmount || 0;
+          const creditVal = alreadyPaid > 0 && alreadyPaid < totalSaleVal 
+            ? (totalSaleVal - alreadyPaid) 
+            : totalSaleVal;
+
+          await (prisma as any).ledger.create({
+            data: {
+              type: 'CREDIT',
+              clientId: sale.clientId,
+              department: sale.product?.productFrom || 'RE',
+              amount: Math.round(creditVal),
+              date: sale.date || new Date(),
+              summary: `mark as paid by admin | Bill #${sale.billNumber} (${sale.product?.name || 'Product'})`,
+              createdBy: sale.createdBy || currentUser.id,
+            },
+          });
+        }
       }
     }
 

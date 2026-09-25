@@ -15,6 +15,9 @@ async function ensurePurchaseColumnExist() {
       `ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "discount_percent" DOUBLE PRECISION DEFAULT 0;`
     );
     await prisma.$executeRawUnsafe(
+      `ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "purchase_group" TEXT;`
+    );
+    await prisma.$executeRawUnsafe(
       `ALTER TABLE "Purchase" ALTER COLUMN "quantity" TYPE DOUBLE PRECISION;`
     );
     await prisma.$executeRawUnsafe(
@@ -22,7 +25,7 @@ async function ensurePurchaseColumnExist() {
     );
     isColumnChecked = true;
   } catch (err) {
-    console.warn('Auto-create Purchase extra_charges / discount_percent / quantity column note:', err);
+    console.warn('Auto-create Purchase columns note:', err);
   }
 }
 
@@ -68,6 +71,7 @@ export async function POST(req: NextRequest) {
 
     // Handle batch purchase creation (multiple products)
     if (Array.isArray(body.items) && body.items.length > 0) {
+      const groupCode = body.purchaseGroup || `pg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
       const createdPurchases = await prisma.$transaction(async (tx) => {
         const records = [];
         for (const item of body.items) {
@@ -97,6 +101,7 @@ export async function POST(req: NextRequest) {
               discountPercent: discountPercentVal,
               extraCharges: extraChargesVal,
               totalAmount: amountVal,
+              purchaseGroup: groupCode,
             },
           });
           records.push(purchaseRecord);
@@ -109,7 +114,7 @@ export async function POST(req: NextRequest) {
         data: {
           userId: currentUser.id,
           action: 'CREATE_BATCH_PURCHASE_SUCCESS',
-          meta: { count: createdPurchases.length, ids: createdPurchases.map((p: any) => p.id) },
+          meta: { groupCode, count: createdPurchases.length, ids: createdPurchases.map((p: any) => p.id) },
         },
       });
 
@@ -119,6 +124,7 @@ export async function POST(req: NextRequest) {
     const { date, productId, vendorId, quantity, totalAmount } = body;
     const extraChargesVal = Math.round(Number(body.extraCharges)) || 0;
     const discountPercentVal = Number(body.discountPercent) || 0;
+    const groupCode = body.purchaseGroup || `pg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
     const qtyVal = Number(quantity);
     const amountVal = Math.round(Number(totalAmount));
@@ -164,6 +170,7 @@ export async function POST(req: NextRequest) {
           discountPercent: discountPercentVal,
           extraCharges: extraChargesVal,
           totalAmount: amountVal,
+          purchaseGroup: groupCode,
         },
       });
 
@@ -175,7 +182,7 @@ export async function POST(req: NextRequest) {
       data: {
         userId: currentUser.id,
         action: 'CREATE_PURCHASE_SUCCESS',
-        meta: { purchaseId: purchase.id, productId, vendorId, quantity: qtyVal, discountPercent: discountPercentVal, extraCharges: extraChargesVal, totalAmount: amountVal },
+        meta: { purchaseId: purchase.id, purchaseGroup: groupCode, productId, vendorId, quantity: qtyVal, discountPercent: discountPercentVal, extraCharges: extraChargesVal, totalAmount: amountVal },
       },
     });
 
@@ -198,45 +205,72 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
     }
 
+    await ensurePurchaseColumnExist();
+
     const { searchParams } = new URL(req.url);
     const purchaseId = searchParams.get('id');
+    const groupParam = searchParams.get('group');
+    const idsParam = searchParams.get('ids');
 
-    if (!purchaseId) {
-      return NextResponse.json({ error: 'Purchase ID is required' }, { status: 400 });
+    if (!purchaseId && !groupParam && !idsParam) {
+      return NextResponse.json({ error: 'Purchase ID or Group is required' }, { status: 400 });
     }
 
-    // Perform transaction to deduct stock and remove purchase record
-    await prisma.$transaction(async (tx) => {
-      // 1. Find the purchase record to know the product and quantity
-      const purchase = await tx.purchase.findUnique({
+    let recordsToDelete: any[] = [];
+
+    if (groupParam) {
+      recordsToDelete = await (prisma.purchase as any).findMany({
+        where: { purchaseGroup: groupParam },
+      });
+    } else if (idsParam) {
+      const idsArr = idsParam.split(',').map(n => Number(n.trim())).filter(n => !isNaN(n));
+      recordsToDelete = await prisma.purchase.findMany({
+        where: { id: { in: idsArr } },
+      });
+    } else if (purchaseId) {
+      const single: any = await prisma.purchase.findUnique({
         where: { id: Number(purchaseId) },
       });
-
-      if (!purchase) {
-        throw new Error('Purchase record not found');
+      if (single) {
+        if (single.purchaseGroup) {
+          recordsToDelete = await (prisma.purchase as any).findMany({
+            where: { purchaseGroup: single.purchaseGroup },
+          });
+        } else {
+          recordsToDelete = [single];
+        }
       }
+    }
 
-      // 2. Revert inventory stock level (decrement)
-      await tx.product.update({
-        where: { id: purchase.productId },
-        data: { inventory: { decrement: purchase.quantity } },
-      });
+    if (recordsToDelete.length === 0) {
+      return NextResponse.json({ error: 'No purchase records found to delete' }, { status: 404 });
+    }
 
-      // 3. Delete the purchase record
-      await tx.purchase.delete({
-        where: { id: Number(purchaseId) },
-      });
+    // Perform transaction to deduct stock and remove purchase records
+    await prisma.$transaction(async (tx) => {
+      for (const rec of recordsToDelete) {
+        // 1. Revert inventory stock level (decrement)
+        await tx.product.update({
+          where: { id: rec.productId },
+          data: { inventory: { decrement: rec.quantity } },
+        });
+
+        // 2. Delete purchase record
+        await tx.purchase.delete({
+          where: { id: rec.id },
+        });
+      }
     }, { maxWait: 10000, timeout: 30000 });
 
     await prisma.auditLog.create({
       data: {
         userId: currentUser.id,
         action: 'DELETE_PURCHASE_SUCCESS',
-        meta: { purchaseId: Number(purchaseId) },
+        meta: { deletedCount: recordsToDelete.length, ids: recordsToDelete.map(r => r.id), group: groupParam },
       },
     });
 
-    return NextResponse.json({ message: 'Purchase record deleted and stock updated successfully' });
+    return NextResponse.json({ message: 'Purchase record(s) deleted and stock updated successfully' });
   } catch (error: any) {
     console.error('Delete purchase error:', error);
     return NextResponse.json({ error: error.message || 'Failed to delete purchase record' }, { status: 500 });
@@ -258,6 +292,102 @@ export async function PUT(req: NextRequest) {
     await ensurePurchaseColumnExist();
 
     const body = await req.json();
+
+    // Handle batch/group update (multiple items)
+    if (Array.isArray(body.items) && body.items.length > 0) {
+      const { purchaseGroup, id, ids, date, vendorId } = body;
+
+      let oldRecords: any[] = [];
+      if (purchaseGroup) {
+        oldRecords = await (prisma.purchase as any).findMany({
+          where: { purchaseGroup },
+        });
+      } else if (ids && Array.isArray(ids)) {
+        oldRecords = await prisma.purchase.findMany({
+          where: { id: { in: ids.map(Number) } },
+        });
+      } else if (id) {
+        const oldSingle: any = await prisma.purchase.findUnique({
+          where: { id: Number(id) },
+        });
+        if (oldSingle) {
+          if (oldSingle.purchaseGroup) {
+            oldRecords = await (prisma.purchase as any).findMany({
+              where: { purchaseGroup: oldSingle.purchaseGroup },
+            });
+          } else {
+            oldRecords = [oldSingle];
+          }
+        }
+      }
+
+      const groupCode = purchaseGroup || (oldRecords.length > 0 && oldRecords[0].purchaseGroup) || `pg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
+      const updatedRecords = await prisma.$transaction(async (tx) => {
+        // 1. Revert inventory stock for all old records and delete them
+        for (const oldRec of oldRecords) {
+          await tx.product.update({
+            where: { id: oldRec.productId },
+            data: { inventory: { decrement: oldRec.quantity } },
+          });
+          await tx.purchase.delete({
+            where: { id: oldRec.id },
+          });
+        }
+
+        // 2. Create new purchase records and increment stock
+        const newRecords = [];
+        for (const item of body.items) {
+          const { productId, quantity, totalAmount } = item;
+          const extraChargesVal = Math.round(Number(item.extraCharges)) || 0;
+          const discountPercentVal = Number(item.discountPercent) || 0;
+          const qtyVal = Number(quantity);
+          const amountVal = Math.round(Number(totalAmount));
+
+          if (!productId || isNaN(qtyVal) || qtyVal <= 0 || isNaN(amountVal) || amountVal < 0) {
+            throw new Error('Invalid item details: Product, Quantity (>0), and Total Amount are required');
+          }
+
+          await tx.product.update({
+            where: { id: Number(productId) },
+            data: { inventory: { increment: qtyVal } },
+          });
+
+          const createdRec = await (tx.purchase as any).create({
+            data: {
+              date: date ? new Date(date) : new Date(),
+              productId: Number(productId),
+              vendorId: Number(vendorId || body.vendorId),
+              quantity: qtyVal,
+              discountPercent: discountPercentVal,
+              extraCharges: extraChargesVal,
+              totalAmount: amountVal,
+              purchaseGroup: groupCode,
+            },
+            include: {
+              product: true,
+              vendor: true,
+            },
+          });
+          newRecords.push(createdRec);
+        }
+
+        return newRecords;
+      }, { maxWait: 10000, timeout: 30000 });
+
+      // Create Audit Log
+      await prisma.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          action: 'UPDATE_PURCHASE_GROUP_SUCCESS',
+          meta: { groupCode, count: updatedRecords.length },
+        },
+      });
+
+      return NextResponse.json(updatedRecords);
+    }
+
+    // Single item update fallback
     const { id, date, productId, vendorId, quantity, totalAmount } = body;
     const extraChargesVal = Math.round(Number(body.extraCharges)) || 0;
     const discountPercentVal = Number(body.discountPercent) || 0;
@@ -280,26 +410,11 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Purchase record not found' }, { status: 404 });
     }
 
-    // Verify product exists
-    const product = await prisma.product.findUnique({
-      where: { id: Number(productId) },
-    });
-    if (!product) {
-      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
-    }
-
-    // Verify vendor exists
-    const vendor = await prisma.vendor.findUnique({
-      where: { id: Number(vendorId) },
-    });
-    if (!vendor) {
-      return NextResponse.json({ error: 'Vendor not found' }, { status: 404 });
-    }
+    const groupCode = body.purchaseGroup || (oldPurchase as any).purchaseGroup || `pg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
     // Perform transaction to update purchase and adjust inventory
     const updatedPurchase = await prisma.$transaction(async (tx) => {
       if (oldPurchase.productId === Number(productId)) {
-        // Same product: adjust inventory by difference (newQty - oldQty)
         const qtyDiff = qtyVal - oldPurchase.quantity;
         if (qtyDiff !== 0) {
           await tx.product.update({
@@ -308,7 +423,6 @@ export async function PUT(req: NextRequest) {
           });
         }
       } else {
-        // Product changed: revert old product stock and increment new product stock
         await tx.product.update({
           where: { id: oldPurchase.productId },
           data: { inventory: { decrement: oldPurchase.quantity } },
@@ -330,6 +444,7 @@ export async function PUT(req: NextRequest) {
           discountPercent: discountPercentVal,
           extraCharges: extraChargesVal,
           totalAmount: amountVal,
+          purchaseGroup: groupCode,
         },
         include: {
           product: true,

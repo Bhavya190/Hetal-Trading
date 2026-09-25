@@ -182,7 +182,11 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
   }, [items]);
 
   const totalDiscount = useMemo(() => {
-    return items.reduce((sum, item) => sum + (Number(item.discount) || 0), 0);
+    return items.reduce((sum, item) => {
+      const raw = item.quantity * item.mrp;
+      const discPercent = Number(item.discount) || 0;
+      return sum + (raw * (discPercent / 100));
+    }, 0);
   }, [items]);
 
   const grandTotal = useMemo(() => {
@@ -323,7 +327,8 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
     let itemRows = '';
     itemsList.forEach((item, idx) => {
       const rawTotal = item.quantity * item.mrp;
-      const discountVal = Number(item.discount) || 0;
+      const discPercent = Number(item.discount) || 0;
+      const discountVal = rawTotal * (discPercent / 100);
       const rowNet = Math.max(0, rawTotal - discountVal);
 
       itemRows += `
@@ -337,14 +342,18 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
           <td style="text-align: right; font-weight: 700; font-size: 12px; vertical-align: middle;">${item.quantity} ${item.unit}</td>
           <td style="text-align: right; font-mono; font-size: 12px; vertical-align: middle;">₹${Math.round(item.mrp)}</td>
           <td style="text-align: right; font-mono; font-size: 12px; vertical-align: middle;">₹${Math.round(rawTotal)}</td>
-          <td style="text-align: right; font-mono; font-size: 12px; color: #dc2626; font-weight: 600; vertical-align: middle;">₹${Math.round(discountVal)}</td>
+          <td style="text-align: right; font-mono; font-size: 12px; color: #dc2626; font-weight: 600; vertical-align: middle;">${discPercent > 0 ? `${discPercent}% (₹${Math.round(discountVal)})` : '0%'}</td>
           <td style="text-align: right; font-mono; font-weight: 700; font-size: 12px; color: #111; vertical-align: middle;">₹${Math.round(rowNet)}</td>
         </tr>
       `;
     });
 
     const sub = Math.round(itemsList.reduce((sum, item) => sum + (item.quantity * item.mrp), 0));
-    const disc = Math.round(itemsList.reduce((sum, item) => sum + (Number(item.discount) || 0), 0));
+    const disc = Math.round(itemsList.reduce((sum, item) => {
+      const raw = item.quantity * item.mrp;
+      const discPercent = Number(item.discount) || 0;
+      return sum + (raw * (discPercent / 100));
+    }, 0));
     const net = Math.max(0, Math.round(sub - disc + (extraChargesVal || 0)));
 
     printWindow.document.write(`
@@ -520,7 +529,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
               <th style="width: 70px; text-align: right;">Qty</th>
               <th style="width: 90px; text-align: right;">MRP Rate</th>
               <th style="width: 90px; text-align: right;">Raw Total</th>
-              <th style="width: 90px; text-align: right;">Discount</th>
+              <th style="width: 90px; text-align: right;">Discount (%)</th>
               <th style="width: 100px; text-align: right;">Row Net</th>
             </tr>
           </thead>
@@ -833,7 +842,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                   <th className="px-4 py-3 text-right" style={{ width: '80px' }}>Qty</th>
                   <th className="px-4 py-3 text-center" style={{ width: '90px' }}>Unit</th>
                   <th className="px-4 py-3 text-right" style={{ width: '120px' }}>MRP Rate</th>
-                  <th className="px-4 py-3 text-center" style={{ width: '125px' }}>Disc (₹)</th>
+                  <th className="px-4 py-3 text-center" style={{ width: '125px' }}>Disc (%)</th>
                   <th className="px-4 py-3 text-right" style={{ width: '120px' }}>Row Net</th>
                   <th className="px-4 py-3 text-center" style={{ width: '50px' }}></th>
                 </tr>
@@ -842,7 +851,8 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                 {items.map((item, index) => {
                   const isDropdownOpen = activeDropdownRowId === item.id;
                   const rawTotal = item.quantity * item.mrp;
-                  const discVal = Number(item.discount) || 0;
+                  const discPercent = Number(item.discount) || 0;
+                  const discVal = rawTotal * (discPercent / 100);
                   const rowNet = Math.max(0, rawTotal - discVal);
 
                   return (
@@ -999,17 +1009,21 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                         />
                       </td>
 
-                      {/* Discount Flat */}
+                      {/* Discount (%) */}
                       <td className="px-4 py-3">
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          value={item.discount || ''}
-                          placeholder="0.00"
-                          onChange={(e) => updateRow(item.id, 'discount', Math.max(0, Number(e.target.value)))}
-                          className="w-full px-2 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-indigo-500 text-center font-bold text-rose-600 bg-white font-mono"
-                        />
+                        <div className="flex items-center justify-center space-x-1">
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="any"
+                            value={item.discount === 0 ? '' : item.discount}
+                            placeholder="0"
+                            onChange={(e) => updateRow(item.id, 'discount', Math.min(100, Math.max(0, Number(e.target.value))))}
+                            className="w-full px-2 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-indigo-500 text-center font-bold text-rose-600 bg-white font-mono"
+                          />
+                          <span className="text-xs font-bold text-zinc-400">%</span>
+                        </div>
                       </td>
 
                       {/* Row Net Total */}

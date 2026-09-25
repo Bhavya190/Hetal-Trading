@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 import { Role, Department } from '@prisma/client';
+import { syncClientPayments } from '@/lib/paymentSync';
 
 export async function POST(req: NextRequest) {
   try {
@@ -128,6 +129,9 @@ export async function POST(req: NextRequest) {
 
       return { sale, ledgerEntry };
     });
+
+    // Auto-sync payment allocations across all bills for this client
+    await syncClientPayments(parsedClientId);
 
     return NextResponse.json({
       message: 'Bulk monthly entry recorded successfully',

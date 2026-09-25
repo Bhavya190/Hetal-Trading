@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
+import { syncClientPayments } from '@/lib/paymentSync';
 
 // GET list of sales
 export async function GET(req: NextRequest) {
@@ -12,6 +13,12 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
+    const doSync = searchParams.get('sync') === 'true';
+
+    // Auto-sync client payments only if explicitly requested
+    if (doSync) {
+      await syncClientPayments();
+    }
     const startDateParam = searchParams.get('startDate');
     const endDateParam = searchParams.get('endDate');
     const departmentParam = searchParams.get('department'); // RE or PHD
@@ -230,6 +237,156 @@ export async function PUT(req: NextRequest) {
     }
 
     const body = await req.json();
+
+    if (body.isBatchEdit) {
+      if (currentUser.role !== Role.ACCOUNTANT && currentUser.role !== Role.ADMIN) {
+        return NextResponse.json(
+          { error: 'Forbidden: Only Accountants or Admins can modify daily sale entries' },
+          { status: 403 }
+        );
+      }
+
+      const { originalBillNumber, billNumber, clientId, items, date } = body;
+
+      if (!originalBillNumber || !billNumber || !clientId || !items || !Array.isArray(items) || items.length === 0) {
+        return NextResponse.json(
+          { error: 'Original bill number, new bill number, client ID, and at least one sales item are required' },
+          { status: 400 }
+        );
+      }
+
+      // If billNumber changed, check if new billNumber already exists in another bill
+      if (billNumber !== originalBillNumber) {
+        const existingOtherBill = await prisma.sales.findFirst({
+          where: { billNumber },
+        });
+        if (existingOtherBill) {
+          return NextResponse.json(
+            { error: `Bill number '${billNumber}' already exists. Use a unique bill number.` },
+            { status: 400 }
+          );
+        }
+      }
+
+      // Verify client exists
+      const client = await prisma.client.findUnique({
+        where: { id: Number(clientId) },
+      });
+      if (!client) {
+        return NextResponse.json({ error: 'Client not found' }, { status: 404 });
+      }
+
+      // Pre-validate all items
+      const validatedItems: Array<{
+        productId: number;
+        qtyVal: number;
+        extraVal: number;
+        amountVal: number;
+      }> = [];
+
+      for (const item of items) {
+        const { productId, quantity, extraCharges, amount } = item;
+        const qtyVal = Number(quantity);
+        const extraVal = extraCharges ? Math.round(Number(extraCharges)) : 0;
+
+        if (!productId || isNaN(qtyVal) || qtyVal <= 0) {
+          return NextResponse.json(
+            { error: 'Invalid product selection or quantity value' },
+            { status: 400 }
+          );
+        }
+
+        const rawAmount = (amount !== undefined && amount !== null) ? Number(amount) : 0;
+        const amountVal = Math.round(rawAmount);
+
+        validatedItems.push({ productId: Number(productId), qtyVal, extraVal, amountVal });
+      }
+
+      // Execute atomic database transaction
+      const updatedSales = await prisma.$transaction(async (tx) => {
+        // 1. Fetch old sale records for originalBillNumber
+        const oldSales = await tx.sales.findMany({
+          where: { billNumber: originalBillNumber },
+        });
+
+        if (oldSales.length === 0) {
+          throw new Error(`Original bill #${originalBillNumber} not found.`);
+        }
+
+        const wasPaid = oldSales[0]?.isPaid || false;
+
+        // 2. Revert inventory for all old sales
+        for (const oldSale of oldSales) {
+          await tx.product.update({
+            where: { id: oldSale.productId },
+            data: { inventory: { increment: oldSale.quantity } },
+          });
+        }
+
+        // 3. Delete old sales records
+        await tx.sales.deleteMany({
+          where: { billNumber: originalBillNumber },
+        });
+
+        // 4. Check new inventory & deduct inventory & create new sales records
+        const newSalesRecords = [];
+        for (const { productId, qtyVal, extraVal, amountVal } of validatedItems) {
+          const product = await tx.product.findUnique({
+            where: { id: productId },
+          });
+
+          if (!product) {
+            throw new Error(`Product with ID ${productId} not found`);
+          }
+
+          if (product.inventory < qtyVal) {
+            throw new Error(`Insufficient stock for '${product.name}'. Available: ${product.inventory}`);
+          }
+
+          // Deduct inventory
+          await tx.product.update({
+            where: { id: productId },
+            data: { inventory: { decrement: qtyVal } },
+          });
+
+          // Create Sale record
+          const sale = await tx.sales.create({
+            data: {
+              date: date ? new Date(date) : new Date(),
+              billNumber,
+              productId,
+              quantity: qtyVal,
+              clientId: Number(clientId),
+              amount: amountVal,
+              extraCharges: extraVal,
+              createdBy: currentUser.id,
+              isPaid: wasPaid,
+              receivedAmount: wasPaid ? (amountVal + extraVal) : 0,
+            },
+            include: {
+              product: true,
+              client: true,
+            },
+          });
+
+          newSalesRecords.push(sale);
+        }
+
+        return newSalesRecords;
+      }, { timeout: 30000 });
+
+      // Create Audit Log
+      await prisma.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          action: 'BATCH_UPDATE_SALES_SUCCESS',
+          meta: { originalBillNumber, billNumber, clientId, itemsCount: items.length },
+        },
+      });
+
+      return NextResponse.json(updatedSales, { status: 200 });
+    }
+
     const { saleId, isPaid } = body;
 
     if (!saleId) {
@@ -387,65 +544,77 @@ export async function PUT(req: NextRequest) {
       }
 
       const newIsPaid = Boolean(isPaid);
-      const totalSaleVal = Math.round(existingSale.amount + existingSale.extraCharges);
+      const billNum = existingSale.billNumber;
 
-      const updatedSale = await prisma.$transaction(async (tx) => {
-        const sale = await tx.sales.update({
-          where: { id: Number(saleId) },
-          data: {
-            isPaid: newIsPaid,
-            receivedAmount: newIsPaid ? totalSaleVal : 0,
-          },
-          include: {
-            product: true,
-            client: true,
-          },
-        });
+      // Find all sales for this bill
+      const billSales = await prisma.sales.findMany({
+        where: { billNumber: billNum },
+        include: { product: true }
+      });
 
-        // Store as CREDIT payment in Ledger if marked as PAID and no mark as paid credit entry exists yet for this bill
+      const totalBillAmount = billSales.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0);
+
+      await prisma.$transaction(async (tx) => {
         if (newIsPaid) {
+          // Check if ledger entry already exists
           const existingLedger = await (tx as any).ledger.findFirst({
             where: {
               clientId: existingSale.clientId,
               type: 'CREDIT',
               AND: [
                 { summary: { contains: 'mark as paid' } },
-                { summary: { contains: existingSale.billNumber } }
+                { summary: { contains: billNum } }
               ]
             },
           });
 
           if (!existingLedger) {
             const roleStr = currentUser.role === Role.ADMIN ? 'admin' : currentUser.role.toLowerCase();
-            const alreadyPaid = existingSale.receivedAmount || 0;
-            const creditVal = alreadyPaid > 0 && alreadyPaid < totalSaleVal 
-              ? (totalSaleVal - alreadyPaid) 
-              : totalSaleVal;
+            const currentReceived = billSales.reduce((sum, s) => sum + (s.receivedAmount || 0), 0);
+            const remainingNeeded = Math.max(0, totalBillAmount - currentReceived);
 
             await (tx as any).ledger.create({
               data: {
                 type: 'CREDIT',
                 clientId: existingSale.clientId,
                 department: existingSale.product.productFrom,
-                amount: Math.round(creditVal),
+                amount: Math.round(remainingNeeded > 0 ? remainingNeeded : totalBillAmount),
                 date: new Date(),
-                summary: `mark as paid by ${roleStr} | Bill #${existingSale.billNumber} (${existingSale.product.name})`,
+                summary: `mark as paid by ${roleStr} | Bill #${billNum}`,
                 createdBy: currentUser.id,
               },
             });
           }
+        } else {
+          // Remove mark as paid ledger entry if exists
+          await (tx as any).ledger.deleteMany({
+            where: {
+              clientId: existingSale.clientId,
+              type: 'CREDIT',
+              AND: [
+                { summary: { contains: 'mark as paid' } },
+                { summary: { contains: billNum } }
+              ]
+            },
+          });
         }
-
-        return sale;
       });
+
+      // Recalculate payments FIFO for this client
+      await syncClientPayments(existingSale.clientId);
 
       // Audit Log
       await prisma.auditLog.create({
         data: {
           userId: currentUser.id,
           action: 'TOGGLE_SALE_PAYMENT_STATUS',
-          meta: { saleId, isPaid },
+          meta: { saleId, billNumber: billNum, isPaid: newIsPaid },
         },
+      });
+
+      const updatedSale = await prisma.sales.findUnique({
+        where: { id: Number(saleId) },
+        include: { product: true, client: true }
       });
 
       return NextResponse.json(updatedSale);
@@ -476,38 +645,46 @@ export async function DELETE(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const saleId = searchParams.get('saleId');
+    const billNumberParam = searchParams.get('billNumber');
 
-    if (!saleId) {
-      return NextResponse.json({ error: 'Sale ID is required' }, { status: 400 });
+    if (!saleId && !billNumberParam) {
+      return NextResponse.json({ error: 'Sale ID or Bill Number is required' }, { status: 400 });
     }
 
-    const parsedSaleId = Number(saleId);
-
-    // Fetch existing sale
-    const existingSale = await prisma.sales.findUnique({
-      where: { id: parsedSaleId }
-    });
-
-    if (!existingSale) {
-      return NextResponse.json({ error: 'Sale record not found' }, { status: 404 });
+    let recordsToDelete: any[] = [];
+    if (billNumberParam && !billNumberParam.startsWith('BULK')) {
+      recordsToDelete = await prisma.sales.findMany({
+        where: { billNumber: billNumberParam }
+      });
+    } else if (saleId) {
+      const single = await prisma.sales.findUnique({
+        where: { id: Number(saleId) }
+      });
+      if (single) recordsToDelete = [single];
     }
 
-    // Run transaction: revert product inventory & delete sale
+    if (recordsToDelete.length === 0) {
+      return NextResponse.json({ error: 'Sale record(s) not found' }, { status: 404 });
+    }
+
+    // Run transaction: revert product inventory & delete sale records
     await prisma.$transaction(async (tx) => {
-      // Revert product inventory
-      await tx.product.update({
-        where: { id: existingSale.productId },
-        data: {
-          inventory: {
-            increment: existingSale.quantity
+      for (const rec of recordsToDelete) {
+        // Revert product inventory
+        await tx.product.update({
+          where: { id: rec.productId },
+          data: {
+            inventory: {
+              increment: rec.quantity
+            }
           }
-        }
-      });
+        });
 
-      // Delete sale
-      await tx.sales.delete({
-        where: { id: parsedSaleId }
-      });
+        // Delete sale
+        await tx.sales.delete({
+          where: { id: rec.id }
+        });
+      }
     });
 
     // Create Audit Log
@@ -515,7 +692,7 @@ export async function DELETE(req: NextRequest) {
       data: {
         userId: currentUser.id,
         action: 'DELETE_SALE_SUCCESS',
-        meta: { saleId: parsedSaleId, billNumber: existingSale.billNumber }
+        meta: { deletedCount: recordsToDelete.length, billNumber: billNumberParam }
       }
     });
 

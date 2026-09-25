@@ -112,12 +112,26 @@ model AuditLog {
 }
 
 model Vendor {
-  id           Int        @id @default(autoincrement())
+  id           Int             @id @default(autoincrement())
   name         String
-  mobileNumber String     @map("mobile_number")
+  mobileNumber String          @map("mobile_number")
   address      String
   purchases    Purchase[]
-  createdAt    DateTime   @default(now())
+  payments     VendorPayment[]
+  createdAt    DateTime        @default(now())
+}
+
+model VendorPayment {
+  id          Int      @id @default(autoincrement())
+  vendorId    Int      @map("vendor_id")
+  vendor      Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  amount      Float
+  paymentType String   @default("Cash") @map("payment_type")
+  date        DateTime @default(now())
+  summary     String   @default("")
+  createdAt   DateTime @default(now())
+
+  @@index([vendorId])
 }
 
 model Purchase {
@@ -131,6 +145,7 @@ model Purchase {
   discountPercent Float    @default(0) @map("discount_percent")
   extraCharges    Float    @default(0) @map("extra_charges")
   totalAmount     Float    @map("total_amount")
+  purchaseGroup   String?  @map("purchase_group")
   createdAt       DateTime @default(now())
 }
 

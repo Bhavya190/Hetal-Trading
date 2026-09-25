@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FiX, FiPrinter, FiEdit3, FiCheck, FiLoader } from 'react-icons/fi';
 import { useBankDetails, BankDepartmentDetails } from '@/hooks/useBankDetails';
+import { formatCurrency, formatAmount } from '@/lib/formatters';
 
 interface LedgerReportModalProps {
   client: any;
@@ -67,9 +68,9 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
         '<td style="font-weight:700;font-family:monospace;">' + s.billNumber + '</td>' +
         '<td>' + (s.product?.name || '-') + '</td>' +
         '<td style="text-align:right;font-family:monospace;">' + s.quantity + '</td>' +
-        '<td style="text-align:right;font-weight:600;font-family:monospace;">\u20b9' + Math.round(totalDebit) + '</td>' +
-        '<td style="text-align:right;font-family:monospace;">\u20b9' + Math.round(effectiveReceived) + '</td>' +
-        '<td style="text-align:right;font-weight:700;font-family:monospace;color:#dc2626;">' + (outstanding > 0 ? ('\u20b9' + Math.round(outstanding)) : '-') + '</td>' +
+        '<td style="text-align:right;font-weight:600;font-family:monospace;">\u20b9' + formatAmount(totalDebit) + '</td>' +
+        '<td style="text-align:right;font-family:monospace;">\u20b9' + formatAmount(effectiveReceived) + '</td>' +
+        '<td style="text-align:right;font-weight:700;font-family:monospace;color:#dc2626;">' + (outstanding > 0 ? ('\u20b9' + formatAmount(outstanding)) : '-') + '</td>' +
         '<td style="text-align:center;font-weight:700;font-family:monospace;color:' + (isOverdue ? '#dc2626' : '#666') + ';">' + (isOverdue ? (daysElapsed + ' day(s)') : '-') + '</td>' +
         '<td style="text-align:center;font-weight:800;">' + (s.isPaid ? 'PAID' : 'DUE') + '</td>' +
         '</tr>'
@@ -80,7 +81,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
     const creditsRows = filteredLedgers.length > 0 ? filteredLedgers.map((l) => (
       '<tr>' +
       '<td>' + new Date(l.date).toLocaleString('en-IN') + '</td>' +
-      '<td style="text-align:right;font-weight:700;font-family:monospace;color:#059669;">\u20b9' + Math.round(l.amount) + '</td>' +
+      '<td style="text-align:right;font-weight:700;font-family:monospace;color:#059669;">\u20b9' + formatAmount(l.amount) + '</td>' +
       '<td>' + (l.summary || '-') + '</td>' +
       '<td>' + (l.user?.name || l.operator?.name || 'Unknown') + '</td>' +
       '</tr>'
@@ -155,9 +156,9 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
       '<div class="summary-grid">' +
       '<div class="summary-box"><span class="summary-label">Customer Name</span><span class="summary-val">' + client.name + '</span></div>' +
       '<div class="summary-box"><span class="summary-label">Mobile</span><span class="summary-val">' + client.mobileNumber + '</span></div>' +
-      '<div class="summary-box"><span class="summary-label">Total Invoiced (Debits)</span><span class="summary-val">\u20b9' + Math.round(totalInvoiced) + '</span></div>' +
-      '<div class="summary-box"><span class="summary-label">Total Received (Credits)</span><span class="summary-val">\u20b9' + Math.round(totalReceived) + '</span></div>' +
-      '<div class="due-box"><span class="due-label">Total Due Payment</span><span class="due-val">\u20b9' + Math.round(totalDuePayment) + '</span></div>' +
+      '<div class="summary-box"><span class="summary-label">Total Invoiced (Debits)</span><span class="summary-val">\u20b9' + formatAmount(totalInvoiced) + '</span></div>' +
+      '<div class="summary-box"><span class="summary-label">Total Received (Credits)</span><span class="summary-val">\u20b9' + formatAmount(totalReceived) + '</span></div>' +
+      '<div class="due-box"><span class="due-label">Total Due Payment</span><span class="due-val">\u20b9' + formatAmount(totalDuePayment) + '</span></div>' +
       '</div>' +
       '<div class="section-title">Debits (Invoices)</div>' +
       '<table><thead><tr><th style="width:11%;">Date</th><th style="width:9%;">Bill No</th><th style="width:24%;">Product</th><th style="width:7%;text-align:right;">Qty (m)</th><th style="width:11%;text-align:right;">Debit (₹)</th><th style="width:11%;text-align:right;">Received (₹)</th><th style="width:11%;text-align:right;">Outst. (₹)</th><th style="width:10%;text-align:center;">Days Elapsed</th><th style="width:6%;text-align:center;">Status</th></tr></thead>' +
@@ -306,15 +307,15 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-zinc-50 p-4 rounded-xl border border-zinc-200/80">
               <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider block">Total Invoiced (Debits)</span>
-              <span className="text-lg font-extrabold text-zinc-900 font-mono mt-0.5 block">₹{Math.round(totalInvoiced)}</span>
+              <span className="text-lg font-extrabold text-zinc-900 font-mono mt-0.5 block">{formatCurrency(totalInvoiced)}</span>
             </div>
             <div className="bg-zinc-50 p-4 rounded-xl border border-zinc-200/80">
               <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider block">Total Received (Credits)</span>
-              <span className="text-lg font-extrabold text-emerald-600 font-mono mt-0.5 block">₹{Math.round(totalReceived)}</span>
+              <span className="text-lg font-extrabold text-emerald-600 font-mono mt-0.5 block">{formatCurrency(totalReceived)}</span>
             </div>
             <div className="bg-rose-50/50 p-4 rounded-xl border border-rose-100">
               <span className="text-[10px] text-rose-500 font-bold uppercase tracking-wider block">Total Due Payment</span>
-              <span className="text-lg font-extrabold text-rose-700 font-mono mt-0.5 block">₹{Math.round(totalDuePayment)}</span>
+              <span className="text-lg font-extrabold text-rose-700 font-mono mt-0.5 block">{formatCurrency(totalDuePayment)}</span>
             </div>
           </div>
 
@@ -356,9 +357,9 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
                             {isBulk ? 'Bulk Monthly Sale' : s.product?.name}
                           </td>
                           <td className="px-1.5 py-1.5 text-right font-mono">{isBulk ? '-' : s.quantity}</td>
-                          <td className="px-1.5 py-1.5 text-right font-medium font-mono">₹{Math.round(totalDebit)}</td>
-                          <td className="px-1.5 py-1.5 text-right font-mono">₹{Math.round(effectiveReceived)}</td>
-                          <td className="px-1.5 py-1.5 text-right font-medium font-mono text-rose-600">{outstanding > 0 ? `₹${Math.round(outstanding)}` : '-'}</td>
+                          <td className="px-1.5 py-1.5 text-right font-medium font-mono">{formatCurrency(totalDebit)}</td>
+                          <td className="px-1.5 py-1.5 text-right font-mono">{formatCurrency(effectiveReceived)}</td>
+                          <td className="px-1.5 py-1.5 text-right font-medium font-mono text-rose-600">{outstanding > 0 ? formatCurrency(outstanding) : '-'}</td>
                           <td className={`px-1.5 py-1.5 text-center font-bold font-mono ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                             {isOverdue ? `${daysElapsed} day(s)` : '-'}
                           </td>
@@ -394,7 +395,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
                     {filteredLedgers.map((l: any, i: number) => (
                       <tr key={i} className="text-zinc-800">
                         <td className="px-1.5 py-1.5">{new Date(l.date).toLocaleString('en-IN')}</td>
-                        <td className="px-1.5 py-1.5 text-right font-medium font-mono text-emerald-600">₹{Math.round(l.amount)}</td>
+                        <td className="px-1.5 py-1.5 text-right font-medium font-mono text-emerald-600">{formatCurrency(l.amount)}</td>
                         <td className="px-1.5 py-1.5 whitespace-normal break-words">{l.summary || '-'}</td>
                         <td className="px-1.5 py-1.5">{l.user?.name || l.operator?.name || 'Unknown'}</td>
                       </tr>

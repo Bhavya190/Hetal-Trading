@@ -7,6 +7,7 @@ import DashboardShell from '@/components/DashboardShell';
 import LedgerReportModal from '@/app/accountant/components/LedgerReportModal';
 import { usePathname } from 'next/navigation';
 import * as XLSX from 'xlsx';
+import { formatCurrency, formatAmount } from '@/lib/formatters';
 import { 
   FiPlus, 
   FiLoader, 
@@ -107,6 +108,8 @@ function MarketingDashboard() {
       const res = await axios.get('/api/clients');
       return res.data;
     },
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   // Fetch Sales list
@@ -116,6 +119,8 @@ function MarketingDashboard() {
       const res = await axios.get('/api/sales');
       return res.data;
     },
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   // Fetch client specific ledgers
@@ -127,6 +132,8 @@ function MarketingDashboard() {
       return res.data;
     },
     enabled: !!selectedClientForBills,
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   // Fetch Products list
@@ -136,6 +143,8 @@ function MarketingDashboard() {
       const res = await axios.get('/api/products');
       return res.data;
     },
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   // Create Client Mutation
@@ -806,8 +815,7 @@ function MarketingDashboard() {
                     <p className="text-xs text-zinc-500 mt-1">Outstanding balances, invoice count, and credit terms status per customer.</p>
                   </div>
                 </div>
-
-                {clientsLoading ? (
+                {clientsLoading || salesLoading ? (
                   <div className="p-12 text-center text-zinc-400">
                     <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
                     <span className="text-xs font-semibold text-zinc-500">Loading accounts summary...</span>
@@ -817,10 +825,10 @@ function MarketingDashboard() {
                     <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                       <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                         <tr>
-                          <th className="px-3 py-2">Customer Name</th>
-                          <th className="px-3 py-2">Outstanding Bills</th>
+                          <th className="px-3 py-2 text-left">Customer Name</th>
+                          <th className="px-3 py-2 text-center">Outstanding Bills</th>
                           <th className="px-3 py-2 text-right">Total Due Payment</th>
-                          <th className="px-3 py-2">Allowed Terms Limit</th>
+                          <th className="px-3 py-2 text-center">Allowed Terms Limit</th>
                           <th className="px-3 py-2 text-center">Credit Status</th>
                           <th className="px-3 py-2 text-right">Action</th>
                         </tr>
@@ -828,9 +836,18 @@ function MarketingDashboard() {
                       <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                         {(() => {
                           const clientBillsSummary = (clients || []).map((client) => {
-                            const clientSales = salesHistoryList.filter((s) => s.clientId === client.id && (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab));
-                            const dueSales = clientSales.filter((s) => !s.isPaid);
-                            const totalDue = dueSales.reduce((acc, curr) => acc + (curr.amount + curr.extraCharges - (curr.receivedAmount || 0)), 0);
+                            const clientSales = salesHistoryList.filter(
+                              (s) =>
+                                (Number(s.clientId) === Number(client.id) || Number(s.client?.id) === Number(client.id)) &&
+                                (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab)
+                            );
+                            const dueSales = clientSales.filter(
+                              (s) => !s.isPaid && Math.round((s.amount + s.extraCharges) - (s.receivedAmount || 0)) > 0
+                            );
+                            const totalDue = dueSales.reduce(
+                              (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
+                              0
+                            );
                             const pendingCount = dueSales.length;
 
                             // Check if overdue
@@ -861,7 +878,7 @@ function MarketingDashboard() {
 
                           return sortedSummary.map(({ client, pendingCount, totalDue, hasOverdue }) => (
                             <tr key={client.id} className="hover:bg-zinc-50/10 transition-colors">
-                              <td className="px-3 py-2">
+                              <td className="px-3 py-2 text-left">
                                 <button
                                   onClick={() => {
                                     setSelectedClientForBills(client);
@@ -875,16 +892,16 @@ function MarketingDashboard() {
                                 </button>
                                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">{client.mobileNumber}</div>
                               </td>
-                              <td className="px-3 py-2">
-                                <span className={`text-xs font-semibold ${pendingCount > 0 ? 'text-zinc-800' : 'text-zinc-400'}`}>
-                                  {pendingCount} outstanding bill(s)
+                              <td className="px-3 py-2 text-center font-mono text-xs">
+                                <span className={`font-semibold ${pendingCount > 0 ? 'text-zinc-900 font-bold' : 'text-zinc-400'}`}>
+                                  {pendingCount}
                                 </span>
                               </td>
                               <td className="px-3 py-2 text-right font-bold font-mono text-xs text-zinc-900">
-                                ₹{Math.round(totalDue)}
+                                {formatCurrency(totalDue)}
                               </td>
-                              <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
-                                {client.maxDueDays} Days
+                              <td className="px-3 py-2 text-center text-zinc-600 font-mono text-xs">
+                                {client.maxDueDays}
                               </td>
                               <td className="px-3 py-2 text-center">
                                 <span
@@ -907,7 +924,7 @@ function MarketingDashboard() {
                                     setBillSearchQuery('');
                                     setBillStatusFilter('ALL');
                                   }}
-                                  className="text-xs font-bold text-indigo-600 hover:text-indigo-850 hover:underline transition-all cursor-pointer"
+                                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 hover:underline transition-all cursor-pointer"
                                 >
                                   View &rarr;
                                 </button>
@@ -937,7 +954,7 @@ function MarketingDashboard() {
                   <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Invoiced (Debits)</span>
                     <span className="text-xl font-extrabold text-zinc-800 font-mono">
-                      ₹{Math.round(totalInvoiced)}
+                      {formatCurrency(totalInvoiced)}
                     </span>
                   </div>
                   
@@ -945,7 +962,7 @@ function MarketingDashboard() {
                   <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Received (Credits)</span>
                     <span className="text-xl font-extrabold text-emerald-600 font-mono">
-                      ₹{Math.round(totalReceived)}
+                      {formatCurrency(totalReceived)}
                     </span>
                   </div>
                   
@@ -953,7 +970,7 @@ function MarketingDashboard() {
                   <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Due Payment</span>
                     <span className="text-xl font-extrabold text-rose-600 font-mono">
-                      ₹{Math.round(totalDuePayment)}
+                      {formatCurrency(totalDuePayment)}
                     </span>
                   </div>
                 </div>

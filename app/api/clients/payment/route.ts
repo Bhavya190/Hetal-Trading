@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
+import { syncClientPayments } from '@/lib/paymentSync';
 
 export async function POST(req: NextRequest) {
   try {
@@ -51,58 +52,31 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    if (unpaidSales.length === 0) {
-      return NextResponse.json(
-        { error: 'No unpaid/due sales found for this client to allocate payment to' },
-        { status: 400 }
-      );
-    }
-
     // Run in a transaction
     const transactionResult = await prisma.$transaction(async (tx) => {
       let remainingPayment = paymentAmount;
-      const updatedSales = [];
       const allocatedNotes: string[] = [];
+      const seenBillNums = new Set<string>();
 
       for (const sale of unpaidSales) {
         const saleTotal = sale.amount + sale.extraCharges;
         const alreadyPaid = (sale as any).receivedAmount || 0;
         const remainingDue = Math.max(0, saleTotal - alreadyPaid);
 
-        if (remainingDue <= 0) {
-          await tx.sales.update({
-            where: { id: sale.id },
-            data: { isPaid: true },
-          });
-          continue;
-        }
+        if (remainingDue <= 0) continue;
+
+        const billNum = (sale as any).billNumber;
 
         if (remainingPayment >= remainingDue) {
-          // Fully pay this sale
-          const updated = await tx.sales.update({
-            where: { id: sale.id },
-            data: {
-              receivedAmount: saleTotal,
-              isPaid: true
-            } as any,
-          });
-          updatedSales.push(updated);
           remainingPayment -= remainingDue;
-          if ((sale as any).billNumber) {
-            allocatedNotes.push(`Cleared #${(sale as any).billNumber}`);
+          if (billNum && !seenBillNums.has(billNum)) {
+            allocatedNotes.push(`Cleared #${billNum}`);
+            seenBillNums.add(billNum);
           }
         } else {
-          // Partially pay this sale
-          const updated = await tx.sales.update({
-            where: { id: sale.id },
-            data: {
-              receivedAmount: alreadyPaid + remainingPayment,
-              isPaid: false
-            } as any,
-          });
-          updatedSales.push(updated);
-          if ((sale as any).billNumber) {
-            allocatedNotes.push(`Reduced #${(sale as any).billNumber} (by ₹${remainingPayment})`);
+          if (billNum && !seenBillNums.has(billNum)) {
+            allocatedNotes.push(`Reduced #${billNum} (by ₹${remainingPayment})`);
+            seenBillNums.add(billNum);
           }
           remainingPayment = 0;
         }
@@ -117,7 +91,7 @@ export async function POST(req: NextRequest) {
         : summary || 'Recorded Payment Received';
 
       // Create Ledger record of type CREDIT
-      await (tx as any).ledger.create({
+      const ledgerEntry = await (tx as any).ledger.create({
         data: {
           type: 'CREDIT',
           clientId: Number(clientId),
@@ -140,19 +114,20 @@ export async function POST(req: NextRequest) {
             paymentAmount,
             date: date ? new Date(date) : new Date(),
             summary: summary || '',
-            allocatedSalesCount: updatedSales.length,
           },
         },
       });
 
-      return { updatedSales, remainingPayment };
+      return { ledgerEntry, remainingPayment };
     });
+
+    // Trigger full FIFO payment sync across all sales for this client
+    await syncClientPayments(Number(clientId));
 
     return NextResponse.json({
       message: 'Payment allocated successfully',
       allocatedAmount: paymentAmount,
       remainingUnallocated: transactionResult.remainingPayment,
-      updatedInvoicesCount: transactionResult.updatedSales.length,
     });
   } catch (error: any) {
     console.error('Record payment error:', error);
