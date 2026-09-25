@@ -200,6 +200,7 @@ function AdminDashboard() {
   
   // Custom Searchable Product dropdown states
   const [activeProductDropdownRowId, setActiveProductDropdownRowId] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null);
   const [productSearchTerms, setProductSearchTerms] = useState<Record<string, string>>({});
 
   // Searchable Client dropdown
@@ -274,6 +275,7 @@ function AdminDashboard() {
   const [isEditSaleModalOpen, setIsEditSaleModalOpen] = useState(false);
   const [isLedgerReportModalOpen, setIsLedgerReportModalOpen] = useState(false);
   const [editingSale, setEditingSale] = useState<any | null>(null);
+  const [editingBillNumber, setEditingBillNumber] = useState<string | null>(null);
   const [editSaleForm, setEditSaleForm] = useState({
     date: '',
     billNumber: '',
@@ -943,22 +945,73 @@ function AdminDashboard() {
   // HANDLERS
   // ----------------------------------------------------
 
-  const openEditSale = (sale: any) => {
-    setEditingSale(sale);
-    setEditSaleForm({
-      date: new Date(sale.date).toISOString().split('T')[0],
-      billNumber: sale.billNumber,
-      productId: sale.productId.toString(),
-      clientId: sale.clientId.toString(),
-      quantity: sale.quantity,
-      amount: sale.amount,
-      extraCharges: sale.extraCharges,
-      isPaid: sale.isPaid
+  const updateBatchSaleMutation = useMutation({
+    mutationFn: async (data: { isBatchEdit: boolean; originalBillNumber: string; billNumber: string; clientId: string; items: any[]; date: string }) => {
+      const res = await axios.put('/api/sales', data);
+      return res.data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
+      setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
+      setBillingClientId('');
+      setBillExtraCharges(0);
+      setBillingError('');
+      setBillNumber('');
+      setEditingBillNumber(null);
+      setIsDailyEntryModalOpen(false);
+    },
+    onError: (err: any) => {
+      setBillingError(err.response?.data?.error || 'Failed to update sale entry');
+    }
+  });
+
+  const openEditSale = (saleOrGroup: any) => {
+    const targetBillNumber = saleOrGroup.billNumber || saleOrGroup.items?.[0]?.billNumber;
+    const itemsList = saleOrGroup.items
+      ? saleOrGroup.items
+      : salesHistoryList.filter((s: any) => s.billNumber === targetBillNumber);
+
+    const mainSale = itemsList[0] || saleOrGroup;
+    if (!mainSale) return;
+
+    setEditingBillNumber(targetBillNumber);
+    setBillNumber(targetBillNumber);
+    setBillingClientId(mainSale.clientId.toString());
+    if (mainSale.date) {
+      setSelectedDate(new Date(mainSale.date).toISOString().split('T')[0]);
+    }
+    if (mainSale.product?.productFrom) {
+      setBillingDept(mainSale.product.productFrom as 'RE' | 'PHD');
+    }
+
+    const formattedItems = itemsList.map((s: any, idx: number) => {
+      const prod = s.product || products?.find((p) => p.id === s.productId);
+      const sellingPrice = prod ? (prod.sellingPrice || prod.purchasePrice || 0) : 0;
+      const gstRate = prod ? (prod.gstRate || 18) : 18;
+      const baseAmount = sellingPrice * s.quantity;
+      const rawTotal = baseAmount + baseAmount * (gstRate / 100);
+      const discAmount = Math.max(0, rawTotal - s.amount);
+      const discPercent = rawTotal > 0 ? (discAmount / rawTotal) * 100 : 0;
+
+      return {
+        id: (idx + 1).toString(),
+        productId: s.productId.toString(),
+        quantity: s.quantity,
+        sellingPrice,
+        extraCharges: s.extraCharges || 0,
+        amount: s.amount,
+        discount: discAmount,
+        discountPercent: discPercent,
+      };
     });
-    setEditSaleProductSearch(sale.product.name);
-    setEditSaleClientSearch(sale.client.name);
-    setEditSaleError('');
-    setIsEditSaleModalOpen(true);
+
+    setBillingItems(formattedItems.length > 0 ? formattedItems : [{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
+    setBillExtraCharges(mainSale.extraCharges || 0);
+    setBillingError('');
+    setIsDailyEntryModalOpen(true);
   };
 
   const handleEditSaleSubmit = (e: React.FormEvent) => {
@@ -1245,9 +1298,9 @@ function AdminDashboard() {
     const extraGstAmount = extraBase * (extraGstRate / 100);
     const totalExtraWithGst = extraBase + extraGstAmount;
 
-    generateBillMutation.mutate({
+    const payload = {
       billNumber,
-      clientId: Number(billingClientId),
+      clientId: String(billingClientId),
       date: selectedDate,
       items: billingItems.map((item, idx) => {
         const prod = products?.find((p) => p.id === Number(item.productId));
@@ -1267,7 +1320,17 @@ function AdminDashboard() {
           discount: discAmount
         };
       }),
-    });
+    };
+
+    if (editingBillNumber) {
+      updateBatchSaleMutation.mutate({
+        isBatchEdit: true,
+        originalBillNumber: editingBillNumber,
+        ...payload,
+      });
+    } else {
+      generateBillMutation.mutate({ ...payload, clientId: Number(billingClientId) });
+    }
   };
 
   // Bulk Payment status toggler
@@ -5560,11 +5623,20 @@ function AdminDashboard() {
             {/* Modal Header */}
             <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
               <div>
-                <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">New Sales</h4>
-                {/* <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">Fill out sales transaction parameters and product grid rows.</p> */}
+                <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
+                  {editingBillNumber ? 'Modify Sale Entry' : 'New Sales'}
+                </h4>
+                {editingBillNumber && (
+                  <p className="text-[10px] text-zinc-500 font-semibold mt-0.5">
+                    Update details and product items for Bill #{editingBillNumber}
+                  </p>
+                )}
               </div>
               <button
-                onClick={() => setIsDailyEntryModalOpen(false)}
+                onClick={() => {
+                  setIsDailyEntryModalOpen(false);
+                  setEditingBillNumber(null);
+                }}
                 className="text-zinc-400 hover:text-zinc-800 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
               >
                 &times;
@@ -5573,7 +5645,7 @@ function AdminDashboard() {
 
             {/* Modal Form Scroll Area */}
             <form onSubmit={handleDailyEntrySubmit} className="flex-1 flex flex-col overflow-hidden">
-              <div className="p-6 space-y-6 overflow-y-auto flex-1 pb-52">
+              <div className="p-6 space-y-6 overflow-y-auto flex-1 pb-6" onScroll={() => setActiveProductDropdownRowId(null)}>
                 {billingError && (
                   <div className="bg-rose-50 text-rose-800 p-3.5 rounded-xl text-xs font-semibold border border-rose-100">
                     {billingError}
@@ -5763,32 +5835,44 @@ function AdminDashboard() {
                                   <input
                                     type="text"
                                     placeholder="Search & choose product..."
-                                    value={
-                                      activeProductDropdownRowId === item.id
-                                        ? (productSearchTerms[item.id] ?? '')
-                                        : (selectedProduct ? `${selectedProduct.name} (${selectedProduct.productFrom})` : '')
-                                    }
-                                    onFocus={() => {
-                                      setActiveProductDropdownRowId(item.id);
-                                      setProductSearchTerms((prev) => ({
-                                        ...prev,
-                                        [item.id]: selectedProduct ? selectedProduct.name : ''
-                                      }));
-                                    }}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      setProductSearchTerms((prev) => ({ ...prev, [item.id]: val }));
-                                    }}
-                                    onBlur={() => {
-                                      setTimeout(() => {
-                                        setActiveProductDropdownRowId(null);
-                                      }, 250);
-                                    }}
-                                    className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs font-semibold text-zinc-950 bg-white placeholder-zinc-455 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-2xs"
-                                    required={!item.productId}
-                                  />
-                                  {activeProductDropdownRowId === item.id && (
-                                    <div className="absolute left-0 mt-1.5 w-80 bg-white border border-zinc-200 rounded-xl shadow-2xl z-[100] max-h-60 overflow-y-auto divide-y divide-zinc-100 py-1 animate-in fade-in slide-in-from-top-1 duration-150">
+                                        value={
+                                          activeProductDropdownRowId === item.id
+                                            ? (productSearchTerms[item.id] ?? '')
+                                            : (selectedProduct ? `${selectedProduct.name} (${selectedProduct.productFrom})` : '')
+                                        }
+                                        onFocus={(e) => {
+                                          const rect = e.currentTarget.getBoundingClientRect();
+                                          setDropdownPos({ top: rect.bottom + 4, left: rect.left, width: Math.max(rect.width, 320) });
+                                          setActiveProductDropdownRowId(item.id);
+                                          setProductSearchTerms((prev) => ({
+                                            ...prev,
+                                            [item.id]: selectedProduct ? selectedProduct.name : ''
+                                          }));
+                                        }}
+                                        onChange={(e) => {
+                                          const val = e.target.value;
+                                          const rect = e.currentTarget.getBoundingClientRect();
+                                          setDropdownPos({ top: rect.bottom + 4, left: rect.left, width: Math.max(rect.width, 320) });
+                                          setProductSearchTerms((prev) => ({ ...prev, [item.id]: val }));
+                                        }}
+                                        onBlur={() => {
+                                          setTimeout(() => {
+                                            setActiveProductDropdownRowId(null);
+                                          }, 250);
+                                        }}
+                                        className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs font-semibold text-zinc-950 bg-white placeholder-zinc-450 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-2xs"
+                                        required={!item.productId}
+                                      />
+                                      {activeProductDropdownRowId === item.id && dropdownPos && (
+                                        <div
+                                          style={{
+                                            position: 'fixed',
+                                            top: `${dropdownPos.top}px`,
+                                            left: `${dropdownPos.left}px`,
+                                            width: `${dropdownPos.width}px`,
+                                            zIndex: 9999,
+                                          }}
+                                          className="bg-white border border-zinc-200 rounded-xl shadow-2xl max-h-72 overflow-y-auto divide-y divide-zinc-100 py-1 animate-in fade-in slide-in-from-top-1 duration-150">
                                       {filteredProducts
                                         .filter((p) => {
                                           const query = (productSearchTerms[item.id] || '').toLowerCase();
@@ -5990,20 +6074,23 @@ function AdminDashboard() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setIsDailyEntryModalOpen(false)}
+                    onClick={() => {
+                      setIsDailyEntryModalOpen(false);
+                      setEditingBillNumber(null);
+                    }}
                     className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    disabled={generateBillMutation.isPending}
+                    disabled={generateBillMutation.isPending || updateBatchSaleMutation.isPending}
                     className="flex items-center px-6 py-2.5 bg-gradient-to-r from-zinc-900 to-zinc-800 hover:from-indigo-600 hover:to-indigo-700 disabled:from-zinc-400 disabled:to-zinc-400 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer"
                   >
-                    {generateBillMutation.isPending && (
+                    {(generateBillMutation.isPending || updateBatchSaleMutation.isPending) && (
                       <FiLoader className="mr-2 animate-spin" />
                     )}
-                    Save
+                    {editingBillNumber ? 'Save Changes' : 'Save'}
                   </button>
                 </div>
               </div>
