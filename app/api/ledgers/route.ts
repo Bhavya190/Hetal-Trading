@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
+import { syncClientPayments } from '@/lib/paymentSync';
 
 // GET list of ledger records
 export async function GET(req: NextRequest) {
@@ -28,47 +29,7 @@ export async function GET(req: NextRequest) {
       filter.clientId = Number(clientIdParam);
     }
 
-    // Auto-sync missing CREDIT ledger entries for any sales marked as isPaid only when querying a specific client
-    if (clientIdParam) {
-      const paidSales = await prisma.sales.findMany({
-        where: { isPaid: true, clientId: Number(clientIdParam) },
-        include: { product: true },
-      });
 
-      for (const sale of paidSales) {
-        if (!sale.billNumber) continue;
-        const existingLedger = await (prisma as any).ledger.findFirst({
-          where: {
-            clientId: sale.clientId,
-            type: 'CREDIT',
-            AND: [
-              { summary: { contains: 'mark as paid' } },
-              { summary: { contains: sale.billNumber } }
-            ]
-          },
-        });
-
-        if (!existingLedger) {
-          const totalSaleVal = Math.round(sale.amount + sale.extraCharges);
-          const alreadyPaid = sale.receivedAmount || 0;
-          const creditVal = alreadyPaid > 0 && alreadyPaid < totalSaleVal 
-            ? (totalSaleVal - alreadyPaid) 
-            : totalSaleVal;
-
-          await (prisma as any).ledger.create({
-            data: {
-              type: 'CREDIT',
-              clientId: sale.clientId,
-              department: sale.product?.productFrom || 'RE',
-              amount: Math.round(creditVal),
-              date: sale.date || new Date(),
-              summary: `mark as paid by admin | Bill #${sale.billNumber} (${sale.product?.name || 'Product'})`,
-              createdBy: sale.createdBy || currentUser.id,
-            },
-          });
-        }
-      }
-    }
 
     const ledgers = await (prisma as any).ledger.findMany({
       where: filter,
@@ -239,6 +200,146 @@ export async function POST(req: NextRequest) {
     console.error('Create ledger error:', error);
     return NextResponse.json(
       { error: error.message || 'Failed to record ledger entry' },
+      { status: 500 }
+    );
+  }
+}
+
+// PUT update ledger entry (edit payment log)
+export async function PUT(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (
+      currentUser.role !== Role.ADMIN &&
+      currentUser.role !== Role.ACCOUNTANT &&
+      currentUser.role !== Role.MARKETING
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const { id, amount, date, summary, department } = await req.json();
+    const ledgerId = Number(id);
+    const ledgerAmount = Math.round(Number(amount));
+
+    if (!ledgerId || isNaN(ledgerId)) {
+      return NextResponse.json({ error: 'Valid ledger ID required' }, { status: 400 });
+    }
+
+    const existingLedger = await prisma.ledger.findUnique({
+      where: { id: ledgerId },
+    });
+
+    if (!existingLedger) {
+      return NextResponse.json({ error: 'Ledger entry not found' }, { status: 404 });
+    }
+
+    const updateData: any = {};
+    if (!isNaN(ledgerAmount) && ledgerAmount > 0) {
+      updateData.amount = ledgerAmount;
+    }
+    if (date) {
+      updateData.date = new Date(date);
+    }
+    if (summary !== undefined) {
+      updateData.summary = summary;
+    }
+    if (department) {
+      updateData.department = department;
+    }
+
+    const updatedLedger = await prisma.ledger.update({
+      where: { id: ledgerId },
+      data: updateData,
+    });
+
+    // Re-sync client payments across all sales automatically
+    if (existingLedger.clientId) {
+      await syncClientPayments(existingLedger.clientId);
+    }
+
+    // Create Audit Log
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'LEDGER_UPDATE_SUCCESS',
+        meta: {
+          ledgerId: updatedLedger.id,
+          clientId: existingLedger.clientId,
+          oldAmount: existingLedger.amount,
+          newAmount: updatedLedger.amount,
+        },
+      },
+    });
+
+    return NextResponse.json(updatedLedger);
+  } catch (error: any) {
+    console.error('Update ledger error:', error);
+    return NextResponse.json(
+      { error: error.message || 'Failed to update ledger entry' },
+      { status: 500 }
+    );
+  }
+}
+
+// DELETE ledger entry (delete payment log)
+export async function DELETE(req: NextRequest) {
+  try {
+    const currentUser = await getUserFromReq(req);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const idParam = searchParams.get('id');
+    const ledgerId = Number(idParam);
+
+    if (!ledgerId || isNaN(ledgerId)) {
+      return NextResponse.json({ error: 'Valid ledger ID required' }, { status: 400 });
+    }
+
+    const existingLedger = await prisma.ledger.findUnique({
+      where: { id: ledgerId },
+    });
+
+    if (!existingLedger) {
+      return NextResponse.json({ error: 'Ledger entry not found' }, { status: 404 });
+    }
+
+    await prisma.ledger.delete({
+      where: { id: ledgerId },
+    });
+
+    // Re-sync client payments across all sales automatically
+    if (existingLedger.clientId) {
+      await syncClientPayments(existingLedger.clientId);
+    }
+
+    // Create Audit Log
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: 'LEDGER_DELETE_SUCCESS',
+        meta: {
+          ledgerId,
+          clientId: existingLedger.clientId,
+          amount: existingLedger.amount,
+        },
+      },
+    });
+
+    return NextResponse.json({ message: 'Ledger entry deleted successfully' });
+  } catch (error: any) {
+    console.error('Delete ledger error:', error);
+    return NextResponse.json(
+      { error: error.message || 'Failed to delete ledger entry' },
       { status: 500 }
     );
   }

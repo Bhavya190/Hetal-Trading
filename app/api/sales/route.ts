@@ -387,10 +387,10 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json(updatedSales, { status: 200 });
     }
 
-    const { saleId, isPaid } = body;
+    const { saleId, saleIds, isPaid } = body;
 
-    if (!saleId) {
-      return NextResponse.json({ error: 'Sale ID is required' }, { status: 400 });
+    if (!saleId && (!saleIds || !Array.isArray(saleIds) || saleIds.length === 0)) {
+      return NextResponse.json({ error: 'Valid sale ID or saleIds array is required' }, { status: 400 });
     }
 
     const isFullEdit = body.isFullEdit || body.productId !== undefined;
@@ -484,36 +484,40 @@ export async function PUT(req: NextRequest) {
 
         // Store as CREDIT payment in Ledger if marked as PAID and no mark as paid credit entry exists yet for this bill
         if (newIsPaid) {
-          const currentBillNum = billNumber || existingSale.billNumber;
-          const existingLedger = await (tx as any).ledger.findFirst({
-            where: {
-              clientId: parsedClientId,
-              type: 'CREDIT',
-              AND: [
-                { summary: { contains: 'mark as paid' } },
-                { summary: { contains: currentBillNum } }
-              ]
-            },
-          });
+          const rawCurrentBillNum = billNumber || existingSale?.billNumber;
+          const currentBillNum = (rawCurrentBillNum && typeof rawCurrentBillNum === 'string' && rawCurrentBillNum.trim() !== '') ? rawCurrentBillNum.trim() : null;
 
-          if (!existingLedger) {
-            const roleStr = currentUser.role === Role.ADMIN ? 'admin' : currentUser.role.toLowerCase();
-            const alreadyPaid = existingSale.receivedAmount || 0;
-            const creditVal = alreadyPaid > 0 && alreadyPaid < totalSaleVal 
-              ? (totalSaleVal - alreadyPaid) 
-              : totalSaleVal;
-
-            await (tx as any).ledger.create({
-              data: {
-                type: 'CREDIT',
+          if (currentBillNum) {
+            const existingLedger = await (tx as any).ledger.findFirst({
+              where: {
                 clientId: parsedClientId,
-                department: newProduct.productFrom,
-                amount: Math.round(creditVal),
-                date: date ? new Date(date) : new Date(),
-                summary: `mark as paid by ${roleStr} | Bill #${currentBillNum} (${newProduct.name})`,
-                createdBy: currentUser.id,
+                type: 'CREDIT',
+                AND: [
+                  { summary: { contains: 'mark as paid' } },
+                  { summary: { contains: currentBillNum } }
+                ]
               },
             });
+
+            if (!existingLedger) {
+              const roleStr = currentUser.role === Role.ADMIN ? 'admin' : currentUser.role.toLowerCase();
+              const alreadyPaid = existingSale?.receivedAmount || 0;
+              const creditVal = alreadyPaid > 0 && alreadyPaid < totalSaleVal 
+                ? (totalSaleVal - alreadyPaid) 
+                : totalSaleVal;
+
+              await (tx as any).ledger.create({
+                data: {
+                  type: 'CREDIT',
+                  clientId: parsedClientId,
+                  department: newProduct.productFrom,
+                  amount: Math.round(creditVal),
+                  date: date ? new Date(date) : new Date(),
+                  summary: `mark as paid by ${roleStr} | Bill #${currentBillNum} (${newProduct.name})`,
+                  createdBy: currentUser.id,
+                },
+              });
+            }
           }
         }
 
@@ -535,89 +539,151 @@ export async function PUT(req: NextRequest) {
 
       return NextResponse.json(updatedSale);
     } else {
-      const existingSale = await prisma.sales.findUnique({
-        where: { id: Number(saleId) },
+      const { saleId, saleIds, isPaid } = body;
+      const targetSaleIds: number[] = saleIds && Array.isArray(saleIds)
+        ? saleIds.map(Number).filter((id) => !isNaN(id) && id > 0)
+        : (saleId ? [Number(saleId)] : []);
+
+      if (targetSaleIds.length === 0) {
+        return NextResponse.json({ error: 'Valid sale ID or list of sale IDs required' }, { status: 400 });
+      }
+
+      const existingSales = await prisma.sales.findMany({
+        where: { id: { in: targetSaleIds } },
         include: { product: true, client: true }
       });
-      if (!existingSale) {
-        return NextResponse.json({ error: 'Sale record not found' }, { status: 404 });
+
+      if (existingSales.length === 0) {
+        return NextResponse.json({ error: 'Sale records not found' }, { status: 404 });
       }
 
       const newIsPaid = Boolean(isPaid);
-      const billNum = existingSale.billNumber;
+      const roleStr = currentUser.role === Role.ADMIN ? 'admin' : currentUser.role.toLowerCase();
 
-      // Find all sales for this bill
-      const billSales = await prisma.sales.findMany({
-        where: { billNumber: billNum },
-        include: { product: true }
-      });
+      // Collect all unique billNumbers from selected sales
+      const targetBillNumbers = Array.from(
+        new Set(
+          existingSales
+            .map((s) => s.billNumber?.trim())
+            .filter((b): b is string => Boolean(b && b.length > 0))
+        )
+      );
 
-      const totalBillAmount = billSales.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0);
+      // Find all sales for these bill numbers (or selected sales if no bill numbers)
+      const allTargetSales = targetBillNumbers.length > 0
+        ? await prisma.sales.findMany({
+            where: {
+              OR: [
+                { billNumber: { in: targetBillNumbers } },
+                { id: { in: targetSaleIds } }
+              ]
+            },
+            include: { product: true }
+          })
+        : existingSales;
+
+      // Group sales by billNumber
+      const billGroups = new Map<string, typeof allTargetSales>();
+      for (const s of allTargetSales) {
+        const bKey = s.billNumber?.trim() || `SALE-${s.id}`;
+        if (!billGroups.has(bKey)) {
+          billGroups.set(bKey, []);
+        }
+        billGroups.get(bKey)!.push(s);
+      }
 
       await prisma.$transaction(async (tx) => {
-        if (newIsPaid) {
-          // Check if ledger entry already exists
-          const existingLedger = await (tx as any).ledger.findFirst({
-            where: {
-              clientId: existingSale.clientId,
-              type: 'CREDIT',
-              AND: [
-                { summary: { contains: 'mark as paid' } },
-                { summary: { contains: billNum } }
-              ]
-            },
-          });
+        for (const [billKey, billSales] of billGroups.entries()) {
+          const isRealBill = !billKey.startsWith('SALE-');
+          const totalBillAmount = billSales.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0);
+          const firstSale = billSales[0];
 
-          if (!existingLedger) {
-            const roleStr = currentUser.role === Role.ADMIN ? 'admin' : currentUser.role.toLowerCase();
-            const currentReceived = billSales.reduce((sum, s) => sum + (s.receivedAmount || 0), 0);
-            const remainingNeeded = Math.max(0, totalBillAmount - currentReceived);
-
-            await (tx as any).ledger.create({
-              data: {
-                type: 'CREDIT',
-                clientId: existingSale.clientId,
-                department: existingSale.product.productFrom,
-                amount: Math.round(remainingNeeded > 0 ? remainingNeeded : totalBillAmount),
-                date: new Date(),
-                summary: `mark as paid by ${roleStr} | Bill #${billNum}`,
-                createdBy: currentUser.id,
-              },
+          if (newIsPaid) {
+            // Update sales in batch to PAID
+            await tx.sales.updateMany({
+              where: { id: { in: billSales.map((s) => s.id) } },
+              data: { isPaid: true }
             });
+
+            // Update receivedAmount per item
+            for (const s of billSales) {
+              const itemTotal = s.amount + s.extraCharges;
+              await tx.sales.update({
+                where: { id: s.id },
+                data: { receivedAmount: itemTotal }
+              });
+            }
+
+            if (isRealBill) {
+              const existingLedger = await (tx as any).ledger.findFirst({
+                where: {
+                  clientId: firstSale.clientId,
+                  type: 'CREDIT',
+                  AND: [
+                    { summary: { contains: 'mark as paid' } },
+                    { summary: { contains: billKey } }
+                  ]
+                }
+              });
+
+              if (!existingLedger) {
+                await (tx as any).ledger.create({
+                  data: {
+                    type: 'CREDIT',
+                    clientId: firstSale.clientId,
+                    department: firstSale.product.productFrom,
+                    amount: Math.round(totalBillAmount),
+                    date: new Date(),
+                    summary: `mark as paid by ${roleStr} | Bill #${billKey}`,
+                    createdBy: currentUser.id
+                  }
+                });
+              }
+            }
+          } else {
+            // Update sales in batch to DUE
+            await tx.sales.updateMany({
+              where: { id: { in: billSales.map((s) => s.id) } },
+              data: { isPaid: false, receivedAmount: 0 }
+            });
+
+            if (isRealBill) {
+              await (tx as any).ledger.deleteMany({
+                where: {
+                  clientId: firstSale.clientId,
+                  type: 'CREDIT',
+                  OR: [
+                    { summary: { contains: `Bill #${billKey}` } },
+                    { summary: { contains: billKey } }
+                  ]
+                }
+              });
+            }
           }
-        } else {
-          // Remove mark as paid ledger entry if exists
-          await (tx as any).ledger.deleteMany({
-            where: {
-              clientId: existingSale.clientId,
-              type: 'CREDIT',
-              AND: [
-                { summary: { contains: 'mark as paid' } },
-                { summary: { contains: billNum } }
-              ]
-            },
-          });
         }
       });
 
-      // Recalculate payments FIFO for this client
-      await syncClientPayments(existingSale.clientId);
+      // Recalculate payment sync for all affected client IDs ONCE
+      const clientIds = Array.from(new Set(existingSales.map((s) => s.clientId)));
+      for (const cId of clientIds) {
+        await syncClientPayments(cId);
+      }
 
-      // Audit Log
+      // Record audit log
       await prisma.auditLog.create({
         data: {
           userId: currentUser.id,
           action: 'TOGGLE_SALE_PAYMENT_STATUS',
-          meta: { saleId, billNumber: billNum, isPaid: newIsPaid },
-        },
+          meta: { targetSaleIds, billNumbers: targetBillNumbers, isPaid: newIsPaid }
+        }
       });
 
       const updatedSale = await prisma.sales.findUnique({
-        where: { id: Number(saleId) },
+        where: { id: targetSaleIds[0] },
         include: { product: true, client: true }
       });
 
-      return NextResponse.json(updatedSale);
+      return NextResponse.json(updatedSale || { success: true, count: targetSaleIds.length });
     }
   } catch (error: any) {
     console.error('Update sale error:', error);

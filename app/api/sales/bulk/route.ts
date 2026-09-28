@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
             department: department as Department,
             amount: parsedReceivedAmount,
             date: dateObj,
-            summary: `mark as paid by ${roleStr} | Bulk Monthly Payment for ${month} (${department})`,
+            summary: `mark as paid by ${roleStr} | Bill #${billNumber} (Bulk Monthly Payment for ${month})`,
             createdBy: currentUser.id,
           },
         });

@@ -174,6 +174,74 @@ function AccountantDashboard() {
   });
   const [clientError, setClientError] = useState('');
 
+  // Payment recording modal
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [paymentForm, setPaymentForm] = useState({
+    amount: '',
+    paymentType: 'Cash' as 'Cash' | 'Bank Transfer' | 'UPI',
+    department: 'RE' as 'RE' | 'PHD',
+    date: new Date().toISOString().split('T')[0],
+    summary: '',
+    targetBillNumber: '',
+  });
+  const [paymentError, setPaymentError] = useState('');
+  const [paymentSuccess, setPaymentSuccess] = useState('');
+
+  // Edit Payment Log state
+  const [editingPayment, setEditingPayment] = useState<any | null>(null);
+  const [editPaymentForm, setEditPaymentForm] = useState({
+    id: 0,
+    amount: '',
+    date: '',
+    summary: '',
+    department: 'RE' as 'RE' | 'PHD',
+  });
+  const [isSubmittingEditPayment, setIsSubmittingEditPayment] = useState(false);
+
+  const handleSaveEditPayment = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!editPaymentForm.id || !editPaymentForm.amount || Number(editPaymentForm.amount) <= 0) {
+      alert("Please enter a valid positive payment amount.");
+      return;
+    }
+    setIsSubmittingEditPayment(true);
+    try {
+      await axios.put('/api/ledgers', {
+        id: editPaymentForm.id,
+        amount: Number(editPaymentForm.amount),
+        date: editPaymentForm.date,
+        summary: editPaymentForm.summary,
+        department: editPaymentForm.department,
+      });
+      queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['ledgers'] });
+      setEditingPayment(null);
+    } catch (err: any) {
+      console.error("Failed to edit payment log", err);
+      alert(err.response?.data?.error || err.message || "Failed to update payment log.");
+    } finally {
+      setIsSubmittingEditPayment(false);
+    }
+  };
+
+  const handleDeletePaymentLog = async (item: any) => {
+    if (!window.confirm(`Are you sure you want to delete payment log #PAY-${item.id} of ₹${item.amount}? All related bill balances will be recalculated automatically.`)) {
+      return;
+    }
+    try {
+      await axios.delete(`/api/ledgers?id=${item.id}`);
+      queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['ledgers'] });
+    } catch (err: any) {
+      console.error("Failed to delete payment log", err);
+      alert(err.response?.data?.error || err.message || "Failed to delete payment log.");
+    }
+  };
+
   // Fetch Products
   const { data: products, isLoading: productsLoading } = useQuery<Product[]>({
     queryKey: ['products'],
@@ -338,8 +406,62 @@ function AccountantDashboard() {
       queryClient.invalidateQueries({ queryKey: ['sales-history'] });
       queryClient.invalidateQueries({ queryKey: ['clients'] });
       queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
+      queryClient.invalidateQueries({ queryKey: ['ledgers'] });
     }
   });
+
+  // Record payment received mutation
+  const recordPaymentMutation = useMutation({
+    mutationFn: async (data: { clientId: number; amount: number; date: string; summary: string; department: string; targetBillNumber?: string }) => {
+      const res = await axios.post('/api/clients/payment', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
+      queryClient.invalidateQueries({ queryKey: ['ledgers'] });
+      setPaymentSuccess('Payment recorded and allocated successfully!');
+      setPaymentForm({
+        amount: '',
+        paymentType: 'Cash',
+        department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE',
+        date: new Date().toISOString().split('T')[0],
+        summary: '',
+        targetBillNumber: '',
+      });
+      setPaymentError('');
+      setTimeout(() => {
+        setPaymentSuccess('');
+        setIsPaymentModalOpen(false);
+      }, 2000);
+    },
+    onError: (err: any) => {
+      setPaymentError(err.response?.data?.error || 'Failed to record payment');
+    },
+  });
+
+  const handlePaymentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedClientForBills) return;
+    const amountVal = Number(paymentForm.amount);
+    if (isNaN(amountVal) || amountVal <= 0) {
+      setPaymentError('Enter a valid amount greater than ₹0');
+      return;
+    }
+    const finalSummary = paymentForm.summary.trim()
+      ? `[${paymentForm.paymentType}] ${paymentForm.summary.trim()}`
+      : `[${paymentForm.paymentType}]`;
+
+    recordPaymentMutation.mutate({
+      clientId: selectedClientForBills.id,
+      amount: Math.round(amountVal),
+      date: paymentForm.date,
+      department: paymentForm.department,
+      summary: finalSummary,
+      targetBillNumber: paymentForm.targetBillNumber,
+    });
+  };
 
   // Bulk Monthly Entry Mutation
   const bulkEntryMutation = useMutation({
@@ -876,17 +998,16 @@ function AccountantDashboard() {
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
   const handleBulkTogglePayment = async (isPaid: boolean) => {
     if (!selectedClientForBills) return;
-    const selectedIds = Object.keys(checkedInvoices).filter((id) => checkedInvoices[id]);
+    const selectedIds = Object.keys(checkedInvoices).filter((id) => checkedInvoices[id]).map(Number);
     if (selectedIds.length === 0) return;
 
     setIsBulkProcessing(true);
     try {
-      for (const id of selectedIds) {
-        await axios.put('/api/sales', { saleId: Number(id), isPaid });
-      }
+      await axios.put('/api/sales', { saleIds: selectedIds, isPaid });
       queryClient.invalidateQueries({ queryKey: ['sales-history'] });
       queryClient.invalidateQueries({ queryKey: ['clients'] });
       queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
+      queryClient.invalidateQueries({ queryKey: ['ledgers'] });
       setCheckedInvoices({});
     } catch (err: any) {
       console.error("Bulk payment toggle failed", err);
@@ -937,8 +1058,8 @@ function AccountantDashboard() {
 
   // Account Summary calculations
   const clientSalesHistory = salesHistoryList.filter((s: any) => 
-    s.clientId === selectedClientForBills?.id &&
-    (ledgerDeptTab === 'ALL' || s.product.productFrom === ledgerDeptTab)
+    (Number(s.clientId) === Number(selectedClientForBills?.id) || Number(s.client?.id) === Number(selectedClientForBills?.id)) &&
+    (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab)
   );
   const totalInvoiced = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
   const totalReceived = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
@@ -2002,14 +2123,28 @@ function AccountantDashboard() {
                     </div>
                   </div>
                   
-                  {/* Quick stats on details page */}
-                  <div className="text-right">
-                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Customer Outstanding</span>
-                    <span className="text-lg font-black text-rose-600 font-mono">
-                      {formatCurrency(salesHistoryList
-                        .filter((s) => s.clientId === selectedClientForBills.id && !s.isPaid)
-                        .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0))}
-                    </span>
+                  {/* Quick stats & Record Payment button */}
+                  <div className="flex items-center space-x-4">
+                    <button
+                      onClick={() => {
+                        setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE', date: new Date().toISOString().split('T')[0], summary: '', targetBillNumber: '' });
+                        setPaymentError('');
+                        setPaymentSuccess('');
+                        setIsPaymentModalOpen(true);
+                      }}
+                      className="flex items-center px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow hover:shadow transition-all cursor-pointer"
+                    >
+                      <FiPlus className="mr-1 h-3.5 w-3.5" /> Record Payment Received
+                    </button>
+
+                    <div className="text-right">
+                      <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Customer Outstanding</span>
+                      <span className="text-lg font-black text-rose-600 font-mono">
+                        {formatCurrency(salesHistoryList
+                          .filter((s) => (Number(s.clientId) === Number(selectedClientForBills.id) || Number(s.client?.id) === Number(selectedClientForBills.id)) && !s.isPaid && (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab))
+                          .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0))}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -2316,6 +2451,7 @@ function AccountantDashboard() {
                             <th className="px-3 py-2 text-right font-semibold">Amount Received</th>
                             <th className="px-3 py-2">Summary / Details</th>
                             <th className="px-3 py-2">Recorded By</th>
+                            <th className="px-3 py-2 text-right font-semibold">Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
@@ -2342,6 +2478,33 @@ function AccountantDashboard() {
                                   <FiUser className="h-3 w-3 text-zinc-400" />
                                   <span>{item.user?.name || 'Operator'}</span>
                                 </span>
+                              </td>
+                              <td className="px-3 py-2 text-right text-xs">
+                                <div className="flex items-center justify-end space-x-1">
+                                  <button
+                                    onClick={() => {
+                                      setEditingPayment(item);
+                                      setEditPaymentForm({
+                                        id: item.id,
+                                        amount: String(item.amount),
+                                        date: item.date ? new Date(item.date).toISOString().split('T')[0] : '',
+                                        summary: item.summary || '',
+                                        department: item.department || 'RE',
+                                      });
+                                    }}
+                                    className="p-1 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                                    title="Edit Payment Log"
+                                  >
+                                    <FiEdit className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeletePaymentLog(item)}
+                                    className="p-1 text-zinc-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                    title="Delete Payment Log"
+                                  >
+                                    <FiTrash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -3301,7 +3464,311 @@ function AccountantDashboard() {
                   {bulkEntryMutation.isPending && (
                     <FiLoader className="mr-1.5 animate-spin h-3.5 w-3.5" />
                   )}
-                  Save Bulk Entry
+                  Record Bulk Entry
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Record Payment Received Modal */}
+      {isPaymentModalOpen && selectedClientForBills && (
+        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
+              <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Record Payment Received</h4>
+              <button
+                onClick={() => setIsPaymentModalOpen(false)}
+                className="text-zinc-400 hover:text-zinc-600 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handlePaymentSubmit} className="p-6 space-y-4">
+              {paymentError && (
+                <div className="bg-rose-50 text-rose-800 p-3 rounded-xl text-xs font-semibold border border-rose-100">
+                  {paymentError}
+                </div>
+              )}
+
+              {paymentSuccess && (
+                <div className="bg-emerald-50 text-emerald-800 p-3 rounded-xl text-xs font-semibold border border-emerald-100">
+                  {paymentSuccess}
+                </div>
+              )}
+
+              <div className="flex items-center space-x-2">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 w-1/4">
+                  Department
+                </label>
+                <div className="flex bg-zinc-100 p-1 rounded-xl flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentForm({ ...paymentForm, department: 'RE' })}
+                    className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      paymentForm.department === 'RE'
+                        ? 'bg-zinc-900 text-white shadow-sm'
+                        : 'text-zinc-700 hover:text-zinc-900'
+                    }`}
+                  >
+                    RE
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentForm({ ...paymentForm, department: 'PHD' })}
+                    className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      paymentForm.department === 'PHD'
+                        ? 'bg-zinc-900 text-white shadow-sm'
+                        : 'text-zinc-700 hover:text-zinc-900'
+                    }`}
+                  >
+                    PHD
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  Customer
+                </label>
+                <div className="text-sm font-black text-zinc-900 bg-zinc-50 px-3.5 py-2 border border-zinc-200 rounded-xl">
+                  {selectedClientForBills.name}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Payment Type / Mode
+                </label>
+                <select
+                  value={paymentForm.paymentType}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, paymentType: e.target.value as 'Cash' | 'Bank Transfer' | 'UPI' })}
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-800 bg-white cursor-pointer"
+                >
+                  <option value="Cash">Cash</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="UPI">UPI</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Reduce Amount From Bill (Optional)
+                </label>
+                <select
+                  value={paymentForm.targetBillNumber || ''}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, targetBillNumber: e.target.value })}
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-800 bg-white cursor-pointer"
+                >
+                  <option value="">Oldest Unpaid Bills First (Default FIFO)</option>
+                  {(() => {
+                    const unpaidBills = salesHistoryList.filter(
+                      (s) =>
+                        (Number(s.clientId) === Number(selectedClientForBills.id) || Number(s.client?.id) === Number(selectedClientForBills.id)) &&
+                        !s.isPaid
+                    );
+                    const map = new Map<string, { due: number; dept: string }>();
+                    unpaidBills.forEach((s) => {
+                      const bNum = s.billNumber || `SALE-${s.id}`;
+                      const due = Math.max(0, (s.amount + s.extraCharges) - (s.receivedAmount || 0));
+                      const dept = s.product?.productFrom || '';
+                      if (!map.has(bNum)) {
+                        map.set(bNum, { due: 0, dept });
+                      }
+                      const existing = map.get(bNum)!;
+                      existing.due += due;
+                    });
+                    return Array.from(map.entries()).map(([bNum, info]) => (
+                      <option key={bNum} value={bNum}>
+                        Bill #{bNum} — Due ₹{Math.round(info.due)}{info.dept ? ` (${info.dept})` : ''}
+                      </option>
+                    ));
+                  })()}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Amount Received (₹)
+                </label>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-zinc-500 font-bold text-sm">
+                    ₹
+                  </span>
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    value={paymentForm.amount}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val !== '' && Number(val) < 0) return;
+                      setPaymentForm({ ...paymentForm, amount: val });
+                    }}
+                    placeholder="0.00"
+                    className="w-full pl-8 pr-4 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-800 font-mono bg-white"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Payment Date
+                </label>
+                <input
+                  type="date"
+                  value={paymentForm.date}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, date: e.target.value })}
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Summary / Payment Details
+                </label>
+                <textarea
+                  value={paymentForm.summary}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, summary: e.target.value })}
+                  placeholder="e.g. Check #1234 or Bank Transfer reference info..."
+                  rows={3}
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                />
+              </div>
+
+              <div className="pt-4 flex space-x-3 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsPaymentModalOpen(false)}
+                  className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={recordPaymentMutation.isPending}
+                  className="flex items-center px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                >
+                  {recordPaymentMutation.isPending && (
+                    <FiLoader className="mr-1.5 animate-spin h-3.5 w-3.5" />
+                  )}
+                  Save &amp; Allocate Payment
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Payment Log Modal */}
+      {editingPayment && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-zinc-100 animate-in fade-in zoom-in duration-200">
+            <div className="flex justify-between items-center pb-4 border-b border-zinc-100">
+              <div>
+                <h3 className="text-base font-bold text-zinc-900 flex items-center gap-2">
+                  <FiEdit className="text-indigo-600 h-4 w-4" /> Edit Payment Log (#PAY-{editingPayment.id})
+                </h3>
+                <p className="text-xs text-zinc-500 mt-0.5">Changing the amount will automatically recalculate all client bill due balances.</p>
+              </div>
+              <button
+                onClick={() => setEditingPayment(null)}
+                className="text-zinc-400 hover:text-zinc-600 p-1.5 rounded-lg hover:bg-zinc-100 transition-colors"
+              >
+                <FiX className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditPayment} className="space-y-4 pt-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">
+                  Amount Received (₹)
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  value={editPaymentForm.amount}
+                  onChange={(e) => setEditPaymentForm({ ...editPaymentForm, amount: e.target.value })}
+                  className="w-full px-3.5 py-2.5 border border-zinc-300 rounded-xl text-sm font-semibold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">
+                  Date
+                </label>
+                <input
+                  type="date"
+                  value={editPaymentForm.date}
+                  onChange={(e) => setEditPaymentForm({ ...editPaymentForm, date: e.target.value })}
+                  className="w-full px-3.5 py-2.5 border border-zinc-300 rounded-xl text-sm font-semibold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">
+                  Department
+                </label>
+                <div className="flex bg-zinc-100 p-1 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'RE' })}
+                    className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      editPaymentForm.department === 'RE'
+                        ? 'bg-zinc-900 text-white shadow-sm'
+                        : 'text-zinc-700 hover:text-zinc-900'
+                    }`}
+                  >
+                    RE
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'PHD' })}
+                    className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      editPaymentForm.department === 'PHD'
+                        ? 'bg-zinc-900 text-white shadow-sm'
+                        : 'text-zinc-700 hover:text-zinc-900'
+                    }`}
+                  >
+                    PHD
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">
+                  Summary / Details
+                </label>
+                <textarea
+                  rows={3}
+                  value={editPaymentForm.summary}
+                  onChange={(e) => setEditPaymentForm({ ...editPaymentForm, summary: e.target.value })}
+                  className="w-full px-3.5 py-2 border border-zinc-300 rounded-xl text-sm font-medium text-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 resize-none"
+                  placeholder="Payment notes or reference"
+                />
+              </div>
+
+              <div className="flex justify-end space-x-3 pt-3 border-t border-zinc-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingPayment(null)}
+                  className="px-4 py-2 text-xs font-bold text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 rounded-xl transition-all cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingEditPayment}
+                  className="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-xl transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+                >
+                  {isSubmittingEditPayment ? <FiLoader className="animate-spin h-3.5 w-3.5" /> : null}
+                  Save Changes
                 </button>
               </div>
             </form>

@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const { clientId, amount, date, summary, department } = await req.json();
+    const { clientId, amount, date, summary, department, targetBillNumber } = await req.json();
     const paymentAmount = Number(amount);
 
     if (!clientId || isNaN(paymentAmount) || paymentAmount <= 0 || !department) {
@@ -38,15 +38,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Client not found' }, { status: 404 });
     }
 
-    // Fetch unpaid bills ordered by date asc (FIFO)
+    // Build filter for unpaid bills (Target specific bill if selected, or default FIFO oldest bill first)
+    const unpaidSalesWhere: any = {
+      clientId: Number(clientId),
+      isPaid: false,
+    };
+
+    if (targetBillNumber && targetBillNumber !== 'ALL' && targetBillNumber !== 'OLDEST') {
+      unpaidSalesWhere.billNumber = targetBillNumber;
+    } else {
+      unpaidSalesWhere.product = {
+        productFrom: department,
+      };
+    }
+
+    // Fetch unpaid bills ordered by date asc (oldest first)
     const unpaidSales = await prisma.sales.findMany({
-      where: {
-        clientId: Number(clientId),
-        isPaid: false,
-        product: {
-          productFrom: department,
-        },
-      },
+      where: unpaidSalesWhere,
       orderBy: {
         date: 'asc',
       },

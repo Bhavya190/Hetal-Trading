@@ -7,6 +7,8 @@ export async function syncClientPayments(targetClientId?: number) {
       : await prisma.client.findMany({ select: { id: true } });
 
     for (const client of clients) {
+      const pendingUpdates: { id: number; receivedAmount: number; isPaid: boolean }[] = [];
+
       for (const department of ['RE', 'PHD'] as const) {
         // 1. Fetch all sales for this client & department ordered by date ASC, id ASC
         const sales = await prisma.sales.findMany({
@@ -27,6 +29,9 @@ export async function syncClientPayments(targetClientId?: number) {
 
         if (sales.length === 0) continue;
 
+        // Collect all bill numbers for this client & department
+        const billNumbers = Array.from(new Set(sales.map(s => s.billNumber).filter(Boolean)));
+
         // 2. Fetch all CREDIT ledgers (payments & manual credits) for this client & department
         const creditLedgers = await prisma.ledger.findMany({
           where: {
@@ -40,7 +45,37 @@ export async function syncClientPayments(targetClientId?: number) {
           ],
         });
 
-        let totalCredits = creditLedgers.reduce((sum, l) => sum + (l.amount || 0), 0);
+        // Separate bill-specific credit ledgers vs general credit ledgers
+        const billSpecificCredits = new Map<string, number>();
+        let totalGeneralCredits = 0;
+
+        for (const ledger of creditLedgers) {
+          const summary = ledger.summary || '';
+          let matchedBill: string | null = null;
+
+          // Check if this credit ledger specifies a billNumber
+          for (const bNum of billNumbers) {
+            if (
+              summary.includes(`Bill #${bNum}`) ||
+              summary.includes(`Cleared #${bNum}`) ||
+              summary.includes(`Reduced #${bNum}`) ||
+              summary.includes(`#${bNum}`) ||
+              (bNum.length >= 3 && summary.includes(bNum))
+            ) {
+              matchedBill = bNum;
+              break;
+            }
+          }
+
+          if (matchedBill) {
+            billSpecificCredits.set(
+              matchedBill,
+              (billSpecificCredits.get(matchedBill) || 0) + (ledger.amount || 0)
+            );
+          } else {
+            totalGeneralCredits += (ledger.amount || 0);
+          }
+        }
 
         // 3. Group sales by billNumber so multi-item bills receive payment consistently
         const billMap = new Map<string, typeof sales>();
@@ -55,16 +90,21 @@ export async function syncClientPayments(targetClientId?: number) {
         // Iterate through each bill in order of earliest item date
         for (const [billNum, billSales] of billMap.entries()) {
           const billTotal = billSales.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0);
+          const specificCredit = billSpecificCredits.get(billNum) || 0;
 
           let allocatedToBill = 0;
-          if (totalCredits >= billTotal) {
+          if (specificCredit >= billTotal && billTotal > 0) {
             allocatedToBill = billTotal;
-            totalCredits -= billTotal;
-          } else if (totalCredits > 0) {
-            allocatedToBill = totalCredits;
-            totalCredits = 0;
           } else {
-            allocatedToBill = 0;
+            allocatedToBill = specificCredit;
+            const remainingNeeded = billTotal - specificCredit;
+            if (totalGeneralCredits >= remainingNeeded) {
+              allocatedToBill += remainingNeeded;
+              totalGeneralCredits -= remainingNeeded;
+            } else if (totalGeneralCredits > 0) {
+              allocatedToBill += totalGeneralCredits;
+              totalGeneralCredits = 0;
+            }
           }
 
           const billFullyPaid = allocatedToBill >= billTotal && billTotal > 0;
@@ -90,18 +130,31 @@ export async function syncClientPayments(targetClientId?: number) {
 
             const itemIsPaid = billFullyPaid || (itemReceived >= itemTotal && itemTotal > 0);
 
-            // Update in DB if changed
+            // Collect updates if changed
             if (item.receivedAmount !== itemReceived || item.isPaid !== itemIsPaid) {
-              await prisma.sales.update({
-                where: { id: item.id },
-                data: {
-                  receivedAmount: itemReceived,
-                  isPaid: itemIsPaid,
-                },
+              pendingUpdates.push({
+                id: item.id,
+                receivedAmount: itemReceived,
+                isPaid: itemIsPaid,
               });
             }
           }
         }
+      }
+
+      // Batch execute all pending updates in a single transaction for maximum performance
+      if (pendingUpdates.length > 0) {
+        await prisma.$transaction(
+          pendingUpdates.map((u) =>
+            prisma.sales.update({
+              where: { id: u.id },
+              data: {
+                receivedAmount: u.receivedAmount,
+                isPaid: u.isPaid,
+              },
+            })
+          )
+        );
       }
     }
   } catch (error) {
