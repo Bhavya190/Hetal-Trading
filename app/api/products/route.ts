@@ -11,7 +11,10 @@ export async function GET(req: NextRequest) {
     }
 
     const products = await prisma.product.findMany({
-      orderBy: { name: 'asc' },
+      orderBy: [
+        { name: 'asc' },
+        { serialNumber: 'asc' },
+      ],
     });
 
     return NextResponse.json(products);

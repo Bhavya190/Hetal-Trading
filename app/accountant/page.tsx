@@ -128,8 +128,35 @@ function AccountantDashboard() {
   
   // Custom Searchable Product dropdown states
   const [activeProductDropdownRowId, setActiveProductDropdownRowId] = useState<string | null>(null);
-  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number; openUp?: boolean; maxHeight?: number; rectTop?: number } | null>(null);
   const [productSearchTerms, setProductSearchTerms] = useState<Record<string, string>>({});
+
+  const calculateDropdownPos = (el: HTMLElement) => {
+    const rect = el.getBoundingClientRect();
+    const modalContainer = el.closest('form') || el.closest('.max-w-7xl') || el.closest('.max-w-6xl') || el.closest('.rounded-2xl') || el.closest('.shadow-2xl');
+    const modalRect = modalContainer ? modalContainer.getBoundingClientRect() : null;
+
+    const maxFormBottom = modalRect ? Math.min(window.innerHeight - 8, modalRect.bottom) : window.innerHeight - 8;
+    const maxFormTop = modalRect ? Math.max(8, modalRect.top) : 8;
+
+    const availableBelow = maxFormBottom - rect.bottom - 6;
+    const availableAbove = rect.top - maxFormTop - 6;
+
+    const openUp = availableBelow < 110 && availableAbove > availableBelow;
+
+    const maxHeight = openUp
+      ? Math.max(50, Math.min(160, availableAbove))
+      : Math.max(50, Math.min(160, availableBelow));
+
+    return {
+      top: rect.bottom + 4,
+      left: rect.left,
+      width: Math.max(rect.width, 320),
+      openUp,
+      maxHeight,
+      rectTop: rect.top,
+    };
+  };
 
   const [billSearchQuery, setBillSearchQuery] = useState('');
   const [billClientFilter, setBillClientFilter] = useState('');
@@ -288,8 +315,12 @@ function AccountantDashboard() {
     refetchOnWindowFocus: false,
   });
 
-  // Filter products by currently selected department
-  const filteredProducts = products?.filter((p) => p.productFrom === billingDept) || [];
+  // Filter products by currently selected department and sort A-Z then serialNumber ascending
+  const filteredProducts = (products?.filter((p) => p.productFrom === billingDept) || []).sort((a, b) => {
+    const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    if (nameComp !== 0) return nameComp;
+    return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+  });
 
   // Metrics calculation for cards (Dashboard)
   const salesHistoryList = salesHistory || [];
@@ -1580,8 +1611,7 @@ function AccountantDashboard() {
                                             : (selectedProduct ? `${selectedProduct.name} (${selectedProduct.productFrom})` : '')
                                         }
                                         onFocus={(e) => {
-                                          const rect = e.currentTarget.getBoundingClientRect();
-                                          setDropdownPos({ top: rect.bottom + 4, left: rect.left, width: Math.max(rect.width, 320) });
+                                           setDropdownPos(calculateDropdownPos(e.currentTarget));
                                           setActiveProductDropdownRowId(item.id);
                                           setProductSearchTerms((prev) => ({
                                             ...prev,
@@ -1589,11 +1619,10 @@ function AccountantDashboard() {
                                           }));
                                         }}
                                         onChange={(e) => {
-                                          const val = e.target.value;
-                                          const rect = e.currentTarget.getBoundingClientRect();
-                                          setDropdownPos({ top: rect.bottom + 4, left: rect.left, width: Math.max(rect.width, 320) });
-                                          setProductSearchTerms((prev) => ({ ...prev, [item.id]: val }));
-                                        }}
+                                           const val = e.target.value;
+                                           setDropdownPos(calculateDropdownPos(e.currentTarget));
+                                           setProductSearchTerms((prev) => ({ ...prev, [item.id]: val }));
+                                         }}
                                         onBlur={() => {
                                           setTimeout(() => {
                                             setActiveProductDropdownRowId(null);
@@ -1604,14 +1633,16 @@ function AccountantDashboard() {
                                       />
                                       {activeProductDropdownRowId === item.id && dropdownPos && (
                                         <div
-                                          style={{
-                                            position: 'fixed',
-                                            top: `${dropdownPos.top}px`,
-                                            left: `${dropdownPos.left}px`,
-                                            width: `${dropdownPos.width}px`,
-                                            zIndex: 9999,
-                                          }}
-                                          className="bg-white border border-zinc-200 rounded-xl shadow-2xl max-h-72 overflow-y-auto divide-y divide-zinc-100 py-1 animate-in fade-in slide-in-from-top-1 duration-150">
+                                           style={{
+                                             position: 'fixed',
+                                             top: dropdownPos.openUp ? 'auto' : `${dropdownPos.top}px`,
+                                             bottom: dropdownPos.openUp ? `${window.innerHeight - (dropdownPos.rectTop ?? dropdownPos.top) + 4}px` : 'auto',
+                                             left: `${dropdownPos.left}px`,
+                                             width: `${dropdownPos.width}px`,
+                                             maxHeight: `${dropdownPos.maxHeight || 160}px`,
+                                             zIndex: 9999,
+                                           }}
+                                           className="bg-white border border-zinc-200 rounded-xl shadow-2xl overflow-y-auto divide-y divide-zinc-100 py-1 animate-in fade-in slide-in-from-top-1 duration-150">
                                           {filteredProducts
                                             .filter((p) => {
                                               const query = (productSearchTerms[item.id] || '').toLowerCase();
@@ -2496,13 +2527,6 @@ function AccountantDashboard() {
                                     title="Edit Payment Log"
                                   >
                                     <FiEdit className="h-3.5 w-3.5" />
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeletePaymentLog(item)}
-                                    className="p-1 text-zinc-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                                    title="Delete Payment Log"
-                                  >
-                                    <FiTrash2 className="h-3.5 w-3.5" />
                                   </button>
                                 </div>
                               </td>

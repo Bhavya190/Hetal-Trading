@@ -118,7 +118,11 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
 
   // Filter products by active company department for autocomplete suggestions
   const deptProducts = useMemo(() => {
-    return products.filter((p) => p.productFrom === companyDept);
+    return products.filter((p) => p.productFrom === companyDept).sort((a, b) => {
+      const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+      if (nameComp !== 0) return nameComp;
+      return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+    });
   }, [products, companyDept]);
 
   // Filter products by row search text

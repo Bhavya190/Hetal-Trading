@@ -744,6 +744,10 @@ function MarketingDashboard() {
                 const matchesDept = inventoryDeptFilter === 'ALL' || p.productFrom === inventoryDeptFilter;
                 const matchesSearch = p.name.toLowerCase().includes(inventorySearchQuery.toLowerCase()) || p.serialNumber.toLowerCase().includes(inventorySearchQuery.toLowerCase());
                 return matchesDept && matchesSearch;
+              }).sort((a, b) => {
+                const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+                if (nameComp !== 0) return nameComp;
+                return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
               });
 
               if (filteredProducts.length === 0) {
@@ -1430,13 +1434,6 @@ function MarketingDashboard() {
                                     title="Edit Payment Log"
                                   >
                                     <FiEdit className="h-3.5 w-3.5" />
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeletePaymentLog(item)}
-                                    className="p-1 text-zinc-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                                    title="Delete Payment Log"
-                                  >
-                                    <FiTrash2 className="h-3.5 w-3.5" />
                                   </button>
                                 </div>
                               </td>

@@ -293,8 +293,8 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (currentUser.role !== Role.ADMIN) {
+      return NextResponse.json({ error: 'Forbidden: Only Administrators can delete payment logs' }, { status: 403 });
     }
 
     const { searchParams } = new URL(req.url);
