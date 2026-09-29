@@ -10,7 +10,7 @@ import LedgersTab from '@/app/admin/components/LedgersTab';
 import { usePathname, useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { formatCurrency, formatAmount } from '@/lib/formatters';
-import { exportCustomerDuesToExcel } from '@/lib/excelExport';
+import { exportCustomerDuesToExcel, exportProductsToExcel } from '@/lib/excelExport';
 import {
   FiFileText,
   FiBox,
@@ -2607,7 +2607,26 @@ function AccountantDashboard() {
               <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Product Catalog</h3>
               <p className="text-xs text-zinc-400 mt-1">Manage specifications, pricing levels, and stock balances.</p>
             </div>
-            <button
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const sortedProducts = [...(products || [])].sort((a, b) => {
+                    const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+                    if (nameComp !== 0) return nameComp;
+                    return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+                  });
+                  exportProductsToExcel(
+                    sortedProducts,
+                    'ALL',
+                    `Products_Catalog_${new Date().toISOString().slice(0, 10)}.xlsx`
+                  );
+                }}
+                className="flex items-center px-3.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 rounded-xl shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+              >
+                <FiDownload className="mr-1.5 h-4 w-4 text-emerald-600" /> Export Excel
+              </button>
+              <button
               onClick={() => {
                 setEditingProduct(null);
                 setProductForm({
@@ -2626,6 +2645,7 @@ function AccountantDashboard() {
             >
               <FiPlus className="mr-1.5 h-4 w-4" /> Add Product
             </button>
+            </div>
           </div>
 
           {productsLoading ? (

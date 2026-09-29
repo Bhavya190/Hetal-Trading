@@ -11,7 +11,7 @@ import QuotationTab from './components/QuotationTab';
 import { usePathname } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { formatCurrency, formatAmount } from '@/lib/formatters';
-import { exportCustomerDuesToExcel } from '@/lib/excelExport';
+import { exportCustomerDuesToExcel, exportProductsToExcel } from '@/lib/excelExport';
 import { 
   FiPlus, 
   FiLoader, 
@@ -3648,6 +3648,29 @@ function AdminDashboard() {
                     className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-500 font-medium"
                   />
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const filteredToExport = products.filter((p) => {
+                      const matchesDept = productDeptTab === 'ALL' || p.productFrom === productDeptTab;
+                      const matchesSearch = p.name.toLowerCase().includes(productSearchQuery.toLowerCase()) ||
+                        p.serialNumber.toLowerCase().includes(productSearchQuery.toLowerCase());
+                      return matchesDept && matchesSearch;
+                    }).sort((a, b) => {
+                      const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+                      if (nameComp !== 0) return nameComp;
+                      return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+                    });
+                    exportProductsToExcel(
+                      filteredToExport,
+                      productDeptTab,
+                      `Products_Catalog_${productDeptTab}_${new Date().toISOString().slice(0, 10)}.xlsx`
+                    );
+                  }}
+                  className="flex items-center px-3.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 rounded-xl shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <FiDownload className="mr-1.5 h-4 w-4 text-emerald-600" /> Export Excel
+                </button>
                 <button
                   onClick={() => {
                     setEditingProduct(null);

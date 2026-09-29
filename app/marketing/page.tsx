@@ -8,6 +8,7 @@ import LedgerReportModal from '@/app/accountant/components/LedgerReportModal';
 import { usePathname } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { formatCurrency, formatAmount } from '@/lib/formatters';
+import { exportProductsToExcel } from '@/lib/excelExport';
 import { 
   FiPlus, 
   FiLoader, 
@@ -727,11 +728,33 @@ function MarketingDashboard() {
 
           {/* Inventory Table */}
           <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
-            <div className="p-5 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/20">
+            <div className="p-5 border-b border-zinc-150 flex flex-wrap justify-between items-center gap-3 bg-zinc-50/20">
               <div>
                 <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Product Inventory &amp; Stock Balances</h3>
                 <p className="text-xs text-zinc-400 mt-1">Live available product stock quantities across all departments.</p>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const filteredToExport = products.filter((p) => {
+                    const matchesDept = inventoryDeptFilter === 'ALL' || p.productFrom === inventoryDeptFilter;
+                    const matchesSearch = p.name.toLowerCase().includes(inventorySearchQuery.toLowerCase()) || p.serialNumber.toLowerCase().includes(inventorySearchQuery.toLowerCase());
+                    return matchesDept && matchesSearch;
+                  }).sort((a, b) => {
+                    const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+                    if (nameComp !== 0) return nameComp;
+                    return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+                  });
+                  exportProductsToExcel(
+                    filteredToExport,
+                    inventoryDeptFilter,
+                    `Stock_Inventory_${inventoryDeptFilter}_${new Date().toISOString().slice(0, 10)}.xlsx`
+                  );
+                }}
+                className="flex items-center px-3.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 rounded-xl shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+              >
+                <FiDownload className="mr-1.5 h-4 w-4 text-emerald-600" /> Export Excel
+              </button>
             </div>
 
             {productsLoading ? (
