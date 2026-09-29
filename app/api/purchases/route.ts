@@ -73,39 +73,53 @@ export async function POST(req: NextRequest) {
     if (Array.isArray(body.items) && body.items.length > 0) {
       const groupCode = body.purchaseGroup || `pg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
       const createdPurchases = await prisma.$transaction(async (tx) => {
-        const records = [];
+        const pQtyMap = new Map<number, number>();
         for (const item of body.items) {
-          const { date, productId, vendorId, quantity, totalAmount } = item;
-          const extraChargesVal = Math.round(Number(item.extraCharges)) || 0;
-          const discountPercentVal = Number(item.discountPercent) || 0;
-          const qtyVal = Number(quantity);
-          const amountVal = Math.round(Number(totalAmount));
-
-          if (!productId || !vendorId || isNaN(qtyVal) || qtyVal <= 0 || isNaN(amountVal) || amountVal < 0) {
-            throw new Error('Invalid item details: Product, Vendor, Quantity (>0), and Total Amount are required');
+          const pId = Number(item.productId);
+          const qVal = Number(item.quantity);
+          if (pId && !isNaN(qVal) && qVal > 0) {
+            pQtyMap.set(pId, (pQtyMap.get(pId) || 0) + qVal);
           }
-
-          // 1. Increment product inventory
-          await tx.product.update({
-            where: { id: Number(productId) },
-            data: { inventory: { increment: qtyVal } },
-          });
-
-          // 2. Create purchase record
-          const purchaseRecord = await (tx.purchase as any).create({
-            data: {
-              date: date ? new Date(date) : new Date(),
-              productId: Number(productId),
-              vendorId: Number(vendorId),
-              quantity: qtyVal,
-              discountPercent: discountPercentVal,
-              extraCharges: extraChargesVal,
-              totalAmount: amountVal,
-              purchaseGroup: groupCode,
-            },
-          });
-          records.push(purchaseRecord);
         }
+
+        // Increment inventory in parallel
+        await Promise.all(
+          Array.from(pQtyMap.entries()).map(([pId, qty]) =>
+            tx.product.update({
+              where: { id: pId },
+              data: { inventory: { increment: qty } },
+            })
+          )
+        );
+
+        // Create purchases in parallel
+        const records = await Promise.all(
+          body.items.map(async (item: any) => {
+            const { date, productId, vendorId, quantity, totalAmount } = item;
+            const extraChargesVal = Math.round(Number(item.extraCharges)) || 0;
+            const discountPercentVal = Number(item.discountPercent) || 0;
+            const qtyVal = Number(quantity);
+            const amountVal = Math.round(Number(totalAmount));
+
+            if (!productId || !vendorId || isNaN(qtyVal) || qtyVal <= 0 || isNaN(amountVal) || amountVal < 0) {
+              throw new Error('Invalid item details: Product, Vendor, Quantity (>0), and Total Amount are required');
+            }
+
+            return (tx.purchase as any).create({
+              data: {
+                date: date ? new Date(date) : new Date(),
+                productId: Number(productId),
+                vendorId: Number(vendorId),
+                quantity: qtyVal,
+                discountPercent: discountPercentVal,
+                extraCharges: extraChargesVal,
+                totalAmount: amountVal,
+                purchaseGroup: groupCode,
+              },
+            });
+          })
+        );
+
         return records;
       }, { maxWait: 10000, timeout: 30000 });
 
@@ -246,20 +260,25 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'No purchase records found to delete' }, { status: 404 });
     }
 
-    // Perform transaction to deduct stock and remove purchase records
+    // Perform transaction to deduct stock and remove purchase records in parallel
     await prisma.$transaction(async (tx) => {
+      const decQtyMap = new Map<number, number>();
       for (const rec of recordsToDelete) {
-        // 1. Revert inventory stock level (decrement)
-        await tx.product.update({
-          where: { id: rec.productId },
-          data: { inventory: { decrement: rec.quantity } },
-        });
-
-        // 2. Delete purchase record
-        await tx.purchase.delete({
-          where: { id: rec.id },
-        });
+        decQtyMap.set(rec.productId, (decQtyMap.get(rec.productId) || 0) + rec.quantity);
       }
+
+      await Promise.all(
+        Array.from(decQtyMap.entries()).map(([pId, qty]) =>
+          tx.product.update({
+            where: { id: pId },
+            data: { inventory: { decrement: qty } },
+          })
+        )
+      );
+
+      await tx.purchase.deleteMany({
+        where: { id: { in: recordsToDelete.map((r) => r.id) } },
+      });
     }, { maxWait: 10000, timeout: 30000 });
 
     await prisma.auditLog.create({
@@ -324,53 +343,74 @@ export async function PUT(req: NextRequest) {
       const groupCode = purchaseGroup || (oldRecords.length > 0 && oldRecords[0].purchaseGroup) || `pg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
       const updatedRecords = await prisma.$transaction(async (tx) => {
-        // 1. Revert inventory stock for all old records and delete them
+        // 1. Revert inventory stock for all old records in parallel and delete them
+        const revertMap = new Map<number, number>();
         for (const oldRec of oldRecords) {
-          await tx.product.update({
-            where: { id: oldRec.productId },
-            data: { inventory: { decrement: oldRec.quantity } },
-          });
-          await tx.purchase.delete({
-            where: { id: oldRec.id },
-          });
+          revertMap.set(oldRec.productId, (revertMap.get(oldRec.productId) || 0) + oldRec.quantity);
         }
 
-        // 2. Create new purchase records and increment stock
-        const newRecords = [];
+        await Promise.all(
+          Array.from(revertMap.entries()).map(([pId, qty]) =>
+            tx.product.update({
+              where: { id: pId },
+              data: { inventory: { decrement: qty } },
+            })
+          )
+        );
+
+        await tx.purchase.deleteMany({
+          where: { id: { in: oldRecords.map((r) => r.id) } },
+        });
+
+        // 2. Increment stock in parallel and create new purchase records
+        const incMap = new Map<number, number>();
         for (const item of body.items) {
-          const { productId, quantity, totalAmount } = item;
-          const extraChargesVal = Math.round(Number(item.extraCharges)) || 0;
-          const discountPercentVal = Number(item.discountPercent) || 0;
-          const qtyVal = Number(quantity);
-          const amountVal = Math.round(Number(totalAmount));
-
-          if (!productId || isNaN(qtyVal) || qtyVal <= 0 || isNaN(amountVal) || amountVal < 0) {
-            throw new Error('Invalid item details: Product, Quantity (>0), and Total Amount are required');
+          const pId = Number(item.productId);
+          const qVal = Number(item.quantity);
+          if (pId && !isNaN(qVal) && qVal > 0) {
+            incMap.set(pId, (incMap.get(pId) || 0) + qVal);
           }
-
-          await tx.product.update({
-            where: { id: Number(productId) },
-            data: { inventory: { increment: qtyVal } },
-          });
-
-          const createdRec = await (tx.purchase as any).create({
-            data: {
-              date: date ? new Date(date) : new Date(),
-              productId: Number(productId),
-              vendorId: Number(vendorId || body.vendorId),
-              quantity: qtyVal,
-              discountPercent: discountPercentVal,
-              extraCharges: extraChargesVal,
-              totalAmount: amountVal,
-              purchaseGroup: groupCode,
-            },
-            include: {
-              product: true,
-              vendor: true,
-            },
-          });
-          newRecords.push(createdRec);
         }
+
+        await Promise.all(
+          Array.from(incMap.entries()).map(([pId, qty]) =>
+            tx.product.update({
+              where: { id: pId },
+              data: { inventory: { increment: qty } },
+            })
+          )
+        );
+
+        const newRecords = await Promise.all(
+          body.items.map(async (item: any) => {
+            const { productId, quantity, totalAmount } = item;
+            const extraChargesVal = Math.round(Number(item.extraCharges)) || 0;
+            const discountPercentVal = Number(item.discountPercent) || 0;
+            const qtyVal = Number(quantity);
+            const amountVal = Math.round(Number(totalAmount));
+
+            if (!productId || isNaN(qtyVal) || qtyVal <= 0 || isNaN(amountVal) || amountVal < 0) {
+              throw new Error('Invalid item details: Product, Quantity (>0), and Total Amount are required');
+            }
+
+            return (tx.purchase as any).create({
+              data: {
+                date: date ? new Date(date) : new Date(),
+                productId: Number(productId),
+                vendorId: Number(vendorId || body.vendorId),
+                quantity: qtyVal,
+                discountPercent: discountPercentVal,
+                extraCharges: extraChargesVal,
+                totalAmount: amountVal,
+                purchaseGroup: groupCode,
+              },
+              include: {
+                product: true,
+                vendor: true,
+              },
+            });
+          })
+        );
 
         return newRecords;
       }, { maxWait: 10000, timeout: 30000 });

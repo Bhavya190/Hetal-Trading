@@ -163,39 +163,47 @@ export async function POST(req: NextRequest) {
       validatedItems.push({ productId: Number(productId), qtyVal, extraVal, amountVal });
     }
 
-    // Run transaction — now only fast write operations inside, no reads
+    // Consolidate inventory decrements by productId to eliminate serial round-trips
+    const qtyMap = new Map<number, number>();
+    for (const item of validatedItems) {
+      qtyMap.set(item.productId, (qtyMap.get(item.productId) || 0) + item.qtyVal);
+    }
+
+    // Run transaction with parallelized operations for sub-second execution even with 50+ items
     const createdSales = await prisma.$transaction(
       async (tx) => {
-        const salesRecords = [];
+        // 1. Deduct inventory concurrently
+        await Promise.all(
+          Array.from(qtyMap.entries()).map(([pId, qty]) =>
+            tx.product.update({
+              where: { id: pId },
+              data: { inventory: { decrement: qty } },
+            })
+          )
+        );
 
-        for (const { productId, qtyVal, extraVal, amountVal } of validatedItems) {
-          // Deduct inventory
-          await tx.product.update({
-            where: { id: productId },
-            data: { inventory: { decrement: qtyVal } },
-          });
-
-          // Create Sale record
-          const sale = await tx.sales.create({
-            data: {
-              date: date ? new Date(date) : new Date(),
-              billNumber,
-              productId,
-              quantity: qtyVal,
-              clientId: Number(clientId),
-              amount: amountVal,
-              extraCharges: extraVal,
-              createdBy: currentUser.id,
-              isPaid: false,
-            },
-            include: {
-              product: true,
-              client: true,
-            },
-          });
-
-          salesRecords.push(sale);
-        }
+        // 2. Create Sale records concurrently
+        const salesRecords = await Promise.all(
+          validatedItems.map(({ productId, qtyVal, extraVal, amountVal }) =>
+            tx.sales.create({
+              data: {
+                date: date ? new Date(date) : new Date(),
+                billNumber,
+                productId,
+                quantity: qtyVal,
+                clientId: Number(clientId),
+                amount: amountVal,
+                extraCharges: extraVal,
+                createdBy: currentUser.id,
+                isPaid: false,
+              },
+              include: {
+                product: true,
+                client: true,
+              },
+            })
+          )
+        );
 
         return salesRecords;
       },
@@ -302,7 +310,13 @@ export async function PUT(req: NextRequest) {
         validatedItems.push({ productId: Number(productId), qtyVal, extraVal, amountVal });
       }
 
-      // Execute atomic database transaction
+      // Consolidate new inventory decrements by productId
+      const newQtyMap = new Map<number, number>();
+      for (const item of validatedItems) {
+        newQtyMap.set(item.productId, (newQtyMap.get(item.productId) || 0) + item.qtyVal);
+      }
+
+      // Execute atomic database transaction with parallelized queries
       const updatedSales = await prisma.$transaction(async (tx) => {
         // 1. Fetch old sale records for originalBillNumber
         const oldSales = await tx.sales.findMany({
@@ -315,62 +329,58 @@ export async function PUT(req: NextRequest) {
 
         const wasPaid = oldSales[0]?.isPaid || false;
 
-        // 2. Revert inventory for all old sales
+        // 2. Revert inventory for all old sales in parallel
+        const oldQtyMap = new Map<number, number>();
         for (const oldSale of oldSales) {
-          await tx.product.update({
-            where: { id: oldSale.productId },
-            data: { inventory: { increment: oldSale.quantity } },
-          });
+          oldQtyMap.set(oldSale.productId, (oldQtyMap.get(oldSale.productId) || 0) + oldSale.quantity);
         }
+        await Promise.all(
+          Array.from(oldQtyMap.entries()).map(([pId, qty]) =>
+            tx.product.update({
+              where: { id: pId },
+              data: { inventory: { increment: qty } },
+            })
+          )
+        );
 
         // 3. Delete old sales records
         await tx.sales.deleteMany({
           where: { billNumber: originalBillNumber },
         });
 
-        // 4. Check new inventory & deduct inventory & create new sales records
-        const newSalesRecords = [];
-        for (const { productId, qtyVal, extraVal, amountVal } of validatedItems) {
-          const product = await tx.product.findUnique({
-            where: { id: productId },
-          });
+        // 4. Deduct new inventory in parallel
+        await Promise.all(
+          Array.from(newQtyMap.entries()).map(([pId, qty]) =>
+            tx.product.update({
+              where: { id: pId },
+              data: { inventory: { decrement: qty } },
+            })
+          )
+        );
 
-          if (!product) {
-            throw new Error(`Product with ID ${productId} not found`);
-          }
-
-          if (product.inventory < qtyVal) {
-            throw new Error(`Insufficient stock for '${product.name}'. Available: ${product.inventory}`);
-          }
-
-          // Deduct inventory
-          await tx.product.update({
-            where: { id: productId },
-            data: { inventory: { decrement: qtyVal } },
-          });
-
-          // Create Sale record
-          const sale = await tx.sales.create({
-            data: {
-              date: date ? new Date(date) : new Date(),
-              billNumber,
-              productId,
-              quantity: qtyVal,
-              clientId: Number(clientId),
-              amount: amountVal,
-              extraCharges: extraVal,
-              createdBy: currentUser.id,
-              isPaid: wasPaid,
-              receivedAmount: wasPaid ? (amountVal + extraVal) : 0,
-            },
-            include: {
-              product: true,
-              client: true,
-            },
-          });
-
-          newSalesRecords.push(sale);
-        }
+        // 5. Create new sales records in parallel
+        const newSalesRecords = await Promise.all(
+          validatedItems.map(({ productId, qtyVal, extraVal, amountVal }) =>
+            tx.sales.create({
+              data: {
+                date: date ? new Date(date) : new Date(),
+                billNumber,
+                productId,
+                quantity: qtyVal,
+                clientId: Number(clientId),
+                amount: amountVal,
+                extraCharges: extraVal,
+                createdBy: currentUser.id,
+                isPaid: wasPaid,
+                receivedAmount: wasPaid ? (amountVal + extraVal) : 0,
+              },
+              include: {
+                product: true,
+                client: true,
+              },
+            })
+          )
+        );
 
         return newSalesRecords;
       }, { maxWait: 10000, timeout: 30000 });
@@ -733,24 +743,25 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Sale record(s) not found' }, { status: 404 });
     }
 
-    // Run transaction: revert product inventory & delete sale records
+    // Run transaction with parallelized stock increments & bulk deletion
     await prisma.$transaction(async (tx) => {
+      const revertQtyMap = new Map<number, number>();
       for (const rec of recordsToDelete) {
-        // Revert product inventory
-        await tx.product.update({
-          where: { id: rec.productId },
-          data: {
-            inventory: {
-              increment: rec.quantity
-            }
-          }
-        });
-
-        // Delete sale
-        await tx.sales.delete({
-          where: { id: rec.id }
-        });
+        revertQtyMap.set(rec.productId, (revertQtyMap.get(rec.productId) || 0) + rec.quantity);
       }
+
+      await Promise.all(
+        Array.from(revertQtyMap.entries()).map(([pId, qty]) =>
+          tx.product.update({
+            where: { id: pId },
+            data: { inventory: { increment: qty } },
+          })
+        )
+      );
+
+      await tx.sales.deleteMany({
+        where: { id: { in: recordsToDelete.map((r) => r.id) } },
+      });
     }, { maxWait: 10000, timeout: 30000 });
 
     // Create Audit Log
