@@ -128,7 +128,7 @@ export async function POST(req: NextRequest) {
       });
 
       return { sale, ledgerEntry };
-    });
+    }, { maxWait: 10000, timeout: 30000 });
 
     // Auto-sync payment allocations across all bills for this client
     await syncClientPayments(parsedClientId);

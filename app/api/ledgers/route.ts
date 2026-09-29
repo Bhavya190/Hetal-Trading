@@ -190,7 +190,7 @@ export async function POST(req: NextRequest) {
       });
 
       return ledgerEntry;
-    });
+    }, { maxWait: 10000, timeout: 30000 });
 
     return NextResponse.json({
       message: 'Ledger entry recorded successfully',

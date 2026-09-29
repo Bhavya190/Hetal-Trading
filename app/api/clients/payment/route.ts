@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
       });
 
       return { ledgerEntry, remainingPayment };
-    });
+    }, { maxWait: 10000, timeout: 30000 });
 
     // Trigger full FIFO payment sync across all sales for this client
     await syncClientPayments(Number(clientId));

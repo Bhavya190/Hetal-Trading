@@ -199,7 +199,7 @@ export async function POST(req: NextRequest) {
 
         return salesRecords;
       },
-      { timeout: 30000 } // 30 second timeout as safety net for large batches
+      { maxWait: 10000, timeout: 30000 }
     );
 
     // Create Audit Log
@@ -373,7 +373,7 @@ export async function PUT(req: NextRequest) {
         }
 
         return newSalesRecords;
-      }, { timeout: 30000 });
+      }, { maxWait: 10000, timeout: 30000 });
 
       // Create Audit Log
       await prisma.auditLog.create({
@@ -522,7 +522,7 @@ export async function PUT(req: NextRequest) {
         }
 
         return saleRecord;
-      }, { timeout: 15000 });
+      }, { maxWait: 10000, timeout: 30000 });
 
       // Audit Log
       await prisma.auditLog.create({
@@ -661,7 +661,7 @@ export async function PUT(req: NextRequest) {
             }
           }
         }
-      });
+      }, { maxWait: 10000, timeout: 30000 });
 
       // Recalculate payment sync for all affected client IDs ONCE
       const clientIds = Array.from(new Set(existingSales.map((s) => s.clientId)));
@@ -751,7 +751,7 @@ export async function DELETE(req: NextRequest) {
           where: { id: rec.id }
         });
       }
-    });
+    }, { maxWait: 10000, timeout: 30000 });
 
     // Create Audit Log
     await prisma.auditLog.create({
