@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
+import { parseDateAsNoonUtc } from '@/lib/dateUtils';
 
 let isColumnChecked = false;
 
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest) {
         pQtyMap.set(Number(productId), (pQtyMap.get(Number(productId)) || 0) + qtyVal);
 
         purchaseDataToCreate.push({
-          date: date ? new Date(date) : new Date(),
+          date: date ? parseDateAsNoonUtc(date) : new Date(),
           productId: Number(productId),
           vendorId: Number(vendorId),
           quantity: qtyVal,
@@ -175,7 +176,7 @@ export async function POST(req: NextRequest) {
       // 2. Create purchase record
       const purchaseRecord = await (tx.purchase as any).create({
         data: {
-          date: date ? new Date(date) : new Date(),
+          date: date ? parseDateAsNoonUtc(date) : new Date(),
           productId: Number(productId),
           vendorId: Number(vendorId),
           quantity: qtyVal,
@@ -357,7 +358,7 @@ export async function PUT(req: NextRequest) {
         incMap.set(pId, (incMap.get(pId) || 0) + qtyVal);
 
         purchaseDataToCreate.push({
-          date: date ? new Date(date) : new Date(),
+          date: date ? parseDateAsNoonUtc(date) : new Date(),
           productId: pId,
           vendorId: Number(vendorId || body.vendorId),
           quantity: qtyVal,
@@ -471,7 +472,7 @@ export async function PUT(req: NextRequest) {
       const record = await (tx.purchase as any).update({
         where: { id: Number(id) },
         data: {
-          date: date ? new Date(date) : new Date(),
+          date: date ? parseDateAsNoonUtc(date) : new Date(),
           productId: Number(productId),
           vendorId: Number(vendorId),
           quantity: qtyVal,

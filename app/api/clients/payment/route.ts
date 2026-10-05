@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
 import { syncClientPayments } from '@/lib/paymentSync';
+import { parseDateAsNoonUtc } from '@/lib/dateUtils';
 
 export async function POST(req: NextRequest) {
   try {
@@ -105,7 +106,7 @@ export async function POST(req: NextRequest) {
           clientId: Number(clientId),
           amount: paymentAmount,
           department,
-          date: date ? new Date(date) : new Date(),
+          date: date ? parseDateAsNoonUtc(date) : new Date(),
           summary: generatedSummary,
           createdBy: currentUser.id,
         },
@@ -120,7 +121,7 @@ export async function POST(req: NextRequest) {
             clientId: Number(clientId),
             clientName: client.name,
             paymentAmount,
-            date: date ? new Date(date) : new Date(),
+            date: date ? parseDateAsNoonUtc(date) : new Date(),
             summary: summary || '',
           },
         },

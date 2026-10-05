@@ -9,6 +9,7 @@ import { usePathname } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { formatCurrency, formatAmount } from '@/lib/formatters';
 import { exportProductsToExcel } from '@/lib/excelExport';
+import { getTodayDateString, toYYYYMMDD, formatDate, formatDateShort } from '@/lib/dateUtils';
 import { 
   FiPlus, 
   FiLoader, 
@@ -83,7 +84,7 @@ function MarketingDashboard() {
     amount: '',
     paymentType: 'Cash' as 'Cash' | 'Bank Transfer' | 'UPI',
     department: 'RE' as 'RE' | 'PHD',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayDateString(),
     summary: '',
     targetBillNumber: '',
   });
@@ -264,7 +265,7 @@ function MarketingDashboard() {
         amount: '',
         paymentType: 'Cash',
         department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE',
-        date: new Date().toISOString().split('T')[0],
+        date: getTodayDateString(),
         summary: '',
         targetBillNumber: '',
       });
@@ -345,7 +346,7 @@ function MarketingDashboard() {
       `*Patel Home Decore Invoice*\n` +
       `--------------------------------\n` +
       `*Bill Number:* ${sale.billNumber}\n` +
-      `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
+      `*Date:* ${formatDate(sale.date)}\n` +
       `*Client:* ${sale.client.name}\n` +
       `*Mobile:* ${sale.client.mobileNumber}\n` +
       `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
@@ -376,7 +377,7 @@ function MarketingDashboard() {
       totalDues += s.isPaid ? 0 : invoiceTotal;
       const statusSymbol = s.isPaid ? '✅ PAID' : `❌ DUE (${days} days elapsed)`;
       statementText += 
-        `• *Bill #${s.billNumber}* (${new Date(s.date).toLocaleDateString()}):\n` +
+        `• *Bill #${s.billNumber}* (${formatDate(s.date)}):\n` +
         `  Product: ${s.product.name}\n` +
         `  Qty: ${s.quantity} ${s.product.unit}\n` +
         `  Total: ₹${Math.round(invoiceTotal)} (${statusSymbol})\n\n`;
@@ -406,7 +407,7 @@ function MarketingDashboard() {
       const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
       return {
         'Bill Number': s.billNumber,
-        'Date': new Date(s.date).toLocaleDateString(),
+        'Date': formatDate(s.date),
         'Customer Name': selectedClientForBills.name,
         'Product': s.product.name,
         'Serial No.': s.product.serial_number || '',
@@ -614,7 +615,7 @@ function MarketingDashboard() {
                           <div>
                             <div className="text-xs font-bold text-zinc-800">Bill #{sale.billNumber} &bull; {sale.client.name}</div>
                             <span className="text-[10px] text-zinc-400 font-mono mt-0.5 block">
-                              Date: {new Date(sale.date).toLocaleDateString()}
+                              Date: {formatDate(sale.date)}
                             </span>
                           </div>
                           <div className="text-right">
@@ -1101,7 +1102,7 @@ function MarketingDashboard() {
                           amount: '',
                           paymentType: 'Cash',
                           department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE',
-                          date: new Date().toISOString().split('T')[0],
+                          date: getTodayDateString(),
                           summary: '',
                           targetBillNumber: '',
                         });
@@ -1307,7 +1308,7 @@ function MarketingDashboard() {
                                 #{sale.billNumber}
                               </td>
                               <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
-                                {new Date(sale.date).toLocaleDateString()}
+                                {formatDate(sale.date)}
                               </td>
                               <td className="px-3 py-2 font-medium text-zinc-700">
                                 <div>{sale.product.name}</div>
@@ -1424,11 +1425,7 @@ function MarketingDashboard() {
                           {creditLedgers.map((item: any) => (
                             <tr key={item.id} className="hover:bg-zinc-50/10 transition-colors">
                               <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
-                                {new Date(item.date).toLocaleDateString('en-IN', {
-                                  year: 'numeric',
-                                  month: 'short',
-                                  day: 'numeric'
-                                })}
+                                {formatDateShort(item.date)}
                               </td>
                               <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">
                                 #PAY-{item.id}
@@ -1453,7 +1450,7 @@ function MarketingDashboard() {
                                       setEditPaymentForm({
                                         id: item.id,
                                         amount: String(item.amount),
-                                        date: item.date ? new Date(item.date).toISOString().split('T')[0] : '',
+                                        date: item.date ? toYYYYMMDD(item.date) : '',
                                         summary: item.summary || '',
                                         department: item.department || 'RE',
                                       });

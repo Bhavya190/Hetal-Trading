@@ -12,6 +12,7 @@ import { usePathname } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { formatCurrency, formatAmount } from '@/lib/formatters';
 import { exportCustomerDuesToExcel, exportProductsToExcel } from '@/lib/excelExport';
+import { getTodayDateString, toYYYYMMDD, formatDate, formatDateShort } from '@/lib/dateUtils';
 import { 
   FiPlus, 
   FiLoader, 
@@ -280,7 +281,7 @@ function AdminDashboard() {
     amount: '',
     paymentType: 'Cash' as 'Cash' | 'Bank Transfer' | 'UPI',
     department: 'RE' as 'RE' | 'PHD',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayDateString(),
     summary: '',
     targetBillNumber: '',
   });
@@ -352,7 +353,7 @@ function AdminDashboard() {
   ]);
   const [billingError, setBillingError] = useState('');
   const [invoiceSales, setInvoiceSales] = useState<any[] | null>(null);
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(() => getTodayDateString());
 
   // Edit Sale modal states
   const [isEditSaleModalOpen, setIsEditSaleModalOpen] = useState(false);
@@ -391,7 +392,7 @@ function AdminDashboard() {
     vendorId: '',
     amount: '',
     paymentType: 'Cash' as 'Cash' | 'Bank Transfer' | 'UPI' | 'Cheque',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayDateString(),
     summary: '',
   });
   const [vendorPaymentError, setVendorPaymentError] = useState('');
@@ -426,7 +427,7 @@ function AdminDashboard() {
   const [editingPurchase, setEditingPurchase] = useState<any | null>(null);
   const [isEditPurchaseModalOpen, setIsEditPurchaseModalOpen] = useState(false);
   const [purchaseCommonForm, setPurchaseCommonForm] = useState({
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayDateString(),
     vendorId: '',
   });
   const [purchaseItems, setPurchaseItems] = useState<PurchaseFormItem[]>([createEmptyPurchaseItem()]);
@@ -764,7 +765,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
       queryClient.invalidateQueries({ queryKey: ['ledgers'] });
       setPaymentSuccess('Payment recorded and allocated successfully!');
-      setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE', date: new Date().toISOString().split('T')[0], summary: '', targetBillNumber: '' });
+      setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE', date: getTodayDateString(), summary: '', targetBillNumber: '' });
       setPaymentError('');
       setTimeout(() => {
         setPaymentSuccess('');
@@ -830,7 +831,7 @@ function AdminDashboard() {
       setBillingClientId('');
       setBillNumber('');
       setBillExtraCharges(0);
-      setSelectedDate(new Date().toISOString().split('T')[0]);
+      setSelectedDate(getTodayDateString());
       setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
       setBillingError('');
     },
@@ -1072,7 +1073,7 @@ function AdminDashboard() {
     setBillNumber(targetBillNumber);
     setBillingClientId(mainSale.clientId.toString());
     if (mainSale.date) {
-      setSelectedDate(new Date(mainSale.date).toISOString().split('T')[0]);
+      setSelectedDate(toYYYYMMDD(mainSale.date));
     }
     if (mainSale.product?.productFrom) {
       setBillingDept(mainSale.product.productFrom as 'RE' | 'PHD');
@@ -1210,7 +1211,7 @@ function AdminDashboard() {
   const handleEditPurchaseGroup = (group: GroupedPurchase) => {
     setEditingPurchase(group);
     setPurchaseCommonForm({
-      date: group.date ? new Date(group.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      date: group.date ? toYYYYMMDD(group.date) : getTodayDateString(),
       vendorId: group.vendorId.toString(),
     });
     setPurchaseItems(
@@ -1476,7 +1477,7 @@ function AdminDashboard() {
       `*Patel Home Decore Invoice*\n` +
       `--------------------------------\n` +
       `*Bill Number:* ${sale.billNumber}\n` +
-      `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
+      `*Date:* ${formatDate(sale.date)}\n` +
       `*Client:* ${sale.client.name}\n` +
       `*Mobile:* ${sale.client.mobileNumber}\n` +
       `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
@@ -1520,7 +1521,7 @@ function AdminDashboard() {
         const totalDebit = s.amount + s.extraCharges;
         const outstanding = Math.max(0, totalDebit - effectiveReceived);
         statementText += 
-          `• *Bill #${s.billNumber}* (${new Date(s.date).toLocaleDateString()}): ₹${outstanding.toFixed(2)} DUE (${days} days overdue)\n`;
+          `• *Bill #${s.billNumber}* (${formatDate(s.date)}): ₹${outstanding.toFixed(2)} DUE (${days} days overdue)\n`;
       });
       if (clientSales.filter(s => !s.isPaid).length > 5) {
         statementText += `• ...and ${clientSales.filter(s => !s.isPaid).length - 5} more.\n`;
@@ -1582,7 +1583,7 @@ function AdminDashboard() {
         const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
         const effectiveReceived = s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0);
         aoa.push([
-          new Date(s.date).toLocaleDateString(),
+          formatDate(s.date),
           s.billNumber,
           s.product?.name || '',
           s.quantity,
@@ -1612,7 +1613,7 @@ function AdminDashboard() {
     if (filteredClientLedgers.length > 0) {
       filteredClientLedgers.forEach((l: any) => {
         aoa.push([
-          new Date(l.date).toLocaleDateString(),
+          formatDate(l.date),
           new Date(l.date).toLocaleTimeString(),
           l.amount,
           l.summary || '',
@@ -1670,7 +1671,7 @@ function AdminDashboard() {
       const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
       return {
         'Bill Number': s.billNumber,
-        'Date': new Date(s.date).toLocaleDateString(),
+        'Date': formatDate(s.date),
         'Customer Name': s.client.name,
         'Product': s.product.name,
         'Serial No.': s.product.serial_number || '',
@@ -2692,7 +2693,7 @@ function AdminDashboard() {
                             {isBulk ? <span className="text-zinc-400 font-normal">-</span> : group.billNumber}
                           </td>
                           <td className="px-3 py-2 text-zinc-450 text-xs align-top whitespace-nowrap">
-                            {new Date(group.date).toLocaleDateString()}
+                            {formatDate(group.date)}
                           </td>
                           <td className="px-3 py-2 font-bold text-zinc-900 align-top">{group.client?.name || 'N/A'}</td>
                           <td className="px-3 py-2 font-medium text-zinc-700 align-top">
@@ -3096,7 +3097,7 @@ function AdminDashboard() {
                   <div className="flex items-center space-x-4">
                     <button
                       onClick={() => {
-                        setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE', date: new Date().toISOString().split('T')[0], summary: '', targetBillNumber: '' });
+                        setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE', date: getTodayDateString(), summary: '', targetBillNumber: '' });
                         setPaymentError('');
                         setPaymentSuccess('');
                         setIsPaymentModalOpen(true);
@@ -3299,7 +3300,7 @@ function AdminDashboard() {
                                 {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `#${sale.billNumber}`}
                               </td>
                               <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
-                                {new Date(sale.date).toLocaleDateString()}
+                                {formatDate(sale.date)}
                               </td>
                               <td className="px-3 py-2 font-medium text-zinc-700">
                                 <div>{isBulk ? 'Bulk Monthly Sale' : sale.product.name}</div>
@@ -3449,7 +3450,7 @@ function AdminDashboard() {
                                       setEditPaymentForm({
                                         id: item.id,
                                         amount: String(item.amount),
-                                        date: item.date ? new Date(item.date).toISOString().split('T')[0] : '',
+                                        date: item.date ? toYYYYMMDD(item.date) : '',
                                         summary: item.summary || '',
                                         department: item.department || 'RE',
                                       });
@@ -4526,7 +4527,7 @@ function AdminDashboard() {
                     onClick={() => {
                       setEditingPurchase(null);
                       setPurchaseCommonForm({
-                        date: new Date().toISOString().split('T')[0],
+                        date: getTodayDateString(),
                         vendorId: '',
                       });
                       setPurchaseVendorSearch('');
@@ -4643,7 +4644,7 @@ function AdminDashboard() {
                         filteredPurchasesTable.map((group) => (
                           <tr key={group.purchaseGroup} className="hover:bg-zinc-50/10 transition-colors">
                             <td className="px-4 py-3 text-xs font-semibold text-zinc-500 align-top">
-                              {new Date(group.date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                              {formatDateShort(group.date)}
                             </td>
                             <td className="px-4 py-3 align-top">
                               {group.items.length === 1 ? (
@@ -6897,7 +6898,7 @@ function AdminDashboard() {
                   Edit Purchase Order
                 </h4>
                 <p className="text-xs text-zinc-400 mt-0.5 font-medium">
-                  Supplier: <span className="font-bold text-zinc-700">{editingPurchase.vendor?.name}</span> &bull; Recorded Date: {new Date(editingPurchase.date).toLocaleDateString()}
+                  Supplier: <span className="font-bold text-zinc-700">{editingPurchase.vendor?.name}</span> &bull; Recorded Date: {formatDate(editingPurchase.date)}
                 </p>
               </div>
               <button

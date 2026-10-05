@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { formatCurrency } from '@/lib/formatters';
+import { formatDateShort } from '@/lib/dateUtils';
 import { 
   FiPlus, 
   FiLoader, 
@@ -213,11 +214,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                 {filteredLedgers.map((item) => (
                   <tr key={item.id} className="hover:bg-zinc-50/10 transition-colors">
                     <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
-                      {new Date(item.date).toLocaleDateString('en-IN', {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric'
-                      })}
+                      {formatDateShort(item.date)}
                     </td>
                     <td className="px-3 py-2 font-bold text-zinc-900">{item.client.name}</td>
                     <td className="px-3 py-2 text-center">

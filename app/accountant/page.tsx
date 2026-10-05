@@ -11,6 +11,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { formatCurrency, formatAmount } from '@/lib/formatters';
 import { exportCustomerDuesToExcel, exportProductsToExcel } from '@/lib/excelExport';
+import { getTodayDateString, toYYYYMMDD, formatDate, formatDateShort } from '@/lib/dateUtils';
 import {
   FiFileText,
   FiBox,
@@ -82,7 +83,7 @@ function AccountantDashboard() {
   }, [pathname]);
   
   const [billingDept, setBillingDept] = useState<'RE' | 'PHD'>('RE');
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(() => getTodayDateString());
   
   // Daily Entry & Edit Sale States
   const [isDailyEntryModalOpen, setIsDailyEntryModalOpen] = useState(false);
@@ -207,7 +208,7 @@ function AccountantDashboard() {
     amount: '',
     paymentType: 'Cash' as 'Cash' | 'Bank Transfer' | 'UPI',
     department: 'RE' as 'RE' | 'PHD',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayDateString(),
     summary: '',
     targetBillNumber: '',
   });
@@ -457,7 +458,7 @@ function AccountantDashboard() {
         amount: '',
         paymentType: 'Cash',
         department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE',
-        date: new Date().toISOString().split('T')[0],
+        date: getTodayDateString(),
         summary: '',
         targetBillNumber: '',
       });
@@ -589,7 +590,7 @@ function AccountantDashboard() {
     setBillNumber(targetBillNumber);
     setBillingClientId(mainSale.clientId.toString());
     if (mainSale.date) {
-      setSelectedDate(new Date(mainSale.date).toISOString().split('T')[0]);
+      setSelectedDate(toYYYYMMDD(mainSale.date));
     }
     if (mainSale.product?.productFrom) {
       setBillingDept(mainSale.product.productFrom as 'RE' | 'PHD');
@@ -813,7 +814,7 @@ function AccountantDashboard() {
       const days = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
       return {
         'Bill Number': s.billNumber,
-        'Date': new Date(s.date).toLocaleDateString(),
+        'Date': formatDate(s.date),
         'Customer Name': s.client.name,
         'Mobile Number': s.client.mobileNumber,
         'Product': s.product.name,
@@ -846,7 +847,7 @@ function AccountantDashboard() {
       `*Patel Home Decore Invoice*\n` +
       `--------------------------------\n` +
       `*Bill Number:* ${sale.billNumber}\n` +
-      `*Date:* ${new Date(sale.date).toLocaleDateString()}\n` +
+      `*Date:* ${formatDate(sale.date)}\n` +
       `*Customer:* ${sale.client.name}\n` +
       `*Mobile:* ${sale.client.mobileNumber}\n` +
       `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
@@ -891,7 +892,7 @@ function AccountantDashboard() {
         const totalDebit = s.amount + s.extraCharges;
         const outstanding = Math.max(0, totalDebit - effectiveReceived);
         statementText += 
-          `• *Bill #${s.billNumber}* (${new Date(s.date).toLocaleDateString()}): ₹${outstanding.toFixed(2)} DUE (${days} days)\n`;
+          `• *Bill #${s.billNumber}* (${formatDate(s.date)}): ₹${outstanding.toFixed(2)} DUE (${days} days)\n`;
       });
       if (clientSales.filter(s => !s.isPaid).length > 5) {
         statementText += `• ...and ${clientSales.filter(s => !s.isPaid).length - 5} more.\n`;
@@ -954,7 +955,7 @@ function AccountantDashboard() {
         const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
         const effectiveReceived = s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0);
         aoa.push([
-          new Date(s.date).toLocaleDateString(),
+          formatDate(s.date),
           s.billNumber,
           s.product?.name || '',
           s.quantity,
@@ -984,7 +985,7 @@ function AccountantDashboard() {
     if (filteredClientLedgers.length > 0) {
       filteredClientLedgers.forEach((l: any) => {
         aoa.push([
-          new Date(l.date).toLocaleDateString(),
+          formatDate(l.date),
           new Date(l.date).toLocaleTimeString(),
           l.amount,
           l.summary || '',
@@ -1375,7 +1376,7 @@ function AccountantDashboard() {
                           <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">
                             {isBulk ? <span className="text-zinc-400 font-normal">-</span> : sale.billNumber}
                           </td>
-                          <td className="px-3 py-2 text-zinc-450 text-xs">{new Date(sale.date).toLocaleDateString()}</td>
+                          <td className="px-3 py-2 text-zinc-450 text-xs">{formatDate(sale.date)}</td>
                           <td className="px-3 py-2 font-bold text-zinc-900">{sale.client.name}</td>
                           <td className="px-3 py-2 font-medium text-zinc-700">
                             {isBulk ? 'Bulk Monthly Sale' : sale.product.name} ({sale.product.productFrom})
@@ -2173,7 +2174,7 @@ function AccountantDashboard() {
                   <div className="flex items-center space-x-4">
                     <button
                       onClick={() => {
-                        setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE', date: new Date().toISOString().split('T')[0], summary: '', targetBillNumber: '' });
+                        setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE', date: getTodayDateString(), summary: '', targetBillNumber: '' });
                         setPaymentError('');
                         setPaymentSuccess('');
                         setIsPaymentModalOpen(true);
@@ -2376,7 +2377,7 @@ function AccountantDashboard() {
                                 {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `#${sale.billNumber}`}
                               </td>
                               <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
-                                {new Date(sale.date).toLocaleDateString()}
+                                {formatDate(sale.date)}
                               </td>
                               <td className="px-3 py-2 font-medium text-zinc-700">
                                 <div>{isBulk ? 'Bulk Monthly Sale' : sale.product.name}</div>
@@ -2504,11 +2505,7 @@ function AccountantDashboard() {
                           {creditLedgers.map((item: any) => (
                             <tr key={item.id} className="hover:bg-zinc-50/10 transition-colors">
                               <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
-                                {new Date(item.date).toLocaleDateString('en-IN', {
-                                  year: 'numeric',
-                                  month: 'short',
-                                  day: 'numeric'
-                                })}
+                                {formatDateShort(item.date)}
                               </td>
                               <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">
                                 #PAY-{item.id}
@@ -2533,7 +2530,7 @@ function AccountantDashboard() {
                                       setEditPaymentForm({
                                         id: item.id,
                                         amount: String(item.amount),
-                                        date: item.date ? new Date(item.date).toISOString().split('T')[0] : '',
+                                        date: item.date ? toYYYYMMDD(item.date) : '',
                                         summary: item.summary || '',
                                         department: item.department || 'RE',
                                       });

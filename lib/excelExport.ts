@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { formatDate } from './dateUtils';
 
 /**
  * Downloads an ExcelJS workbook in the browser.
@@ -347,7 +348,7 @@ export async function exportLedgerReportExcel(
       const outstanding = Math.max(0, totalDebit - effectiveReceived);
 
       const dRow = worksheet.addRow([
-        new Date(s.date).toLocaleDateString(),
+        formatDate(s.date),
         s.billNumber,
         s.product?.name || '',
         s.quantity,
@@ -426,7 +427,7 @@ export async function exportLedgerReportExcel(
   if (filteredClientLedgers.length > 0) {
     filteredClientLedgers.forEach((l) => {
       const cRow = worksheet.addRow([
-        new Date(l.date).toLocaleDateString(),
+        formatDate(l.date),
         new Date(l.date).toLocaleTimeString(),
         l.amount,
         l.summary || '-',
@@ -640,7 +641,7 @@ export async function exportInvoiceModalExcel(
 
   // Customer Info Banner
   const infoRow1 = worksheet.addRow(['Customer Name:', client.name, '', 'Mobile:', client.mobileNumber]);
-  const infoRow2 = worksheet.addRow(['Address:', client.address || '-', '', 'Invoice Date:', items[0] ? new Date(items[0].date).toLocaleDateString() : '-']);
+  const infoRow2 = worksheet.addRow(['Address:', client.address || '-', '', 'Invoice Date:', items[0] ? formatDate(items[0].date) : '-']);
   infoRow1.height = 22;
   infoRow2.height = 22;
 
@@ -680,7 +681,7 @@ export async function exportInvoiceModalExcel(
   items.forEach((item) => {
     const itemTotal = (item.amount || (item.quantity * item.product.purchasePrice)) + item.extraCharges;
     const addedRow = worksheet.addRow([
-      new Date(item.date).toLocaleDateString(),
+      formatDate(item.date),
       billNumber,
       client.name,
       client.mobileNumber,

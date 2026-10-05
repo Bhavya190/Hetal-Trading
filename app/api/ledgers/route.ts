@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
 import { syncClientPayments } from '@/lib/paymentSync';
+import { parseDateAsNoonUtc } from '@/lib/dateUtils';
 
 // GET list of ledger records
 export async function GET(req: NextRequest) {
@@ -103,7 +104,7 @@ export async function POST(req: NextRequest) {
           clientId: Number(clientId),
           amount: ledgerAmount,
           department,
-          date: date ? new Date(date) : new Date(),
+          date: date ? parseDateAsNoonUtc(date) : new Date(),
           summary: summary || '',
           createdBy: currentUser.id,
         },
@@ -182,7 +183,7 @@ export async function POST(req: NextRequest) {
             clientId: Number(clientId),
             clientName: client.name,
             amount: ledgerAmount,
-            date: date ? new Date(date) : new Date(),
+            date: date ? parseDateAsNoonUtc(date) : new Date(),
             summary: summary || '',
             allocatedSalesCount: updatedSalesCount,
           },
@@ -245,7 +246,7 @@ export async function PUT(req: NextRequest) {
       updateData.amount = ledgerAmount;
     }
     if (date) {
-      updateData.date = new Date(date);
+      updateData.date = parseDateAsNoonUtc(date);
     }
     if (summary !== undefined) {
       updateData.summary = summary;

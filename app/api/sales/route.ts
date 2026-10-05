@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
 import { syncClientPayments } from '@/lib/paymentSync';
+import { parseDateAsNoonUtc } from '@/lib/dateUtils';
 
 // GET list of sales
 export async function GET(req: NextRequest) {
@@ -171,7 +172,7 @@ export async function POST(req: NextRequest) {
 
     // Prepare sales data for fast bulk insertion
     const salesDataToCreate = validatedItems.map(({ productId, qtyVal, extraVal, amountVal }) => ({
-      date: date ? new Date(date) : new Date(),
+      date: date ? parseDateAsNoonUtc(date) : new Date(),
       billNumber,
       productId,
       quantity: qtyVal,
@@ -365,7 +366,7 @@ export async function PUT(req: NextRequest) {
 
         // 5. Bulk insert all new sale records in 1 single SQL query
         const salesDataToCreate = validatedItems.map(({ productId, qtyVal, extraVal, amountVal }) => ({
-          date: date ? new Date(date) : new Date(),
+          date: date ? parseDateAsNoonUtc(date) : new Date(),
           billNumber,
           productId,
           quantity: qtyVal,
@@ -480,7 +481,7 @@ export async function PUT(req: NextRequest) {
         const saleRecord = await tx.sales.update({
           where: { id: parsedSaleId },
           data: {
-            date: date ? new Date(date) : existingSale.date,
+            date: date ? parseDateAsNoonUtc(date) : existingSale.date,
             billNumber: billNumber || existingSale.billNumber,
             productId: parsedProductId,
             clientId: parsedClientId,
@@ -528,7 +529,7 @@ export async function PUT(req: NextRequest) {
                   clientId: parsedClientId,
                   department: newProduct.productFrom,
                   amount: Math.round(creditVal),
-                  date: date ? new Date(date) : new Date(),
+                  date: date ? parseDateAsNoonUtc(date) : new Date(),
                   summary: `mark as paid by ${roleStr} | Bill #${currentBillNum} (${newProduct.name})`,
                   createdBy: currentUser.id,
                 },

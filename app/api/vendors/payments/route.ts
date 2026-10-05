@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
+import { parseDateAsNoonUtc } from '@/lib/dateUtils';
 
 let isTableChecked = false;
 
@@ -119,7 +120,7 @@ export async function POST(req: NextRequest) {
           vendorId: Number(vendorId),
           amount: Math.round(paymentAmount),
           paymentType: paymentType || 'Cash',
-          date: date ? new Date(date) : new Date(),
+          date: date ? parseDateAsNoonUtc(date) : new Date(),
           summary: summary || '',
         },
       });
@@ -134,7 +135,7 @@ export async function POST(req: NextRequest) {
         Number(vendorId),
         Math.round(paymentAmount),
         paymentType || 'Cash',
-        date ? new Date(date) : new Date(),
+        date ? parseDateAsNoonUtc(date) : new Date(),
         summary || ''
       );
       payment = Array.isArray(rows) ? rows[0] : rows;
@@ -150,7 +151,7 @@ export async function POST(req: NextRequest) {
           vendorName: vendor.name,
           paymentAmount: Math.round(paymentAmount),
           paymentType: paymentType || 'Cash',
-          date: date ? new Date(date) : new Date(),
+          date: date ? parseDateAsNoonUtc(date) : new Date(),
           summary: summary || '',
         },
       },
