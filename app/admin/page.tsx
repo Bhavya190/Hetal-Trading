@@ -1212,17 +1212,23 @@ function AdminDashboard() {
       vendorId: group.vendorId.toString(),
     });
     setPurchaseItems(
-      group.items.map((item, index) => ({
-        id: String(index + 1),
-        productId: item.productId.toString(),
-        productSearch: item.product ? `${item.product.name} (#${item.product.serialNumber})` : '',
-        isDropdownOpen: false,
-        quantity: item.quantity.toString(),
-        discountPercent: (item.discountPercent || 0).toString(),
-        totalAmount: (item.totalAmount - (item.extraCharges || 0)).toString(),
-        extraCharges: (item.extraCharges || 0).toString(),
-        extraGstRate: 18,
-      }))
+      group.items.map((item, index) => {
+        const totalExtraWithGst = item.extraCharges || 0;
+        const extraBase = totalExtraWithGst > 0 ? Math.round(totalExtraWithGst / 1.18) : 0;
+        const prodSubtotal = Math.max(0, item.totalAmount - totalExtraWithGst);
+
+        return {
+          id: String(index + 1),
+          productId: item.productId.toString(),
+          productSearch: item.product ? `${item.product.name} (#${item.product.serialNumber})` : '',
+          isDropdownOpen: false,
+          quantity: item.quantity.toString(),
+          discountPercent: (item.discountPercent || 0).toString(),
+          totalAmount: prodSubtotal.toString(),
+          extraCharges: extraBase > 0 ? extraBase.toString() : '',
+          extraGstRate: 18,
+        };
+      })
     );
     if (group.items[0]?.product?.productFrom) {
       setPurchaseDept(group.items[0].product.productFrom);
@@ -1473,8 +1479,13 @@ function AdminDashboard() {
     if (!selectedClientForBills) return;
 
     const clientSales = clientInvoices;
+    const creditLedgersFiltered = clientLedgers.filter(
+      (l: any) => l.type === 'CREDIT' && (ledgerDeptTab === 'ALL' || l.department === ledgerDeptTab)
+    );
     const totalInvoiced = clientSales.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
-    const totalReceived = clientSales.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+    const totalReceivedFromLedgers = creditLedgersFiltered.reduce((sum: number, l: any) => sum + (l.amount || 0), 0);
+    const totalReceivedFromSales = clientSales.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+    const totalReceived = Math.max(totalReceivedFromLedgers, totalReceivedFromSales);
     const accountSummaryDue = Math.max(0, totalInvoiced - totalReceived);
 
     // Get up to 5 most recent unpaid bills for the summary
@@ -1522,8 +1533,13 @@ function AdminDashboard() {
 
     // Data preparation
     const clientSales = clientInvoices;
+    const creditLedgersFiltered = clientLedgers.filter(
+      (l: any) => l.type === 'CREDIT' && (ledgerDeptTab === 'ALL' || l.department === ledgerDeptTab)
+    );
     const totalInvoiced = clientSales.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
-    const totalReceived = clientSales.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+    const totalReceivedFromLedgers = creditLedgersFiltered.reduce((sum: number, l: any) => sum + (l.amount || 0), 0);
+    const totalReceivedFromSales = clientSales.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+    const totalReceived = Math.max(totalReceivedFromLedgers, totalReceivedFromSales);
     const accountSummaryDue = Math.max(0, totalInvoiced - totalReceived);
 
     const aoa: any[][] = [];
@@ -1882,8 +1898,13 @@ function AdminDashboard() {
     (Number(s.clientId) === Number(selectedClientForBills?.id) || Number(s.client?.id) === Number(selectedClientForBills?.id)) &&
     (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab)
   );
+  const creditLedgersFiltered = clientLedgers.filter(
+    (l: any) => l.type === 'CREDIT' && (ledgerDeptTab === 'ALL' || l.department === ledgerDeptTab)
+  );
   const totalInvoiced = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
-  const totalReceived = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+  const totalReceivedFromLedgers = creditLedgersFiltered.reduce((sum: number, l: any) => sum + (l.amount || 0), 0);
+  const totalReceivedFromSales = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+  const totalReceived = Math.max(totalReceivedFromLedgers, totalReceivedFromSales);
   const totalDuePayment = Math.max(0, totalInvoiced - totalReceived);
 
   // Bulk processing check
@@ -6546,9 +6567,9 @@ function AdminDashboard() {
           client={selectedClientForBills}
           sales={clientInvoices}
           ledgers={clientLedgers}
-          totalInvoiced={clientInvoices.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0)}
-          totalReceived={clientInvoices.reduce((sum, s) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0)}
-          totalDuePayment={clientInvoices.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0) - clientInvoices.reduce((sum, s) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0)}
+          totalInvoiced={totalInvoiced}
+          totalReceived={totalReceived}
+          totalDuePayment={totalDuePayment}
           department={ledgerDeptTab !== 'ALL' ? ledgerDeptTab : undefined}
           allowEditBank={true}
           onClose={() => setIsLedgerReportModalOpen(false)}
@@ -7036,6 +7057,86 @@ function AdminDashboard() {
                           />
                         </div>
                       </div>
+
+                      {/* Extra Charges (₹) & Extra GST */}
+                      <div className="grid grid-cols-2 gap-3 mt-3">
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">
+                            Extra Charges (₹) <span className="text-zinc-400 font-normal lowercase">(freight/packing)</span>
+                          </label>
+                          <input
+                            type="number"
+                            step="any"
+                            value={item.extraCharges}
+                            onChange={(e) => updatePurchaseItem(item.id, { extraCharges: e.target.value })}
+                            placeholder="0"
+                            className="w-full px-3 py-2 border border-amber-200 rounded-xl text-xs font-bold text-zinc-900 bg-amber-50/20 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-colors"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">
+                            Extra GST
+                          </label>
+                          <select
+                            value={item.extraGstRate}
+                            onChange={(e) => updatePurchaseItem(item.id, { extraGstRate: Number(e.target.value) })}
+                            className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs font-bold text-zinc-800 bg-white cursor-pointer"
+                          >
+                            <option value={0}>0% GST</option>
+                            <option value={5}>5% GST</option>
+                            <option value={18}>18% GST</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Live Item Calculation Summary */}
+                      {(() => {
+                        const qty = Number(item.quantity) || 0;
+                        const totalPaidInput = Number(item.totalAmount) || 0;
+                        const discPercent = Number(item.discountPercent) || 0;
+                        const extraBase = Number(item.extraCharges) || 0;
+                        const extraGstRate = Number(item.extraGstRate) || 0;
+                        const extraGstAmount = extraBase * (extraGstRate / 100);
+                        const totalExtraWithGst = extraBase + extraGstAmount;
+                        const itemTotalWithExtra = totalPaidInput + totalExtraWithGst;
+
+                        if (totalPaidInput <= 0 && extraBase <= 0) return null;
+
+                        const gstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                        const rawBase = selProd ? (qty * selProd.purchasePrice) : (totalPaidInput / (1 + (gstRate / 100)));
+                        const discAmount = rawBase * (discPercent / 100);
+                        const productGstAmount = selProd ? (Math.max(0, rawBase - discAmount) * (gstRate / 100)) : (totalPaidInput - Math.max(0, rawBase - discAmount));
+
+                        return (
+                          <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-2.5 text-[11px] space-y-1 font-semibold text-zinc-800 mt-3">
+                            <div className="flex justify-between text-zinc-600">
+                              <span>Item Base (excl. GST):</span>
+                              <span className="font-mono font-bold text-zinc-900">₹{rawBase.toFixed(2)}</span>
+                            </div>
+                            {discPercent > 0 && (
+                              <div className="flex justify-between text-emerald-600 font-bold">
+                                <span>Discount ({discPercent}%):</span>
+                                <span className="font-mono">- ₹{discAmount.toFixed(2)}</span>
+                              </div>
+                            )}
+                            <div className="flex justify-between text-emerald-700">
+                              <span>Item GST ({gstRate}%):</span>
+                              <span className="font-mono font-bold">+ ₹{productGstAmount.toFixed(2)}</span>
+                            </div>
+                            {extraBase > 0 && (
+                              <div className="flex justify-between text-amber-700">
+                                <span>Extra (inc. GST):</span>
+                                <span className="font-mono font-bold">+ ₹{totalExtraWithGst.toFixed(2)}</span>
+                              </div>
+                            )}
+                            <div className="flex justify-between text-indigo-950 font-bold pt-1 border-t border-indigo-200">
+                              <span>Item Subtotal Total:</span>
+                              <span className="font-mono text-indigo-700">₹{itemTotalWithExtra.toFixed(2)}</span>
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
                 })}
@@ -7046,7 +7147,13 @@ function AdminDashboard() {
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Total Purchase Order Value</span>
                   <span className="text-xl font-black text-zinc-900 font-mono">
-                    ₹ {purchaseItems.reduce((acc, curr) => acc + (Number(curr.totalAmount) || 0), 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    ₹ {purchaseItems.reduce((acc, curr) => {
+                      const baseAmt = Number(curr.totalAmount) || 0;
+                      const extraBase = Number(curr.extraCharges) || 0;
+                      const extraGstRate = Number(curr.extraGstRate) || 0;
+                      const totalExtraWithGst = extraBase * (1 + extraGstRate / 100);
+                      return acc + baseAmt + totalExtraWithGst;
+                    }, 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="flex space-x-3">

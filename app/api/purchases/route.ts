@@ -76,10 +76,10 @@ export async function POST(req: NextRequest) {
       const pQtyMap = new Map<number, number>();
       for (const item of body.items) {
         const { date, productId, vendorId, quantity, totalAmount } = item;
-        const extraChargesVal = Math.round(Number(item.extraCharges)) || 0;
+        const extraChargesVal = Number(item.extraCharges) || 0;
         const discountPercentVal = Number(item.discountPercent) || 0;
         const qtyVal = Number(quantity);
-        const amountVal = Math.round(Number(totalAmount));
+        const amountVal = Number(totalAmount);
 
         if (!productId || !vendorId || isNaN(qtyVal) || qtyVal <= 0 || isNaN(amountVal) || amountVal < 0) {
           throw new Error('Invalid item details: Product, Vendor, Quantity (>0), and Total Amount are required');
@@ -134,12 +134,12 @@ export async function POST(req: NextRequest) {
     }
 
     const { date, productId, vendorId, quantity, totalAmount } = body;
-    const extraChargesVal = Math.round(Number(body.extraCharges)) || 0;
+    const extraChargesVal = Number(body.extraCharges) || 0;
     const discountPercentVal = Number(body.discountPercent) || 0;
     const groupCode = body.purchaseGroup || `pg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
     const qtyVal = Number(quantity);
-    const amountVal = Math.round(Number(totalAmount));
+    const amountVal = Number(totalAmount);
 
     if (!productId || !vendorId || isNaN(qtyVal) || qtyVal <= 0 || isNaN(amountVal) || amountVal < 0) {
       return NextResponse.json(
@@ -344,10 +344,10 @@ export async function PUT(req: NextRequest) {
       const incMap = new Map<number, number>();
       for (const item of body.items) {
         const { productId, quantity, totalAmount } = item;
-        const extraChargesVal = Math.round(Number(item.extraCharges)) || 0;
+        const extraChargesVal = Number(item.extraCharges) || 0;
         const discountPercentVal = Number(item.discountPercent) || 0;
         const qtyVal = Number(quantity);
-        const amountVal = Math.round(Number(totalAmount));
+        const amountVal = Number(totalAmount);
 
         if (!productId || isNaN(qtyVal) || qtyVal <= 0 || isNaN(amountVal) || amountVal < 0) {
           throw new Error('Invalid item details: Product, Quantity (>0), and Total Amount are required');
@@ -423,11 +423,11 @@ export async function PUT(req: NextRequest) {
 
     // Single item update fallback
     const { id, date, productId, vendorId, quantity, totalAmount } = body;
-    const extraChargesVal = Math.round(Number(body.extraCharges)) || 0;
+    const extraChargesVal = Number(body.extraCharges) || 0;
     const discountPercentVal = Number(body.discountPercent) || 0;
 
     const qtyVal = Number(quantity);
-    const amountVal = Math.round(Number(totalAmount));
+    const amountVal = Number(totalAmount);
 
     if (!id || !productId || !vendorId || isNaN(qtyVal) || qtyVal <= 0 || isNaN(amountVal) || amountVal < 0) {
       return NextResponse.json(

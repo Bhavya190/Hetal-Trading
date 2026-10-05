@@ -192,6 +192,9 @@ export async function POST(req: NextRequest) {
       return ledgerEntry;
     }, { maxWait: 10000, timeout: 30000 });
 
+    // Sync client payments to update invoice allocations consistently
+    await syncClientPayments(Number(clientId));
+
     return NextResponse.json({
       message: 'Ledger entry recorded successfully',
       ledger: result,

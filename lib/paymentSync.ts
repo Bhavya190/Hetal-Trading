@@ -87,25 +87,37 @@ export async function syncClientPayments(targetClientId?: number) {
           billMap.get(key)!.push(sale);
         }
 
-        // Iterate through each bill in order of earliest item date
+        // Pass 1: Allocate bill-specific credits & collect excess into general credits
+        const billAllocations = new Map<string, number>();
         for (const [billNum, billSales] of billMap.entries()) {
           const billTotal = billSales.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0);
           const specificCredit = billSpecificCredits.get(billNum) || 0;
 
-          let allocatedToBill = 0;
           if (specificCredit >= billTotal && billTotal > 0) {
-            allocatedToBill = billTotal;
+            billAllocations.set(billNum, billTotal);
+            totalGeneralCredits += (specificCredit - billTotal);
           } else {
-            allocatedToBill = specificCredit;
-            const remainingNeeded = billTotal - specificCredit;
+            billAllocations.set(billNum, specificCredit);
+          }
+        }
+
+        // Pass 2: Allocate general credits in FIFO order to cover remaining dues
+        for (const [billNum, billSales] of billMap.entries()) {
+          const billTotal = billSales.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0);
+          let allocatedToBill = billAllocations.get(billNum) || 0;
+
+          if (allocatedToBill < billTotal && totalGeneralCredits > 0) {
+            const remainingNeeded = billTotal - allocatedToBill;
             if (totalGeneralCredits >= remainingNeeded) {
               allocatedToBill += remainingNeeded;
               totalGeneralCredits -= remainingNeeded;
-            } else if (totalGeneralCredits > 0) {
+            } else {
               allocatedToBill += totalGeneralCredits;
               totalGeneralCredits = 0;
             }
           }
+
+          billAllocations.set(billNum, allocatedToBill);
 
           const billFullyPaid = allocatedToBill >= billTotal && billTotal > 0;
 

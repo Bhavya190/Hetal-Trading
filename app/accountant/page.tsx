@@ -865,8 +865,13 @@ function AccountantDashboard() {
     if (!selectedClientForBills) return;
 
     const clientSales = clientInvoices;
+    const creditLedgersFiltered = clientLedgers.filter(
+      (l: any) => l.type === 'CREDIT' && (ledgerDeptTab === 'ALL' || l.department === ledgerDeptTab)
+    );
     const totalInvoiced = clientSales.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
-    const totalReceived = clientSales.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+    const totalReceivedFromLedgers = creditLedgersFiltered.reduce((sum: number, l: any) => sum + (l.amount || 0), 0);
+    const totalReceivedFromSales = clientSales.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+    const totalReceived = Math.max(totalReceivedFromLedgers, totalReceivedFromSales);
     const accountSummaryDue = Math.max(0, totalInvoiced - totalReceived);
 
     // Get up to 5 most recent unpaid bills for the summary
@@ -915,8 +920,13 @@ function AccountantDashboard() {
 
     // Data preparation
     const clientSales = clientInvoices;
+    const creditLedgersFiltered = clientLedgers.filter(
+      (l: any) => l.type === 'CREDIT' && (ledgerDeptTab === 'ALL' || l.department === ledgerDeptTab)
+    );
     const totalInvoiced = clientSales.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
-    const totalReceived = clientSales.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+    const totalReceivedFromLedgers = creditLedgersFiltered.reduce((sum: number, l: any) => sum + (l.amount || 0), 0);
+    const totalReceivedFromSales = clientSales.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+    const totalReceived = Math.max(totalReceivedFromLedgers, totalReceivedFromSales);
     const accountSummaryDue = Math.max(0, totalInvoiced - totalReceived);
 
     const aoa: any[][] = [];
@@ -1092,8 +1102,13 @@ function AccountantDashboard() {
     (Number(s.clientId) === Number(selectedClientForBills?.id) || Number(s.client?.id) === Number(selectedClientForBills?.id)) &&
     (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab)
   );
+  const creditLedgersFiltered = clientLedgers.filter(
+    (l: any) => l.type === 'CREDIT' && (ledgerDeptTab === 'ALL' || l.department === ledgerDeptTab)
+  );
   const totalInvoiced = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
-  const totalReceived = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+  const totalReceivedFromLedgers = creditLedgersFiltered.reduce((sum: number, l: any) => sum + (l.amount || 0), 0);
+  const totalReceivedFromSales = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+  const totalReceived = Math.max(totalReceivedFromLedgers, totalReceivedFromSales);
   const accountSummaryDue = Math.max(0, totalInvoiced - totalReceived);
 
   const getTabTitle = () => {
@@ -2733,9 +2748,9 @@ function AccountantDashboard() {
           client={selectedClientForBills}
           sales={clientInvoices}
           ledgers={clientLedgers}
-          totalInvoiced={clientInvoices.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0)}
-          totalReceived={clientInvoices.reduce((sum, s) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0)}
-          totalDuePayment={clientInvoices.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0) - clientInvoices.reduce((sum, s) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0)}
+          totalInvoiced={totalInvoiced}
+          totalReceived={totalReceived}
+          totalDuePayment={accountSummaryDue}
           department={ledgerDeptTab !== 'ALL' ? ledgerDeptTab : undefined}
           onClose={() => setIsLedgerReportModalOpen(false)}
         />
