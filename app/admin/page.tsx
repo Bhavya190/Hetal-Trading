@@ -403,6 +403,7 @@ function AdminDashboard() {
     productSearch: string;
     isDropdownOpen: boolean;
     quantity: string;
+    unitPrice: string;
     discountPercent: string;
     totalAmount: string;
     extraCharges: string;
@@ -415,6 +416,7 @@ function AdminDashboard() {
     productSearch: '',
     isDropdownOpen: false,
     quantity: '',
+    unitPrice: '',
     discountPercent: '',
     totalAmount: '',
     extraCharges: '',
@@ -1216,6 +1218,18 @@ function AdminDashboard() {
         const totalExtraWithGst = item.extraCharges || 0;
         const extraBase = totalExtraWithGst > 0 ? Math.round(totalExtraWithGst / 1.18) : 0;
         const prodSubtotal = Math.max(0, item.totalAmount - totalExtraWithGst);
+        const qty = item.quantity || 0;
+        const disc = item.discountPercent || 0;
+        const gstRate = (item.product && item.product.gstRate !== undefined) ? Number(item.product.gstRate) : 18;
+
+        let effectiveUnitPrice = '';
+        if (item.product?.purchasePrice !== undefined && item.product?.purchasePrice !== null) {
+          effectiveUnitPrice = item.product.purchasePrice.toString();
+        } else if (qty > 0 && prodSubtotal > 0) {
+          const netBase = prodSubtotal / (1 + (gstRate / 100));
+          const baseCost = netBase / (1 - (disc / 100));
+          effectiveUnitPrice = (baseCost / qty).toFixed(2);
+        }
 
         return {
           id: String(index + 1),
@@ -1223,6 +1237,7 @@ function AdminDashboard() {
           productSearch: item.product ? `${item.product.name} (#${item.product.serialNumber})` : '',
           isDropdownOpen: false,
           quantity: item.quantity.toString(),
+          unitPrice: effectiveUnitPrice,
           discountPercent: (item.discountPercent || 0).toString(),
           totalAmount: prodSubtotal.toString(),
           extraCharges: extraBase > 0 ? extraBase.toString() : '',
@@ -4145,7 +4160,7 @@ function AdminDashboard() {
                           <input
                             type="text"
                             placeholder="Search product name or serial number..."
-                            value={item.productSearch}
+                            value={item.productSearch ?? ''}
                             onChange={(e) => {
                               updatePurchaseItem(item.id, {
                                 productSearch: e.target.value,
@@ -4239,8 +4254,8 @@ function AdminDashboard() {
                           );
                         })()}
 
-                        {/* Quantity, Discount (%), Total Paid */}
-                        <div className="grid grid-cols-3 gap-2.5">
+                        {/* Quantity, Unit Price, Discount (%), Total Paid */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                           <div>
                             <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">
                               Qty
@@ -4250,15 +4265,16 @@ function AdminDashboard() {
                               min="0.001"
                               step="any"
                               placeholder="e.g. 50"
-                              value={item.quantity}
+                              value={item.quantity ?? ''}
                               onChange={(e) => {
                                 const qty = e.target.value;
                                 if (qty !== '' && Number(qty) < 0) return;
                                 const prod = products.find(p => p.id === Number(item.productId));
+                                const effectiveUnitPrice = item.unitPrice !== '' ? item.unitPrice : (prod ? prod.purchasePrice.toString() : '');
                                 let amt = '';
-                                if (prod && qty) {
-                                  const selGstRate = (prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
-                                  const baseCost = Number(qty) * prod.purchasePrice;
+                                if (qty && effectiveUnitPrice !== '') {
+                                  const selGstRate = (prod && prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
+                                  const baseCost = Number(qty) * Number(effectiveUnitPrice);
                                   const discPercent = Number(item.discountPercent) || 0;
                                   const discAmt = baseCost * (discPercent / 100);
                                   const netBase = Math.max(0, baseCost - discAmt);
@@ -4267,6 +4283,7 @@ function AdminDashboard() {
                                 }
                                 updatePurchaseItem(item.id, {
                                   quantity: qty,
+                                  unitPrice: effectiveUnitPrice,
                                   totalAmount: amt || item.totalAmount,
                                 });
                               }}
@@ -4274,6 +4291,41 @@ function AdminDashboard() {
                               required
                             />
                           </div>
+
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-indigo-600 mb-1 flex items-center justify-between">
+                              <span>Unit Price (₹)</span>
+                            </label>
+                            <input
+                              type="number"
+                              step="any"
+                              min="0"
+                              placeholder={selProd ? String(selProd.purchasePrice) : "e.g. 500"}
+                              value={item.unitPrice ?? ''}
+                              onChange={(e) => {
+                                const uPrice = e.target.value;
+                                if (uPrice !== '' && Number(uPrice) < 0) return;
+                                const prod = products.find(p => p.id === Number(item.productId));
+                                const qty = Number(item.quantity) || 0;
+                                let amt = '';
+                                if (qty > 0 && uPrice !== '') {
+                                  const selGstRate = (prod && prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
+                                  const baseCost = qty * Number(uPrice);
+                                  const discPercent = Number(item.discountPercent) || 0;
+                                  const discAmt = baseCost * (discPercent / 100);
+                                  const netBase = Math.max(0, baseCost - discAmt);
+                                  const gstCost = netBase * (selGstRate / 100);
+                                  amt = (netBase + gstCost).toFixed(2);
+                                }
+                                updatePurchaseItem(item.id, {
+                                  unitPrice: uPrice,
+                                  totalAmount: amt || item.totalAmount,
+                                });
+                              }}
+                              className="w-full px-2.5 py-1.5 border border-indigo-200 focus:border-indigo-500 rounded-xl text-xs font-bold text-zinc-900 bg-indigo-50/20 font-mono"
+                            />
+                          </div>
+
                           <div>
                             <label className="block text-[10px] font-bold uppercase tracking-wider text-emerald-600 mb-1">
                               Disc (%)
@@ -4284,16 +4336,17 @@ function AdminDashboard() {
                               max="100"
                               step="any"
                               placeholder="e.g. 10"
-                              value={item.discountPercent}
+                              value={item.discountPercent ?? ''}
                               onChange={(e) => {
                                 const disc = e.target.value;
                                 if (disc !== '' && Number(disc) < 0) return;
                                 const prod = products.find(p => p.id === Number(item.productId));
                                 const qty = Number(item.quantity) || 0;
+                                const effectiveUnitPrice = item.unitPrice !== '' ? item.unitPrice : (prod ? prod.purchasePrice.toString() : '');
                                 let amt = '';
-                                if (prod && qty > 0) {
-                                  const selGstRate = (prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
-                                  const baseCost = qty * prod.purchasePrice;
+                                if (qty > 0 && effectiveUnitPrice !== '') {
+                                  const selGstRate = (prod && prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
+                                  const baseCost = qty * Number(effectiveUnitPrice);
                                   const discPercent = Number(disc) || 0;
                                   const discAmt = baseCost * (discPercent / 100);
                                   const netBase = Math.max(0, baseCost - discAmt);
@@ -4302,25 +4355,41 @@ function AdminDashboard() {
                                 }
                                 updatePurchaseItem(item.id, {
                                   discountPercent: disc,
+                                  unitPrice: effectiveUnitPrice,
                                   totalAmount: amt || item.totalAmount,
                                 });
                               }}
                               className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
                             />
                           </div>
+
                           <div>
                             <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">
-                              Total Paid (₹)
+                              Subtotal Amount (₹)
                             </label>
                             <input
                               type="number"
                               step="any"
                               min="0"
                               placeholder="e.g. 2275"
-                              value={item.totalAmount}
+                              value={item.totalAmount ?? ''}
                               onChange={(e) => {
-                                if (e.target.value !== '' && Number(e.target.value) < 0) return;
-                                updatePurchaseItem(item.id, { totalAmount: e.target.value });
+                                const tot = e.target.value;
+                                if (tot !== '' && Number(tot) < 0) return;
+                                const prod = products.find(p => p.id === Number(item.productId));
+                                const qty = Number(item.quantity) || 0;
+                                const discPercent = Number(item.discountPercent) || 0;
+                                const gstRate = (prod && prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
+                                let computedUnit = item.unitPrice;
+                                if (qty > 0 && Number(tot) > 0) {
+                                  const netBase = Number(tot) / (1 + gstRate / 100);
+                                  const baseCost = netBase / (1 - discPercent / 100);
+                                  computedUnit = (baseCost / qty).toFixed(2);
+                                }
+                                updatePurchaseItem(item.id, {
+                                  totalAmount: tot,
+                                  unitPrice: computedUnit,
+                                });
                               }}
                               className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
                               required
@@ -4339,7 +4408,7 @@ function AdminDashboard() {
                               step="any"
                               min="0"
                               placeholder="e.g. 200"
-                              value={item.extraCharges}
+                              value={item.extraCharges ?? ''}
                               onChange={(e) => {
                                 if (e.target.value !== '' && Number(e.target.value) < 0) return;
                                 updatePurchaseItem(item.id, { extraCharges: e.target.value });
@@ -6966,7 +7035,7 @@ function AdminDashboard() {
                         <input
                           type="text"
                           placeholder="Type product name or #serial number..."
-                          value={item.productSearch}
+                          value={item.productSearch ?? ''}
                           onFocus={() => updatePurchaseItem(item.id, { isDropdownOpen: true })}
                           onChange={(e) => {
                             updatePurchaseItem(item.id, {
@@ -6986,11 +7055,20 @@ function AdminDashboard() {
                                   key={p.id}
                                   type="button"
                                   onClick={() => {
+                                    const pPrice = p.purchasePrice.toString();
                                     const pQty = Number(item.quantity) || 1;
-                                    const pTotal = (p.purchasePrice * pQty).toString();
+                                    const selGstRate = (p.gstRate !== undefined) ? Number(p.gstRate) : 18;
+                                    const discPercent = Number(item.discountPercent) || 0;
+                                    const baseCost = pQty * p.purchasePrice;
+                                    const discAmt = baseCost * (discPercent / 100);
+                                    const netBase = Math.max(0, baseCost - discAmt);
+                                    const gstCost = netBase * (selGstRate / 100);
+                                    const pTotal = (netBase + gstCost).toFixed(2);
+
                                     updatePurchaseItem(item.id, {
                                       productId: String(p.id),
                                       productSearch: `${p.name} (#${p.serialNumber})`,
+                                      unitPrice: pPrice,
                                       totalAmount: pTotal,
                                       isDropdownOpen: false,
                                     });
@@ -7009,8 +7087,8 @@ function AdminDashboard() {
                         )}
                       </div>
 
-                      {/* Quantity, Discount %, Total Amount */}
-                      <div className="grid grid-cols-3 gap-3">
+                      {/* Quantity, Unit Price, Discount %, Subtotal Amount */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div>
                           <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">
                             Quantity ({selProd?.unit || 'mtr'})
@@ -7018,29 +7096,82 @@ function AdminDashboard() {
                           <input
                             type="number"
                             step="any"
-                            value={item.quantity}
+                            value={item.quantity ?? ''}
                             onChange={(e) => {
                               const q = e.target.value;
-                              const pPrice = selProd ? selProd.purchasePrice : 0;
-                              const tot = (pPrice * (Number(q) || 0)).toString();
-                              updatePurchaseItem(item.id, { quantity: q, totalAmount: tot });
+                              const effectiveUnitPrice = item.unitPrice !== '' ? item.unitPrice : (selProd ? selProd.purchasePrice.toString() : '');
+                              let tot = item.totalAmount;
+                              if (q !== '' && effectiveUnitPrice !== '') {
+                                const selGstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                                const baseCost = Number(q) * Number(effectiveUnitPrice);
+                                const discPercent = Number(item.discountPercent) || 0;
+                                const discAmt = baseCost * (discPercent / 100);
+                                const netBase = Math.max(0, baseCost - discAmt);
+                                const gstCost = netBase * (selGstRate / 100);
+                                tot = (netBase + gstCost).toFixed(2);
+                              }
+                              updatePurchaseItem(item.id, { quantity: q, unitPrice: effectiveUnitPrice, totalAmount: tot });
                             }}
                             placeholder="0"
-                            className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs font-bold text-zinc-900 bg-white"
+                            className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs font-bold text-zinc-900 bg-white font-mono"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-indigo-600 mb-1 flex items-center justify-between">
+                            <span>Unit Price (₹)</span>
+                          </label>
+                          <input
+                            type="number"
+                            step="any"
+                            min="0"
+                            placeholder={selProd ? String(selProd.purchasePrice) : "0"}
+                            value={item.unitPrice ?? ''}
+                            onChange={(e) => {
+                              const uPrice = e.target.value;
+                              const q = Number(item.quantity) || 0;
+                              let tot = item.totalAmount;
+                              if (q > 0 && uPrice !== '') {
+                                const selGstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                                const baseCost = q * Number(uPrice);
+                                const discPercent = Number(item.discountPercent) || 0;
+                                const discAmt = baseCost * (discPercent / 100);
+                                const netBase = Math.max(0, baseCost - discAmt);
+                                const gstCost = netBase * (selGstRate / 100);
+                                tot = (netBase + gstCost).toFixed(2);
+                              }
+                              updatePurchaseItem(item.id, { unitPrice: uPrice, totalAmount: tot });
+                            }}
+                            className="w-full px-3 py-2 border border-indigo-200 focus:border-indigo-500 rounded-xl text-xs font-bold text-zinc-900 bg-indigo-50/20 font-mono"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-emerald-600 mb-1">
                             Discount (%)
                           </label>
                           <input
                             type="number"
                             step="any"
-                            value={item.discountPercent}
-                            onChange={(e) => updatePurchaseItem(item.id, { discountPercent: e.target.value })}
+                            value={item.discountPercent ?? ''}
+                            onChange={(e) => {
+                              const disc = e.target.value;
+                              const q = Number(item.quantity) || 0;
+                              const effectiveUnitPrice = item.unitPrice !== '' ? item.unitPrice : (selProd ? selProd.purchasePrice.toString() : '');
+                              let tot = item.totalAmount;
+                              if (q > 0 && effectiveUnitPrice !== '') {
+                                const selGstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                                const baseCost = q * Number(effectiveUnitPrice);
+                                const discPercent = Number(disc) || 0;
+                                const discAmt = baseCost * (discPercent / 100);
+                                const netBase = Math.max(0, baseCost - discAmt);
+                                const gstCost = netBase * (selGstRate / 100);
+                                tot = (netBase + gstCost).toFixed(2);
+                              }
+                              updatePurchaseItem(item.id, { discountPercent: disc, unitPrice: effectiveUnitPrice, totalAmount: tot });
+                            }}
                             placeholder="0"
-                            className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs font-bold text-zinc-900 bg-white"
+                            className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs font-bold text-zinc-900 bg-white font-mono"
                           />
                         </div>
 
@@ -7051,9 +7182,21 @@ function AdminDashboard() {
                           <input
                             type="number"
                             step="any"
-                            value={item.totalAmount}
-                            onChange={(e) => updatePurchaseItem(item.id, { totalAmount: e.target.value })}
-                            className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs font-bold text-zinc-900 bg-white"
+                            value={item.totalAmount ?? ''}
+                            onChange={(e) => {
+                              const tot = e.target.value;
+                              const q = Number(item.quantity) || 0;
+                              const discPercent = Number(item.discountPercent) || 0;
+                              const gstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                              let computedUnit = item.unitPrice;
+                              if (q > 0 && Number(tot) > 0) {
+                                const netBase = Number(tot) / (1 + gstRate / 100);
+                                const baseCost = netBase / (1 - discPercent / 100);
+                                computedUnit = (baseCost / q).toFixed(2);
+                              }
+                              updatePurchaseItem(item.id, { totalAmount: tot, unitPrice: computedUnit });
+                            }}
+                            className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs font-bold text-zinc-900 bg-white font-mono"
                           />
                         </div>
                       </div>
@@ -7067,7 +7210,7 @@ function AdminDashboard() {
                           <input
                             type="number"
                             step="any"
-                            value={item.extraCharges}
+                            value={item.extraCharges ?? ''}
                             onChange={(e) => updatePurchaseItem(item.id, { extraCharges: e.target.value })}
                             placeholder="0"
                             className="w-full px-3 py-2 border border-amber-200 rounded-xl text-xs font-bold text-zinc-900 bg-amber-50/20 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-colors"
