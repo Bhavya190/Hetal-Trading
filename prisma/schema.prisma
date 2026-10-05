@@ -142,6 +142,7 @@ model Purchase {
   vendorId        Int      @map("vendor_id")
   vendor          Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   quantity        Float    @default(0)
+  unitPrice       Float?   @map("unit_price")
   discountPercent Float    @default(0) @map("discount_percent")
   extraCharges    Float    @default(0) @map("extra_charges")
   totalAmount     Float    @map("total_amount")

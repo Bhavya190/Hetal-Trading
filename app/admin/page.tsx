@@ -103,6 +103,7 @@ interface PurchaseData {
   vendorId: number;
   vendor: VendorData;
   quantity: number;
+  unitPrice?: number | null;
   discountPercent?: number;
   extraCharges?: number;
   totalAmount: number;
@@ -1014,14 +1015,16 @@ function AdminDashboard() {
       const res = await axios.put('/api/purchases', data);
       return res.data;
     },
+    onMutate: () => {
+      setIsEditPurchaseModalOpen(false);
+      setEditingPurchase(null);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchases'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['adminStats'] });
-      setEditingPurchase(null);
-      setIsEditPurchaseModalOpen(false);
       setPurchaseCommonForm({
-        date: new Date().toISOString().split('T')[0],
+        date: getTodayDateString(),
         vendorId: '',
       });
       setPurchaseVendorSearch('');
@@ -1029,6 +1032,7 @@ function AdminDashboard() {
       setPurchaseError('');
     },
     onError: (err: any) => {
+      setIsEditPurchaseModalOpen(true);
       setPurchaseError(err.response?.data?.error || 'Failed to update purchase record');
     },
   });
@@ -1224,12 +1228,14 @@ function AdminDashboard() {
         const gstRate = (item.product && item.product.gstRate !== undefined) ? Number(item.product.gstRate) : 18;
 
         let effectiveUnitPrice = '';
-        if (item.product?.purchasePrice !== undefined && item.product?.purchasePrice !== null) {
-          effectiveUnitPrice = item.product.purchasePrice.toString();
+        if (item.unitPrice !== undefined && item.unitPrice !== null && !isNaN(Number(item.unitPrice))) {
+          effectiveUnitPrice = Number(item.unitPrice).toString();
         } else if (qty > 0 && prodSubtotal > 0) {
           const netBase = prodSubtotal / (1 + (gstRate / 100));
           const baseCost = netBase / (1 - (disc / 100));
           effectiveUnitPrice = (baseCost / qty).toFixed(2);
+        } else if (item.product?.purchasePrice !== undefined && item.product?.purchasePrice !== null) {
+          effectiveUnitPrice = item.product.purchasePrice.toString();
         }
 
         return {
@@ -4447,9 +4453,15 @@ function AdminDashboard() {
                           if (totalPaidInput <= 0 && extraBase <= 0) return null;
 
                           const gstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
-                          const rawBase = selProd ? (qty * selProd.purchasePrice) : (totalPaidInput / (1 + (gstRate / 100)));
+                          const effectiveUnitNum = (item.unitPrice !== undefined && item.unitPrice !== null && item.unitPrice !== '' && !isNaN(Number(item.unitPrice)))
+                            ? Number(item.unitPrice)
+                            : (selProd ? selProd.purchasePrice : 0);
+                          const rawBase = (qty > 0 && effectiveUnitNum > 0)
+                            ? (qty * effectiveUnitNum)
+                            : (totalPaidInput / (1 + (gstRate / 100)));
                           const discAmount = rawBase * (discPercent / 100);
-                          const productGstAmount = selProd ? (Math.max(0, rawBase - discAmount) * (gstRate / 100)) : (totalPaidInput - Math.max(0, rawBase - discAmount));
+                          const netBase = Math.max(0, rawBase - discAmount);
+                          const productGstAmount = netBase * (gstRate / 100);
 
                           return (
                             <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-2.5 text-[11px] space-y-1 font-semibold text-zinc-800">
@@ -7248,9 +7260,15 @@ function AdminDashboard() {
                         if (totalPaidInput <= 0 && extraBase <= 0) return null;
 
                         const gstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
-                        const rawBase = selProd ? (qty * selProd.purchasePrice) : (totalPaidInput / (1 + (gstRate / 100)));
+                        const effectiveUnitNum = (item.unitPrice !== undefined && item.unitPrice !== null && item.unitPrice !== '' && !isNaN(Number(item.unitPrice)))
+                          ? Number(item.unitPrice)
+                          : (selProd ? selProd.purchasePrice : 0);
+                        const rawBase = (qty > 0 && effectiveUnitNum > 0)
+                          ? (qty * effectiveUnitNum)
+                          : (totalPaidInput / (1 + (gstRate / 100)));
                         const discAmount = rawBase * (discPercent / 100);
-                        const productGstAmount = selProd ? (Math.max(0, rawBase - discAmount) * (gstRate / 100)) : (totalPaidInput - Math.max(0, rawBase - discAmount));
+                        const netBase = Math.max(0, rawBase - discAmount);
+                        const productGstAmount = netBase * (gstRate / 100);
 
                         return (
                           <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-2.5 text-[11px] space-y-1 font-semibold text-zinc-800 mt-3">

@@ -8,23 +8,16 @@ let isColumnChecked = false;
 
 async function ensurePurchaseColumnExist() {
   if (isColumnChecked) return;
+  isColumnChecked = true;
   try {
-    await prisma.$executeRawUnsafe(
-      `ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "extra_charges" DOUBLE PRECISION DEFAULT 0;`
-    );
-    await prisma.$executeRawUnsafe(
-      `ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "discount_percent" DOUBLE PRECISION DEFAULT 0;`
-    );
-    await prisma.$executeRawUnsafe(
-      `ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "purchase_group" TEXT;`
-    );
-    await prisma.$executeRawUnsafe(
-      `ALTER TABLE "Purchase" ALTER COLUMN "quantity" TYPE DOUBLE PRECISION;`
-    );
-    await prisma.$executeRawUnsafe(
-      `ALTER TABLE "Product" ALTER COLUMN "inventory" TYPE DOUBLE PRECISION;`
-    );
-    isColumnChecked = true;
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "extra_charges" DOUBLE PRECISION DEFAULT 0;
+      ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "discount_percent" DOUBLE PRECISION DEFAULT 0;
+      ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "unit_price" DOUBLE PRECISION;
+      ALTER TABLE "Purchase" ADD COLUMN IF NOT EXISTS "purchase_group" TEXT;
+      ALTER TABLE "Purchase" ALTER COLUMN "quantity" TYPE DOUBLE PRECISION;
+      ALTER TABLE "Product" ALTER COLUMN "inventory" TYPE DOUBLE PRECISION;
+    `);
   } catch (err) {
     console.warn('Auto-create Purchase columns note:', err);
   }
@@ -88,11 +81,14 @@ export async function POST(req: NextRequest) {
 
         pQtyMap.set(Number(productId), (pQtyMap.get(Number(productId)) || 0) + qtyVal);
 
+        const unitPriceVal = item.unitPrice !== undefined && item.unitPrice !== '' && !isNaN(Number(item.unitPrice)) ? Number(item.unitPrice) : null;
+
         purchaseDataToCreate.push({
           date: date ? parseDateAsNoonUtc(date) : new Date(),
           productId: Number(productId),
           vendorId: Number(vendorId),
           quantity: qtyVal,
+          unitPrice: unitPriceVal,
           discountPercent: discountPercentVal,
           extraCharges: extraChargesVal,
           totalAmount: amountVal,
@@ -173,13 +169,14 @@ export async function POST(req: NextRequest) {
         data: { inventory: { increment: qtyVal } },
       });
 
-      // 2. Create purchase record
+      const unitPriceVal = body.unitPrice !== undefined && body.unitPrice !== '' && !isNaN(Number(body.unitPrice)) ? Number(body.unitPrice) : null;
       const purchaseRecord = await (tx.purchase as any).create({
         data: {
           date: date ? parseDateAsNoonUtc(date) : new Date(),
           productId: Number(productId),
           vendorId: Number(vendorId),
           quantity: qtyVal,
+          unitPrice: unitPriceVal,
           discountPercent: discountPercentVal,
           extraCharges: extraChargesVal,
           totalAmount: amountVal,
@@ -316,15 +313,22 @@ export async function PUT(req: NextRequest) {
       const { purchaseGroup, id, ids, date, vendorId } = body;
 
       let oldRecords: any[] = [];
-      if (purchaseGroup) {
+      if (ids && Array.isArray(ids) && ids.length > 0) {
+        const idsArr = ids.map(Number).filter(n => !isNaN(n));
+        if (idsArr.length > 0) {
+          oldRecords = await prisma.purchase.findMany({
+            where: { id: { in: idsArr } },
+          });
+        }
+      }
+
+      if (oldRecords.length === 0 && purchaseGroup && typeof purchaseGroup === 'string' && purchaseGroup.trim() !== '') {
         oldRecords = await (prisma.purchase as any).findMany({
-          where: { purchaseGroup },
+          where: { purchaseGroup: purchaseGroup.trim() },
         });
-      } else if (ids && Array.isArray(ids)) {
-        oldRecords = await prisma.purchase.findMany({
-          where: { id: { in: ids.map(Number) } },
-        });
-      } else if (id) {
+      }
+
+      if (oldRecords.length === 0 && id && !isNaN(Number(id))) {
         const oldSingle: any = await prisma.purchase.findUnique({
           where: { id: Number(id) },
         });
@@ -339,7 +343,13 @@ export async function PUT(req: NextRequest) {
         }
       }
 
-      const groupCode = purchaseGroup || (oldRecords.length > 0 && oldRecords[0].purchaseGroup) || `pg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      let groupCode = (purchaseGroup && typeof purchaseGroup === 'string' && purchaseGroup.startsWith('pg_')) ? purchaseGroup : undefined;
+      if (!groupCode && oldRecords.length > 0 && oldRecords[0].purchaseGroup && oldRecords[0].purchaseGroup.startsWith('pg_')) {
+        groupCode = oldRecords[0].purchaseGroup;
+      }
+      if (!groupCode) {
+        groupCode = `pg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      }
 
       const purchaseDataToCreate: any[] = [];
       const incMap = new Map<number, number>();
@@ -357,11 +367,14 @@ export async function PUT(req: NextRequest) {
         const pId = Number(productId);
         incMap.set(pId, (incMap.get(pId) || 0) + qtyVal);
 
+        const unitPriceVal = item.unitPrice !== undefined && item.unitPrice !== '' && !isNaN(Number(item.unitPrice)) ? Number(item.unitPrice) : null;
+
         purchaseDataToCreate.push({
           date: date ? parseDateAsNoonUtc(date) : new Date(),
           productId: pId,
           vendorId: Number(vendorId || body.vendorId),
           quantity: qtyVal,
+          unitPrice: unitPriceVal,
           discountPercent: discountPercentVal,
           extraCharges: extraChargesVal,
           totalAmount: amountVal,
@@ -370,36 +383,43 @@ export async function PUT(req: NextRequest) {
       }
 
       await prisma.$transaction(async (tx) => {
-        // 1. Revert inventory stock for all old records in parallel and delete them
-        const revertMap = new Map<number, number>();
+        // Calculate net stock difference for each product to minimize DB operations
+        const netStockMap = new Map<number, number>();
+
+        // Revert old quantities
         for (const oldRec of oldRecords) {
-          revertMap.set(oldRec.productId, (revertMap.get(oldRec.productId) || 0) + oldRec.quantity);
+          netStockMap.set(oldRec.productId, (netStockMap.get(oldRec.productId) || 0) - oldRec.quantity);
         }
 
-        await Promise.all(
-          Array.from(revertMap.entries()).map(([pId, qty]) =>
-            tx.product.update({
-              where: { id: pId },
-              data: { inventory: { decrement: qty } },
-            })
-          )
-        );
+        // Add new quantities
+        for (const newRec of purchaseDataToCreate) {
+          netStockMap.set(newRec.productId, (netStockMap.get(newRec.productId) || 0) + newRec.quantity);
+        }
 
-        await tx.purchase.deleteMany({
-          where: { id: { in: oldRecords.map((r) => r.id) } },
-        });
+        // Delete old records
+        if (oldRecords.length > 0) {
+          await tx.purchase.deleteMany({
+            where: { id: { in: oldRecords.map((r) => r.id) } },
+          });
+        }
 
-        // 2. Increment stock in parallel
-        await Promise.all(
-          Array.from(incMap.entries()).map(([pId, qty]) =>
-            tx.product.update({
-              where: { id: pId },
-              data: { inventory: { increment: qty } },
-            })
-          )
-        );
+        // Apply net stock updates only when net difference is non-zero
+        const stockUpdates: Promise<any>[] = [];
+        for (const [pId, netDiff] of netStockMap.entries()) {
+          if (netDiff !== 0) {
+            stockUpdates.push(
+              tx.product.update({
+                where: { id: pId },
+                data: { inventory: { increment: netDiff } },
+              })
+            );
+          }
+        }
+        if (stockUpdates.length > 0) {
+          await Promise.all(stockUpdates);
+        }
 
-        // 3. Bulk insert new purchase records in 1 single SQL query
+        // Bulk insert new purchase records in 1 single SQL query
         await tx.purchase.createMany({
           data: purchaseDataToCreate,
         });
@@ -468,7 +488,7 @@ export async function PUT(req: NextRequest) {
         });
       }
 
-      // Update Purchase record
+      const unitPriceVal = body.unitPrice !== undefined && body.unitPrice !== '' && !isNaN(Number(body.unitPrice)) ? Number(body.unitPrice) : null;
       const record = await (tx.purchase as any).update({
         where: { id: Number(id) },
         data: {
@@ -476,6 +496,7 @@ export async function PUT(req: NextRequest) {
           productId: Number(productId),
           vendorId: Number(vendorId),
           quantity: qtyVal,
+          unitPrice: unitPriceVal,
           discountPercent: discountPercentVal,
           extraCharges: extraChargesVal,
           totalAmount: amountVal,
