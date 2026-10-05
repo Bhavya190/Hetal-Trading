@@ -1309,8 +1309,8 @@ function AdminDashboard() {
       const extraBase = Number(item.extraCharges) || 0;
       const extraGstRate = Number(item.extraGstRate) || 0;
       const extraGstAmount = extraBase * (extraGstRate / 100);
-      const totalExtraWithGst = extraBase + extraGstAmount;
-      const finalNetTotal = baseAmt + totalExtraWithGst;
+      const totalExtraWithGst = Math.round(extraBase + extraGstAmount);
+      const finalNetTotal = Math.round(baseAmt + totalExtraWithGst);
 
       return {
         date: purchaseCommonForm.date,
@@ -4195,7 +4195,7 @@ function AdminDashboard() {
                                         const qtyNum = Number(item.quantity) || 1;
                                         const baseCost = qtyNum * p.purchasePrice;
                                         const gstCost = baseCost * (selGstRate / 100);
-                                        const totalPaidWithGst = baseCost + gstCost;
+                                        const totalPaidWithGst = Math.round(baseCost + gstCost);
 
                                         updatePurchaseItem(item.id, {
                                           productId: p.id.toString(),
@@ -4286,7 +4286,7 @@ function AdminDashboard() {
                                   const discAmt = baseCost * (discPercent / 100);
                                   const netBase = Math.max(0, baseCost - discAmt);
                                   const gstCost = netBase * (selGstRate / 100);
-                                  amt = (netBase + gstCost).toFixed(2);
+                                  amt = Math.round(netBase + gstCost).toFixed(2);
                                 }
                                 updatePurchaseItem(item.id, {
                                   quantity: qty,
@@ -4322,7 +4322,7 @@ function AdminDashboard() {
                                   const discAmt = baseCost * (discPercent / 100);
                                   const netBase = Math.max(0, baseCost - discAmt);
                                   const gstCost = netBase * (selGstRate / 100);
-                                  amt = (netBase + gstCost).toFixed(2);
+                                  amt = Math.round(netBase + gstCost).toFixed(2);
                                 }
                                 updatePurchaseItem(item.id, {
                                   unitPrice: uPrice,
@@ -4358,7 +4358,7 @@ function AdminDashboard() {
                                   const discAmt = baseCost * (discPercent / 100);
                                   const netBase = Math.max(0, baseCost - discAmt);
                                   const gstCost = netBase * (selGstRate / 100);
-                                  amt = (netBase + gstCost).toFixed(2);
+                                  amt = Math.round(netBase + gstCost).toFixed(2);
                                 }
                                 updatePurchaseItem(item.id, {
                                   discountPercent: disc,
@@ -4526,7 +4526,7 @@ function AdminDashboard() {
                       </div>
                       <div className="flex justify-between items-center text-sm font-bold">
                         <span className="uppercase tracking-wider text-xs text-zinc-300">Grand Purchase Bill Total:</span>
-                        <span className="font-mono text-lg text-emerald-400">₹{grandTotal.toFixed(2)}</span>
+                        <span className="font-mono text-lg text-emerald-400">₹{Math.round(grandTotal).toFixed(2)}</span>
                       </div>
                     </div>
                   );
@@ -4698,7 +4698,7 @@ function AdminDashboard() {
                               )}
                             </td>
                             <td className="px-4 py-3 text-right font-mono font-bold text-zinc-900 text-xs align-top">
-                              <div>₹{group.totalAmount.toFixed(2)}</div>
+                              <div>₹{Math.round(group.totalAmount).toFixed(2)}</div>
                               {group.items.some(i => Boolean(i.discountPercent && i.discountPercent > 0)) && (
                                 <div className="text-[10px] text-emerald-600 font-medium">(Discount applied)</div>
                               )}
@@ -4974,7 +4974,7 @@ function AdminDashboard() {
                               </div>
                             </td>
                             <td className="px-4 py-3 text-right font-black text-zinc-900 font-mono text-xs align-top">
-                              ₹ {gp.totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                              ₹ {Math.round(gp.totalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
                             <td className="px-4 py-3 text-right align-top">
                               <div className="flex items-center justify-end space-x-2">
@@ -7076,7 +7076,7 @@ function AdminDashboard() {
                                     const discAmt = baseCost * (discPercent / 100);
                                     const netBase = Math.max(0, baseCost - discAmt);
                                     const gstCost = netBase * (selGstRate / 100);
-                                    const pTotal = (netBase + gstCost).toFixed(2);
+                                    const pTotal = Math.round(netBase + gstCost).toFixed(2);
 
                                     updatePurchaseItem(item.id, {
                                       productId: String(p.id),
@@ -7121,7 +7121,7 @@ function AdminDashboard() {
                                 const discAmt = baseCost * (discPercent / 100);
                                 const netBase = Math.max(0, baseCost - discAmt);
                                 const gstCost = netBase * (selGstRate / 100);
-                                tot = (netBase + gstCost).toFixed(2);
+                                tot = Math.round(netBase + gstCost).toFixed(2);
                               }
                               updatePurchaseItem(item.id, { quantity: q, unitPrice: effectiveUnitPrice, totalAmount: tot });
                             }}
@@ -7151,7 +7151,7 @@ function AdminDashboard() {
                                 const discAmt = baseCost * (discPercent / 100);
                                 const netBase = Math.max(0, baseCost - discAmt);
                                 const gstCost = netBase * (selGstRate / 100);
-                                tot = (netBase + gstCost).toFixed(2);
+                                tot = Math.round(netBase + gstCost).toFixed(2);
                               }
                               updatePurchaseItem(item.id, { unitPrice: uPrice, totalAmount: tot });
                             }}
@@ -7179,7 +7179,7 @@ function AdminDashboard() {
                                 const discAmt = baseCost * (discPercent / 100);
                                 const netBase = Math.max(0, baseCost - discAmt);
                                 const gstCost = netBase * (selGstRate / 100);
-                                tot = (netBase + gstCost).toFixed(2);
+                                tot = Math.round(netBase + gstCost).toFixed(2);
                               }
                               updatePurchaseItem(item.id, { discountPercent: disc, unitPrice: effectiveUnitPrice, totalAmount: tot });
                             }}
@@ -7309,13 +7309,13 @@ function AdminDashboard() {
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Total Purchase Order Value</span>
                   <span className="text-xl font-black text-zinc-900 font-mono">
-                    ₹ {purchaseItems.reduce((acc, curr) => {
+                    ₹ {Math.round(purchaseItems.reduce((acc, curr) => {
                       const baseAmt = Number(curr.totalAmount) || 0;
                       const extraBase = Number(curr.extraCharges) || 0;
                       const extraGstRate = Number(curr.extraGstRate) || 0;
                       const totalExtraWithGst = extraBase * (1 + extraGstRate / 100);
                       return acc + baseAmt + totalExtraWithGst;
-                    }, 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    }, 0)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="flex space-x-3">
