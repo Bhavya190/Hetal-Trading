@@ -1309,8 +1309,8 @@ function AdminDashboard() {
       const extraBase = Number(item.extraCharges) || 0;
       const extraGstRate = Number(item.extraGstRate) || 0;
       const extraGstAmount = extraBase * (extraGstRate / 100);
-      const totalExtraWithGst = Math.round(extraBase + extraGstAmount);
-      const finalNetTotal = Math.round(baseAmt + totalExtraWithGst);
+      const totalExtraWithGst = extraBase + extraGstAmount;
+      const finalNetTotal = baseAmt + totalExtraWithGst;
 
       return {
         date: purchaseCommonForm.date,
@@ -4195,7 +4195,7 @@ function AdminDashboard() {
                                         const qtyNum = Number(item.quantity) || 1;
                                         const baseCost = qtyNum * p.purchasePrice;
                                         const gstCost = baseCost * (selGstRate / 100);
-                                        const totalPaidWithGst = Math.round(baseCost + gstCost);
+                                        const totalPaidWithGst = baseCost + gstCost;
 
                                         updatePurchaseItem(item.id, {
                                           productId: p.id.toString(),
@@ -4286,7 +4286,7 @@ function AdminDashboard() {
                                   const discAmt = baseCost * (discPercent / 100);
                                   const netBase = Math.max(0, baseCost - discAmt);
                                   const gstCost = netBase * (selGstRate / 100);
-                                  amt = Math.round(netBase + gstCost).toFixed(2);
+                                  amt = (netBase + gstCost).toFixed(2);
                                 }
                                 updatePurchaseItem(item.id, {
                                   quantity: qty,
@@ -4322,7 +4322,7 @@ function AdminDashboard() {
                                   const discAmt = baseCost * (discPercent / 100);
                                   const netBase = Math.max(0, baseCost - discAmt);
                                   const gstCost = netBase * (selGstRate / 100);
-                                  amt = Math.round(netBase + gstCost).toFixed(2);
+                                  amt = (netBase + gstCost).toFixed(2);
                                 }
                                 updatePurchaseItem(item.id, {
                                   unitPrice: uPrice,
@@ -4358,7 +4358,7 @@ function AdminDashboard() {
                                   const discAmt = baseCost * (discPercent / 100);
                                   const netBase = Math.max(0, baseCost - discAmt);
                                   const gstCost = netBase * (selGstRate / 100);
-                                  amt = Math.round(netBase + gstCost).toFixed(2);
+                                  amt = (netBase + gstCost).toFixed(2);
                                 }
                                 updatePurchaseItem(item.id, {
                                   discountPercent: disc,
@@ -7076,7 +7076,7 @@ function AdminDashboard() {
                                     const discAmt = baseCost * (discPercent / 100);
                                     const netBase = Math.max(0, baseCost - discAmt);
                                     const gstCost = netBase * (selGstRate / 100);
-                                    const pTotal = Math.round(netBase + gstCost).toFixed(2);
+                                    const pTotal = (netBase + gstCost).toFixed(2);
 
                                     updatePurchaseItem(item.id, {
                                       productId: String(p.id),
@@ -7121,7 +7121,7 @@ function AdminDashboard() {
                                 const discAmt = baseCost * (discPercent / 100);
                                 const netBase = Math.max(0, baseCost - discAmt);
                                 const gstCost = netBase * (selGstRate / 100);
-                                tot = Math.round(netBase + gstCost).toFixed(2);
+                                tot = (netBase + gstCost).toFixed(2);
                               }
                               updatePurchaseItem(item.id, { quantity: q, unitPrice: effectiveUnitPrice, totalAmount: tot });
                             }}
@@ -7151,7 +7151,7 @@ function AdminDashboard() {
                                 const discAmt = baseCost * (discPercent / 100);
                                 const netBase = Math.max(0, baseCost - discAmt);
                                 const gstCost = netBase * (selGstRate / 100);
-                                tot = Math.round(netBase + gstCost).toFixed(2);
+                                tot = (netBase + gstCost).toFixed(2);
                               }
                               updatePurchaseItem(item.id, { unitPrice: uPrice, totalAmount: tot });
                             }}
@@ -7179,7 +7179,7 @@ function AdminDashboard() {
                                 const discAmt = baseCost * (discPercent / 100);
                                 const netBase = Math.max(0, baseCost - discAmt);
                                 const gstCost = netBase * (selGstRate / 100);
-                                tot = Math.round(netBase + gstCost).toFixed(2);
+                                tot = (netBase + gstCost).toFixed(2);
                               }
                               updatePurchaseItem(item.id, { discountPercent: disc, unitPrice: effectiveUnitPrice, totalAmount: tot });
                             }}
