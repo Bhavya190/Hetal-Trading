@@ -159,10 +159,33 @@ function AccountantDashboard() {
     };
   };
 
+interface GroupedSale {
+  billNumber: string;
+  date: string;
+  client: any;
+  clientId: number;
+  items: any[];
+  totalQuantity: number;
+  totalBaseAmount: number;
+  totalRawTotal: number;
+  totalDiscount: number;
+  totalDiscountedAmount: number;
+  totalExtraCharges: number;
+  totalPrice: number;
+  isPaid: boolean;
+  createdAt?: string;
+}
+
   const [billSearchQuery, setBillSearchQuery] = useState('');
   const [billClientFilter, setBillClientFilter] = useState('');
   const [billStatusFilter, setBillStatusFilter] = useState('ALL'); // ALL, PAID, DUE
   const [ledgerDeptTab, setLedgerDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+  const [salesSearchQuery, setSalesSearchQuery] = useState('');
+  const [salesDeptTab, setSalesDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+  const [salesMonthFilter, setSalesMonthFilter] = useState<string>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
   const [selectedClientForBills, setSelectedClientForBills] = useState<Client | null>(null);
   const [checkedInvoices, setCheckedInvoices] = useState<Record<string, boolean>>({});
 
@@ -1078,6 +1101,108 @@ function AccountantDashboard() {
     }
   };
 
+  const availableSalesMonths = useMemo(() => {
+    const monthsMap = new Map<string, string>();
+    const now = new Date();
+    const currKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const currLabel = now.toLocaleString('default', { month: 'long', year: 'numeric' });
+    monthsMap.set(currKey, currLabel);
+
+    salesHistoryList.forEach((s) => {
+      if (s.date) {
+        const d = new Date(s.date);
+        if (!isNaN(d.getTime())) {
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const label = d.toLocaleString('default', { month: 'long', year: 'numeric' });
+          monthsMap.set(key, label);
+        }
+      }
+    });
+
+    return Array.from(monthsMap.entries())
+      .map(([key, label]) => ({ key, label }))
+      .sort((a, b) => b.key.localeCompare(a.key));
+  }, [salesHistoryList]);
+
+  const filteredSalesTable = useMemo<GroupedSale[]>(() => {
+    let list = salesHistoryList;
+
+    if (salesMonthFilter && salesMonthFilter !== 'ALL') {
+      list = list.filter((s) => {
+        if (!s.date) return false;
+        const d = new Date(s.date);
+        if (isNaN(d.getTime())) return false;
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return key === salesMonthFilter;
+      });
+    }
+
+    if (salesDeptTab !== 'ALL') {
+      list = list.filter((s) => s.product?.productFrom === salesDeptTab);
+    }
+    if (salesSearchQuery.trim()) {
+      const q = salesSearchQuery.toLowerCase().trim();
+      list = list.filter((s) => {
+        const matchBill = s.billNumber?.toLowerCase().includes(q);
+        const matchClient = s.client?.name?.toLowerCase().includes(q) || s.client?.mobileNumber?.includes(q);
+        const matchProduct = s.product?.name?.toLowerCase().includes(q) || s.product?.serialNumber?.toLowerCase().includes(q);
+        const matchDate = new Date(s.date).toLocaleDateString().toLowerCase().includes(q);
+        const matchStatus = (s.isPaid ? 'paid' : 'due pending unpaid').includes(q);
+        const matchAmount = (s.amount + (s.extraCharges || 0)).toString().includes(q);
+        return matchBill || matchClient || matchProduct || matchDate || matchStatus || matchAmount;
+      });
+    }
+
+    const map = new Map<string, GroupedSale>();
+
+    list.forEach((s) => {
+      const isBulk = s.billNumber?.startsWith('BULK') || (s.product?.name || '').toLowerCase().includes('bulk');
+      let key = s.billNumber;
+      if (!key || key.trim() === '' || isBulk) {
+        key = `single_${s.id}`;
+      }
+
+      const sellingPrice = s.product?.sellingPrice || s.product?.purchasePrice || 0;
+      const gstRate = s.product?.gstRate || 18;
+      const baseAmount = sellingPrice * s.quantity;
+      const rawTotal = baseAmount + baseAmount * (gstRate / 100);
+      const discount = Math.max(0, rawTotal - s.amount);
+      const totalPrice = s.amount + (s.extraCharges || 0);
+
+      if (!map.has(key)) {
+        map.set(key, {
+          billNumber: s.billNumber,
+          date: s.date,
+          client: s.client,
+          clientId: s.clientId,
+          items: [s],
+          totalQuantity: s.quantity,
+          totalBaseAmount: baseAmount,
+          totalRawTotal: rawTotal,
+          totalDiscount: discount,
+          totalDiscountedAmount: s.amount,
+          totalExtraCharges: s.extraCharges || 0,
+          totalPrice: totalPrice,
+          isPaid: s.isPaid,
+          createdAt: s.createdAt,
+        });
+      } else {
+        const existing = map.get(key)!;
+        existing.items.push(s);
+        existing.totalQuantity += s.quantity;
+        existing.totalBaseAmount += baseAmount;
+        existing.totalRawTotal += rawTotal;
+        existing.totalDiscount += discount;
+        existing.totalDiscountedAmount += s.amount;
+        existing.totalExtraCharges += (s.extraCharges || 0);
+        existing.totalPrice += totalPrice;
+        if (!s.isPaid) existing.isPaid = false;
+      }
+    });
+
+    return Array.from(map.values());
+  }, [salesHistoryList, salesDeptTab, salesSearchQuery, salesMonthFilter]);
+
   // Filter Sales list (for Bills ledger view)
   const filteredSales = salesHistoryList.filter((s) => {
     // Search bill number or product name
@@ -1318,34 +1443,110 @@ function AccountantDashboard() {
       {activeTab === 'daily-entry' && (
         <div className="space-y-6 animate-in fade-in duration-300">
           {/* Daily Sells Toolbar */}
-          <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
               <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Daily Sales Log</h3>
               <p className="text-xs text-zinc-400 mt-1">Detailed history logs of sells entry records for this period.</p>
             </div>
-            <div className="flex items-center space-x-3">
-              <button
-                onClick={() => {
-                  setBulkFormError('');
-                  setIsBulkModalOpen(true);
-                }}
-                className="flex items-center px-4 py-2 text-xs font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 rounded-xl shadow-2xs transition-all cursor-pointer"
-              >
-                <FiPlus className="mr-1.5 h-4 w-4 text-indigo-600" /> Bulk Monthly Entry
-              </button>
-              <button
-                onClick={() => {
-                  setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
-                  setBillingClientId('');
-                  setBillExtraCharges(0);
-                  setBillNumber('');
-                  setBillingError('');
-                  setIsDailyEntryModalOpen(true);
-                }}
-                className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-950 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
-              >
-                <FiPlus className="mr-1.5 h-4 w-4" /> New Sales
-              </button>
+            
+            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+              {/* Search Bar */}
+              <div className="relative flex-1 sm:flex-initial">
+                <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
+                  <FiSearch className="h-4 w-4" />
+                </span>
+                <input
+                  type="text"
+                  placeholder="Search bill #, customer, product, date, status..."
+                  value={salesSearchQuery}
+                  onChange={(e) => setSalesSearchQuery(e.target.value)}
+                  className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-400 font-medium"
+                />
+              </div>
+
+              {/* Department Tab Switcher */}
+              <div className="flex bg-zinc-100 p-1 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setSalesDeptTab('ALL')}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    salesDeptTab === 'ALL'
+                      ? 'bg-zinc-950 text-white shadow-sm'
+                      : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
+                  }`}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSalesDeptTab('RE')}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    salesDeptTab === 'RE'
+                      ? 'bg-zinc-950 text-white shadow-sm'
+                      : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
+                  }`}
+                >
+                  RE
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSalesDeptTab('PHD')}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    salesDeptTab === 'PHD'
+                      ? 'bg-zinc-950 text-white shadow-sm'
+                      : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
+                  }`}
+                >
+                  PHD
+                </button>
+              </div>
+
+              {/* Month Filter Selector */}
+              <div className="flex items-center gap-1.5 bg-zinc-100 p-1 rounded-xl">
+                <FiCalendar className="h-3.5 w-3.5 text-zinc-500 ml-2" />
+                <select
+                  value={salesMonthFilter}
+                  onChange={(e) => setSalesMonthFilter(e.target.value)}
+                  className="bg-transparent text-xs font-bold text-zinc-800 focus:outline-none cursor-pointer pr-2 py-1"
+                >
+                  {availableSalesMonths.map((m) => {
+                    const now = new Date();
+                    const currentKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+                    return (
+                      <option key={m.key} value={m.key}>
+                        {m.label} {m.key === currentKey ? '(Current)' : ''}
+                      </option>
+                    );
+                  })}
+                  <option value="ALL">All Months</option>
+                </select>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => {
+                    setBulkFormError('');
+                    setIsBulkModalOpen(true);
+                  }}
+                  className="flex items-center px-3 py-2 text-xs font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 rounded-xl shadow-2xs transition-all cursor-pointer"
+                >
+                  <FiPlus className="mr-1.5 h-4 w-4 text-indigo-600" /> Bulk Entry
+                </button>
+                <button
+                  onClick={() => {
+                    setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
+                    setBillingClientId('');
+                    setBillExtraCharges(0);
+                    setBillNumber('');
+                    setBillingError('');
+                    setIsDailyEntryModalOpen(true);
+                  }}
+                  className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-950 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
+                >
+                  <FiPlus className="mr-1.5 h-4 w-4" /> New Sales
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1356,9 +1557,9 @@ function AccountantDashboard() {
                 <FiLoader className="animate-spin h-6 w-6 mx-auto mb-2 text-indigo-500" />
                 <span className="text-xs font-semibold text-zinc-500">Loading daily sales log...</span>
               </div>
-            ) : salesHistoryList.length === 0 ? (
+            ) : filteredSalesTable.length === 0 ? (
               <div className="p-12 text-center text-zinc-500 text-sm font-semibold">
-                No daily entry logs recorded yet. Click '+ New Sales' to start.
+                {salesSearchQuery ? `No sales records found matching "${salesSearchQuery}"` : 'No daily sales logged yet for this period.'}
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -1378,67 +1579,98 @@ function AccountantDashboard() {
                       <th className="px-3 py-2 text-right">Extra Charges</th>
                       <th className="px-3 py-2 text-right">Total Price</th>
                       <th className="px-3 py-2 text-center">Status</th>
-                      <th className="px-3 py-2 text-right">Action</th>
+                      <th className="px-3 py-2 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
-                    {salesHistoryList.slice(0, 30).map((sale) => {
-                      const sellingPrice = sale.product.sellingPrice || sale.product.purchasePrice || 0;
-                      const gstRate = sale.product.gstRate || 18;
-                      const baseAmount = sellingPrice * sale.quantity;
-                      const rawTotal = baseAmount + baseAmount * (gstRate / 100);
-                      const discount = Math.max(0, rawTotal - sale.amount);
-                      const rowTotal = sale.amount + sale.extraCharges;
-                      const isBulk = sale.billNumber.startsWith('BULK') || (sale.product?.name || '').toLowerCase().includes('bulk');
+                    {filteredSalesTable.map((group) => {
+                      const isBulk = group.billNumber?.startsWith('BULK') || group.items.some((i: any) => (i.product?.name || '').toLowerCase().includes('bulk'));
                       return (
-                        <tr key={sale.id} className="hover:bg-zinc-50/10 transition-colors">
-                          <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">
-                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : sale.billNumber}
+                        <tr key={group.items[0]?.id ? `sale_group_${group.items[0].id}` : (group.billNumber || 'sale_group')} className="hover:bg-zinc-50/10 transition-colors">
+                          <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs align-top">
+                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : group.billNumber}
                           </td>
-                          <td className="px-3 py-2 text-zinc-450 text-xs">{formatDate(sale.date)}</td>
-                          <td className="px-3 py-2 font-bold text-zinc-900">{sale.client.name}</td>
-                          <td className="px-3 py-2 font-medium text-zinc-700">
-                            {isBulk ? 'Bulk Monthly Sale' : sale.product.name} ({sale.product.productFrom})
+                          <td className="px-3 py-2 text-zinc-450 text-xs align-top whitespace-nowrap">
+                            {formatDate(group.date)}
                           </td>
-                          <td className="px-3 py-2 text-center font-mono text-xs">
-                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `${gstRate}%`}
+                          <td className="px-3 py-2 font-bold text-zinc-900 align-top">{group.client?.name || 'N/A'}</td>
+                          <td className="px-3 py-2 font-medium text-zinc-700 align-top">
+                            {isBulk ? (
+                              'Bulk Monthly Sale'
+                            ) : group.items.length === 1 ? (
+                              <div>
+                                <div className="font-bold text-zinc-900">{group.items[0].product?.name || 'Product'}</div>
+                                <div className="text-[10px] text-zinc-400 font-mono">({group.items[0].product?.productFrom})</div>
+                              </div>
+                            ) : (
+                              <div className="space-y-1">
+                                <div className="flex items-center space-x-1.5">
+                                  <span className="text-[11px] font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
+                                    {group.items.length} Products Combined
+                                  </span>
+                                </div>
+                                <div className="space-y-0.5 pl-1 border-l-2 border-indigo-200">
+                                  {group.items.map((item: any) => (
+                                    <div key={item.id} className="text-xs">
+                                      <span className="font-bold text-zinc-800">{item.product?.name || 'Product'}</span>
+                                      <span className="text-[10px] font-mono text-zinc-400 ml-1">({item.product?.productFrom})</span>
+                                      <span className="text-[11px] font-semibold text-zinc-500 ml-1.5">({item.quantity} {item.product?.unit || 'mtr'}s)</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono font-bold text-xs">
-                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : sale.quantity}
+                          <td className="px-3 py-2 text-center font-mono text-xs align-top">
+                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : group.items.length === 1 ? `${group.items[0].product?.gstRate || 18}%` : 'VAR'}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono text-xs">
-                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(baseAmount)}`}
+                          <td className="px-3 py-2 text-right font-mono font-bold text-xs align-top">
+                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : group.totalQuantity}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono text-xs">
-                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(rawTotal)}`}
+                          <td className="px-3 py-2 text-right font-mono text-xs align-top">
+                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalBaseAmount)}`}
                           </td>
-                          <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs">
-                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(discount)}`}
+                          <td className="px-3 py-2 text-right font-mono text-xs align-top">
+                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalRawTotal)}`}
                           </td>
-                          <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">
-                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(sale.amount)}`}
+                          <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs align-top">
+                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalDiscount)}`}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono text-xs">
-                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(sale.extraCharges)}`}
+                          <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs align-top">
+                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalDiscountedAmount)}`}
                           </td>
-                          <td className="px-3 py-2 text-right font-bold font-mono text-xs">₹{Math.round(rowTotal)}</td>
-                          <td className="px-3 py-2 text-center">
+                          <td className="px-3 py-2 text-right font-mono text-xs align-top">
+                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalExtraCharges)}`}
+                          </td>
+                          <td className="px-3 py-2 text-right font-bold font-mono text-xs align-top whitespace-nowrap text-zinc-900">
+                            ₹{Math.round(group.totalPrice)}
+                          </td>
+                          <td className="px-3 py-2 text-center align-top">
                             <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${
-                              sale.isPaid
+                              group.isPaid
                                 ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                 : 'bg-rose-100 text-rose-800 border-rose-200'
                             }`}>
-                              {sale.isPaid ? 'PAID' : 'DUE'}
+                              {group.isPaid ? 'PAID' : 'DUE'}
                             </span>
                           </td>
-                          <td className="px-3 py-2 text-right">
-                            <button
-                              onClick={() => openEditSale(sale)}
-                              className="p-1.5 text-blue-650 hover:bg-blue-50 hover:text-blue-800 rounded-xl transition-all cursor-pointer"
-                              title="Edit sale entry"
-                            >
-                              <FiEdit className="h-4 w-4" />
-                            </button>
+                          <td className="px-3 py-2 text-right align-top">
+                            <div className="flex justify-end space-x-1.5">
+                              <button
+                                onClick={() => setInvoiceSales(group.items)}
+                                className="p-1.5 text-indigo-650 hover:bg-indigo-50 hover:text-indigo-800 rounded-xl transition-all cursor-pointer"
+                                title="Print / View Invoice"
+                              >
+                                <FiFileText className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => openEditSale(group)}
+                                className="p-1.5 text-blue-650 hover:bg-blue-50 hover:text-blue-800 rounded-xl transition-all cursor-pointer"
+                                title="Edit sale details"
+                              >
+                                <FiEdit className="h-4 w-4" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );

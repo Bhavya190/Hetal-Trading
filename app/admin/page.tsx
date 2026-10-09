@@ -169,6 +169,10 @@ function AdminDashboard() {
   const [ledgerDeptTab, setLedgerDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
   const [salesSearchQuery, setSalesSearchQuery] = useState('');
   const [salesDeptTab, setSalesDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+  const [salesMonthFilter, setSalesMonthFilter] = useState<string>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
   const [purchaseSearchQuery, setPurchaseSearchQuery] = useState('');
   const [clientSearchQuery, setClientSearchQuery] = useState('');
   const [productSearchQuery, setProductSearchQuery] = useState('');
@@ -2038,8 +2042,42 @@ function AdminDashboard() {
 
   const vendorDueAmount = vendorTotalPurchases - vendorTotalPaid;
 
+  const availableSalesMonths = useMemo(() => {
+    const monthsMap = new Map<string, string>();
+    const now = new Date();
+    const currKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const currLabel = now.toLocaleString('default', { month: 'long', year: 'numeric' });
+    monthsMap.set(currKey, currLabel);
+
+    salesHistoryList.forEach((s) => {
+      if (s.date) {
+        const d = new Date(s.date);
+        if (!isNaN(d.getTime())) {
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const label = d.toLocaleString('default', { month: 'long', year: 'numeric' });
+          monthsMap.set(key, label);
+        }
+      }
+    });
+
+    return Array.from(monthsMap.entries())
+      .map(([key, label]) => ({ key, label }))
+      .sort((a, b) => b.key.localeCompare(a.key));
+  }, [salesHistoryList]);
+
   const filteredSalesTable = useMemo<GroupedSale[]>(() => {
     let list = salesHistoryList;
+
+    if (salesMonthFilter && salesMonthFilter !== 'ALL') {
+      list = list.filter((s) => {
+        if (!s.date) return false;
+        const d = new Date(s.date);
+        if (isNaN(d.getTime())) return false;
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return key === salesMonthFilter;
+      });
+    }
+
     if (salesDeptTab !== 'ALL') {
       list = list.filter((s) => s.product?.productFrom === salesDeptTab);
     }
@@ -2104,7 +2142,7 @@ function AdminDashboard() {
     });
 
     return Array.from(map.values());
-  }, [salesHistoryList, salesDeptTab, salesSearchQuery]);
+  }, [salesHistoryList, salesDeptTab, salesSearchQuery, salesMonthFilter]);
 
   const filteredPurchasesTable = useMemo(() => {
     let list = groupedPurchases;
@@ -2646,6 +2684,27 @@ function AdminDashboard() {
                 >
                   PHD
                 </button>
+              </div>
+
+              {/* Month Filter Selector */}
+              <div className="flex items-center gap-1.5 bg-zinc-100 p-1 rounded-xl">
+                <FiCalendar className="h-3.5 w-3.5 text-zinc-500 ml-2" />
+                <select
+                  value={salesMonthFilter}
+                  onChange={(e) => setSalesMonthFilter(e.target.value)}
+                  className="bg-transparent text-xs font-bold text-zinc-800 focus:outline-none cursor-pointer pr-2 py-1"
+                >
+                  {availableSalesMonths.map((m) => {
+                    const now = new Date();
+                    const currentKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+                    return (
+                      <option key={m.key} value={m.key}>
+                        {m.label} {m.key === currentKey ? '(Current)' : ''}
+                      </option>
+                    );
+                  })}
+                  <option value="ALL">All Months</option>
+                </select>
               </div>
 
               {/* Action Buttons */}
