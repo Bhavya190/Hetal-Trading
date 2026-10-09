@@ -3458,18 +3458,27 @@ function AdminDashboard() {
                                 </button>
                               </td>
                               <td className="px-3 py-2 text-right no-print">
-                                <div className="flex items-center justify-end space-x-2">
+                                <div className="flex items-center justify-end space-x-1.5">
+                                  <button
+                                    onClick={() => openEditSale(sale)}
+                                    className="p-1.5 border border-zinc-200 hover:border-blue-300 hover:bg-blue-50/20 text-blue-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
+                                    title="Edit Sale Entry Details"
+                                  >
+                                    <FiEdit className="h-3.5 w-3.5" />
+                                  </button>
                                   <button
                                     onClick={() => shareWhatsApp(sale)}
                                     className="p-1.5 border border-zinc-200 hover:border-emerald-300 hover:bg-emerald-50/20 text-emerald-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
+                                    title="Share Invoice on WhatsApp"
                                   >
                                     <FiShare2 className="h-3.5 w-3.5" />
                                   </button>
                                   <button
                                     onClick={() => setInvoiceSales([sale])}
-                                    className="text-xs font-bold text-indigo-650 hover:text-indigo-850 underline hover:no-underline transition-colors cursor-pointer"
+                                    className="p-1.5 border border-zinc-200 hover:border-indigo-300 hover:bg-indigo-50/20 text-indigo-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
+                                    title="View / Print Invoice"
                                   >
-                                    Invoice
+                                    <FiFileText className="h-3.5 w-3.5" />
                                   </button>
                                 </div>
                               </td>
