@@ -1938,6 +1938,78 @@ function AdminDashboard() {
     return matchesSearch && matchesStatus && matchesDept;
   });
 
+  // Group client invoices bill-wise
+  const groupedClientInvoices = useMemo(() => {
+    const map = new Map<string, {
+      billNumber: string;
+      date: Date | string;
+      client: any;
+      clientId: number;
+      items: any[];
+      totalQuantity: number;
+      totalBaseAmount: number;
+      totalRawTotal: number;
+      totalDiscount: number;
+      totalDiscountedAmount: number;
+      totalExtraCharges: number;
+      totalPrice: number;
+      receivedAmount: number;
+      dueAmount: number;
+      isPaid: boolean;
+    }>();
+
+    clientInvoices.forEach((s) => {
+      const isBulk = s.billNumber?.startsWith('BULK') || (s.product?.name || '').toLowerCase().includes('bulk');
+      let key = s.billNumber;
+      if (!key || key.trim() === '' || isBulk) {
+        key = `single_${s.id}`;
+      }
+
+      const sellingPrice = s.product?.sellingPrice || s.product?.purchasePrice || 0;
+      const gstRate = s.product?.gstRate || 18;
+      const baseAmount = sellingPrice * s.quantity;
+      const rawTotal = baseAmount + baseAmount * (gstRate / 100);
+      const discount = Math.max(0, rawTotal - s.amount);
+      const totalPrice = s.amount + (s.extraCharges || 0);
+      const received = s.receivedAmount || 0;
+
+      if (!map.has(key)) {
+        map.set(key, {
+          billNumber: s.billNumber,
+          date: s.date,
+          client: s.client,
+          clientId: s.clientId,
+          items: [s],
+          totalQuantity: s.quantity,
+          totalBaseAmount: baseAmount,
+          totalRawTotal: rawTotal,
+          totalDiscount: discount,
+          totalDiscountedAmount: s.amount,
+          totalExtraCharges: s.extraCharges || 0,
+          totalPrice: totalPrice,
+          receivedAmount: received,
+          dueAmount: Math.max(0, totalPrice - received),
+          isPaid: s.isPaid,
+        });
+      } else {
+        const existing = map.get(key)!;
+        existing.items.push(s);
+        existing.totalQuantity += s.quantity;
+        existing.totalBaseAmount += baseAmount;
+        existing.totalRawTotal += rawTotal;
+        existing.totalDiscount += discount;
+        existing.totalDiscountedAmount += s.amount;
+        existing.totalExtraCharges += (s.extraCharges || 0);
+        existing.totalPrice += totalPrice;
+        existing.receivedAmount += received;
+        existing.dueAmount = Math.max(0, existing.totalPrice - existing.receivedAmount);
+        if (!s.isPaid) existing.isPaid = false;
+      }
+    });
+
+    return Array.from(map.values());
+  }, [clientInvoices]);
+
   // Account Summary calculations
   const clientSalesHistory = salesHistoryList.filter((s: any) => 
     (Number(s.clientId) === Number(selectedClientForBills?.id) || Number(s.client?.id) === Number(selectedClientForBills?.id)) &&
@@ -3331,7 +3403,7 @@ function AdminDashboard() {
                     <p className="text-xs text-zinc-500 mt-1">Detailed list of customer invoices and debits added from the daily entry.</p>
                   </div>
                 </div>
-                {clientInvoices.length === 0 ? (
+                {groupedClientInvoices.length === 0 ? (
                   <div className="p-12 text-center text-zinc-550 text-sm font-semibold">
                     No customer invoices match the filters.
                   </div>
@@ -3373,108 +3445,144 @@ function AdminDashboard() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
-                        {clientInvoices.map((sale) => {
-                          const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
-                          const limitDays = selectedClientForBills?.maxDueDays || sale.client?.maxDueDays || 30;
-                          const daysElapsed = sale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
-                          const isOverdue = !sale.isPaid && daysElapsed > 0;
-                          const sellingPrice = sale.product.sellingPrice || sale.product.purchasePrice || 0;
-                          const gstRate = sale.product.gstRate || 18;
-                          const baseAmount = sellingPrice * sale.quantity;
-                          const rawTotal = baseAmount + baseAmount * (gstRate / 100);
-                          const discount = Math.max(0, rawTotal - sale.amount);
-                          const isBulk = sale.billNumber.startsWith('BULK') || (sale.product?.name || '').toLowerCase().includes('bulk');
+                        {groupedClientInvoices.map((group) => {
+                          const isBulk = group.billNumber?.startsWith('BULK') || group.items.some((i: any) => (i.product?.name || '').toLowerCase().includes('bulk'));
+                          const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(group.date).getTime()) / (1000 * 60 * 60 * 24)));
+                          const limitDays = selectedClientForBills?.maxDueDays || group.items[0]?.client?.maxDueDays || 30;
+                          const daysElapsed = group.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+                          const isOverdue = !group.isPaid && daysElapsed > 0;
+                          const isGroupChecked = group.items.length > 0 && group.items.every((s) => checkedInvoices[s.id]);
 
                           return (
-                            <tr key={sale.id} className="hover:bg-zinc-50/10 transition-colors">
-                              <td className="px-5 py-4 text-center">
+                            <tr key={group.items[0]?.id ? `client_bill_${group.items[0].id}` : (group.billNumber || 'bill_group')} className="hover:bg-zinc-50/10 transition-colors">
+                              <td className="px-5 py-4 text-center align-top">
                                 <input
                                   type="checkbox"
-                                  checked={!!checkedInvoices[sale.id]}
+                                  checked={isGroupChecked}
                                   onChange={(e) => {
-                                    setCheckedInvoices({
-                                      ...checkedInvoices,
-                                      [sale.id]: e.target.checked,
+                                    const checked = e.target.checked;
+                                    const updated = { ...checkedInvoices };
+                                    group.items.forEach((s) => {
+                                      updated[s.id] = checked;
                                     });
+                                    setCheckedInvoices(updated);
                                   }}
                                   className="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
                                 />
                               </td>
-                              <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">
-                                {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `#${sale.billNumber}`}
+                              <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs align-top">
+                                {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `#${group.billNumber}`}
                               </td>
-                              <td className="px-3 py-2 text-zinc-500 font-mono text-xs">
-                                {formatDate(sale.date)}
+                              <td className="px-3 py-2 text-zinc-500 font-mono text-xs align-top whitespace-nowrap">
+                                {formatDate(group.date)}
                               </td>
-                              <td className="px-3 py-2 font-medium text-zinc-700">
-                                <div>{isBulk ? 'Bulk Monthly Sale' : sale.product.name}</div>
-                                <span className="inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-zinc-100 text-zinc-500 mt-0.5 border border-zinc-200/50">
-                                  {sale.product.productFrom}
-                                </span>
+                              <td className="px-3 py-2 font-medium text-zinc-700 align-top">
+                                {isBulk ? (
+                                  'Bulk Monthly Sale'
+                                ) : group.items.length === 1 ? (
+                                  <div>
+                                    <div className="font-bold text-zinc-900">{group.items[0].product?.name || 'Product'}</div>
+                                    <span className="inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-zinc-100 text-zinc-500 mt-0.5 border border-zinc-200/50">
+                                      {group.items[0].product?.productFrom}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <div className="space-y-1">
+                                    <div className="flex items-center space-x-1.5">
+                                      <span className="text-[11px] font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
+                                        {group.items.length} Products Combined
+                                      </span>
+                                    </div>
+                                    <div className="space-y-0.5 pl-1 border-l-2 border-indigo-200 max-h-40 overflow-y-auto">
+                                      {group.items.map((item: any) => (
+                                        <div key={item.id} className="text-xs">
+                                          <span className="font-bold text-zinc-800">{item.product?.name || 'Product'}</span>
+                                          <span className="text-[10px] font-mono text-zinc-400 ml-1">({item.product?.productFrom})</span>
+                                          <span className="text-[11px] font-semibold text-zinc-500 ml-1.5">({item.quantity} {item.product?.unit || 'mtr'}s)</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
                               </td>
-                              <td className="px-3 py-2 text-right font-mono text-xs">
-                                {isBulk ? <span className="text-zinc-400 font-normal">-</span> : sale.quantity}
+                              <td className="px-3 py-2 text-right font-mono text-xs align-top">
+                                {isBulk ? (
+                                  <span className="text-zinc-400 font-normal">-</span>
+                                ) : group.items.length === 1 ? (
+                                  group.items[0].quantity
+                                ) : (
+                                  <div>
+                                    <div>{group.totalQuantity} total</div>
+                                    <div className="text-[10px] font-normal text-zinc-400 font-sans">({group.items.length} items)</div>
+                                  </div>
+                                )}
                               </td>
-                              <td className="px-3 py-2 text-right font-mono text-xs">
-                                {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(rawTotal)}`}
+                              <td className="px-3 py-2 text-right font-mono text-xs align-top">
+                                {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalRawTotal)}`}
                               </td>
-                              <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs">
-                                {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(discount)}`}
+                              <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs align-top">
+                                {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalDiscount)}`}
                               </td>
-                              <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">
-                                {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(sale.amount)}`}
+                              <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs align-top">
+                                {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalDiscountedAmount)}`}
                               </td>
-                              <td className="px-3 py-2 text-right font-mono text-xs">
-                                {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(sale.extraCharges)}`}
+                              <td className="px-3 py-2 text-right font-mono text-xs align-top">
+                                {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalExtraCharges)}`}
                               </td>
-                              <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs">
-                                ₹{Math.round(sale.amount + sale.extraCharges)}
+                              <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs align-top">
+                                ₹{Math.round(group.totalPrice)}
                               </td>
-                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-emerald-600">
-                                ₹{Math.round(sale.receivedAmount || 0)}
+                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-emerald-600 align-top">
+                                ₹{Math.round(group.receivedAmount)}
                               </td>
-                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-rose-600">
-                                ₹{Math.max(0, Math.round((sale.amount + sale.extraCharges) - (sale.receivedAmount || 0)))}
+                              <td className="px-3 py-2 text-right font-bold font-mono text-xs text-rose-600 align-top">
+                                ₹{Math.round(group.dueAmount)}
                               </td>
-                              <td className={`px-3 py-2 text-center font-mono font-bold text-xs ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
+                              <td className={`px-3 py-2 text-center font-mono font-bold text-xs align-top ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                                 {daysElapsed} day(s)
                               </td>
-                              <td className="px-3 py-2 text-center font-mono font-medium text-xs text-zinc-500">
-                                {selectedClientForBills.maxDueDays} Days
+                              <td className="px-3 py-2 text-center font-mono font-medium text-xs text-zinc-500 align-top">
+                                {selectedClientForBills?.maxDueDays || 30} Days
                               </td>
-                              <td className="px-3 py-2 text-center">
+                              <td className="px-3 py-2 text-center align-top">
                                 <button
-                                  onClick={() => {
-                                    togglePaymentMutation.mutate({ saleId: sale.id, isPaid: !sale.isPaid });
+                                  onClick={async () => {
+                                    const saleIds = group.items.map((i: any) => i.id);
+                                    await axios.put('/api/sales', { saleIds, isPaid: !group.isPaid });
+                                    queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+                                    queryClient.invalidateQueries({ queryKey: ['clients'] });
+                                    queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
+                                    queryClient.invalidateQueries({ queryKey: ['ledgers'] });
                                   }}
                                   className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ${
-                                    sale.isPaid
+                                    group.isPaid
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                       : 'bg-rose-100 text-rose-800 border-rose-200'
                                   }`}
+                                  title="Click to toggle status for this bill"
                                 >
-                                  <span className={`h-1.5 w-1.5 rounded-full ${sale.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-                                  <span>{sale.isPaid ? 'PAID' : 'DUE'}</span>
+                                  <span className={`h-1.5 w-1.5 rounded-full ${group.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                                  <span>{group.isPaid ? 'PAID' : 'DUE'}</span>
                                 </button>
                               </td>
-                              <td className="px-3 py-2 text-right no-print">
+                              <td className="px-3 py-2 text-right no-print align-top">
                                 <div className="flex items-center justify-end space-x-1.5">
                                   <button
-                                    onClick={() => openEditSale(sale)}
+                                    onClick={() => openEditSale(group)}
                                     className="p-1.5 border border-zinc-200 hover:border-blue-300 hover:bg-blue-50/20 text-blue-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
                                     title="Edit Sale Entry Details"
                                   >
                                     <FiEdit className="h-3.5 w-3.5" />
                                   </button>
                                   <button
-                                    onClick={() => shareWhatsApp(sale)}
+                                    onClick={() => shareWhatsApp(group.items[0])}
                                     className="p-1.5 border border-zinc-200 hover:border-emerald-300 hover:bg-emerald-50/20 text-emerald-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
                                     title="Share Invoice on WhatsApp"
                                   >
                                     <FiShare2 className="h-3.5 w-3.5" />
                                   </button>
                                   <button
-                                    onClick={() => setInvoiceSales([sale])}
+                                    onClick={() => setInvoiceSales(group.items)}
                                     className="p-1.5 border border-zinc-200 hover:border-indigo-300 hover:bg-indigo-50/20 text-indigo-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
                                     title="View / Print Invoice"
                                   >
