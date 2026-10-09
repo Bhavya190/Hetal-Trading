@@ -11,9 +11,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
+    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT && currentUser.role !== Role.MARKETING) {
       return NextResponse.json(
-        { error: 'Forbidden: Only Admins and Accountants can record bulk monthly entries' },
+        { error: 'Forbidden: Only authorized roles can record bulk monthly entries' },
         { status: 403 }
       );
     }

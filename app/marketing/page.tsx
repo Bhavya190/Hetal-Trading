@@ -91,6 +91,59 @@ function MarketingDashboard() {
   const [paymentError, setPaymentError] = useState('');
   const [paymentSuccess, setPaymentSuccess] = useState('');
 
+  // Bulk Monthly Entry State & Mutation
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
+  const [bulkForm, setBulkForm] = useState({
+    clientId: '',
+    month: new Date().toISOString().slice(0, 7),
+    totalAmount: '',
+    receivedAmount: '',
+    department: 'RE' as 'RE' | 'PHD',
+  });
+  const [bulkClientSearch, setBulkClientSearch] = useState('');
+  const [isBulkClientDropdownOpen, setIsBulkClientDropdownOpen] = useState(false);
+  const [bulkFormError, setBulkFormError] = useState('');
+
+  const bulkEntryMutation = useMutation({
+    mutationFn: async (data: typeof bulkForm) => {
+      const res = await axios.post('/api/sales/bulk', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
+      queryClient.invalidateQueries({ queryKey: ['ledgers'] });
+      setIsBulkModalOpen(false);
+      setBulkForm({
+        clientId: '',
+        month: new Date().toISOString().slice(0, 7),
+        totalAmount: '',
+        receivedAmount: '',
+        department: 'RE',
+      });
+      setBulkClientSearch('');
+      setBulkFormError('');
+    },
+    onError: (err: any) => {
+      setBulkFormError(err.response?.data?.error || 'Failed to record bulk entry');
+    },
+  });
+
+  const handleBulkSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setBulkFormError('');
+    if (!bulkForm.clientId || !bulkForm.month || !bulkForm.totalAmount || !bulkForm.department) {
+      setBulkFormError('Please complete all required fields.');
+      return;
+    }
+    if (Number(bulkForm.totalAmount) <= 0) {
+      setBulkFormError('Total monthly amount must be greater than 0.');
+      return;
+    }
+    bulkEntryMutation.mutate(bulkForm);
+  };
+
   // Edit Payment Log state
   const [editingPayment, setEditingPayment] = useState<any | null>(null);
   const [editPaymentForm, setEditPaymentForm] = useState({
@@ -1095,7 +1148,27 @@ function MarketingDashboard() {
                   </div>
                   
                   {/* Quick stats and Add Payment button */}
-                  <div className="flex items-center space-x-4">
+                  <div className="flex items-center space-x-3">
+                    <button
+                      onClick={() => {
+                        if (selectedClientForBills) {
+                          setBulkForm({
+                            clientId: selectedClientForBills.id.toString(),
+                            month: new Date().toISOString().slice(0, 7),
+                            totalAmount: '',
+                            receivedAmount: '',
+                            department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE',
+                          });
+                          setBulkClientSearch(selectedClientForBills.name);
+                        }
+                        setBulkFormError('');
+                        setIsBulkModalOpen(true);
+                      }}
+                      className="flex items-center px-4 py-2 text-xs font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 rounded-xl shadow-2xs transition-all cursor-pointer"
+                    >
+                      <FiPlus className="mr-1.5 h-4 w-4 text-indigo-600" /> Bulk Monthly Entry
+                    </button>
+
                     <button
                       onClick={() => {
                         setPaymentForm({
@@ -1880,6 +1953,167 @@ function MarketingDashboard() {
                     <FiCheckCircle className="mr-2 h-4 w-4" />
                   )}
                   Save Payment
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Monthly Sales & Payment Entry Modal */}
+      {isBulkModalOpen && (
+        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-zinc-150 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/50">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Bulk Monthly Sales &amp; Payment Entry</h3>
+                <p className="text-2xs text-zinc-400 mt-1">Record consolidated monthly totals for previous months</p>
+              </div>
+              <button
+                onClick={() => {
+                  setIsBulkModalOpen(false);
+                  setBulkFormError('');
+                }}
+                className="text-zinc-400 hover:text-zinc-800 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleBulkSubmit} className="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+              {bulkFormError && (
+                <div className="bg-rose-50 text-rose-800 p-3 rounded-xl font-semibold border border-rose-100">
+                  {bulkFormError}
+                </div>
+              )}
+
+              {/* Client Name (Searchable Dropdown) */}
+              <div className="relative">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Client Name
+                </label>
+                <input
+                  type="text"
+                  placeholder="Search client by name or mobile..."
+                  value={
+                    isBulkClientDropdownOpen
+                      ? bulkClientSearch
+                      : ((clients || []).find((c) => c.id === Number(bulkForm.clientId))?.name || '')
+                  }
+                  onFocus={() => {
+                    setIsBulkClientDropdownOpen(true);
+                    setBulkClientSearch('');
+                  }}
+                  onChange={(e) => setBulkClientSearch(e.target.value)}
+                  onBlur={() => setTimeout(() => setIsBulkClientDropdownOpen(false), 200)}
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
+                  required
+                />
+                {isBulkClientDropdownOpen && (
+                  <div className="absolute left-0 mt-1.5 w-full bg-white border border-zinc-200 rounded-xl shadow-2xl z-[200] max-h-40 overflow-y-auto divide-y divide-zinc-100 py-1">
+                    {(clients || [])
+                      .filter((c) => c.name.toLowerCase().includes(bulkClientSearch.toLowerCase()) || (c.mobileNumber && c.mobileNumber.includes(bulkClientSearch)))
+                      .map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onMouseDown={() => {
+                            setBulkForm({ ...bulkForm, clientId: c.id.toString() });
+                            setBulkClientSearch(c.name);
+                            setIsBulkClientDropdownOpen(false);
+                          }}
+                          className="w-full px-4 py-2 text-left text-xs font-semibold hover:bg-indigo-50/70 text-zinc-800 hover:text-indigo-900 flex flex-col cursor-pointer"
+                        >
+                          <span className="font-bold text-zinc-900">{c.name}</span>
+                          <span className="text-[10px] text-zinc-400 font-mono">{c.mobileNumber}</span>
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Month of Sale & RE/PHD Company */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Month of Sale
+                  </label>
+                  <input
+                    type="month"
+                    value={bulkForm.month}
+                    onChange={(e) => setBulkForm({ ...bulkForm, month: e.target.value })}
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Company (RE / PHD)
+                  </label>
+                  <select
+                    value={bulkForm.department}
+                    onChange={(e) => setBulkForm({ ...bulkForm, department: e.target.value as 'RE' | 'PHD' })}
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors cursor-pointer"
+                    required
+                  >
+                    <option value="RE">RE Company</option>
+                    <option value="PHD">PHD Company</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Total Amount of Month Sale & Total Received Amount */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Total Amount of Month Sale (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={bulkForm.totalAmount}
+                    onChange={(e) => setBulkForm({ ...bulkForm, totalAmount: e.target.value })}
+                    placeholder="e.g. 50000"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-extrabold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-right"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    Total Received Amount (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={bulkForm.receivedAmount}
+                    onChange={(e) => setBulkForm({ ...bulkForm, receivedAmount: e.target.value })}
+                    placeholder="e.g. 30000"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-extrabold text-emerald-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-right"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-zinc-150 flex space-x-3 justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsBulkModalOpen(false);
+                    setBulkFormError('');
+                  }}
+                  className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 font-bold rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={bulkEntryMutation.isPending}
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition-all cursor-pointer flex items-center"
+                >
+                  {bulkEntryMutation.isPending && <FiLoader className="animate-spin mr-2 h-4 w-4" />}
+                  Save Bulk Entry
                 </button>
               </div>
             </form>

@@ -2422,7 +2422,27 @@ interface GroupedSale {
                   </div>
                   
                   {/* Quick stats & Record Payment button */}
-                  <div className="flex items-center space-x-4">
+                  <div className="flex items-center space-x-3">
+                    <button
+                      onClick={() => {
+                        if (selectedClientForBills) {
+                          setBulkForm({
+                            clientId: selectedClientForBills.id.toString(),
+                            month: new Date().toISOString().slice(0, 7),
+                            totalAmount: '',
+                            receivedAmount: '',
+                            department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE',
+                          });
+                          setBulkClientSearch(selectedClientForBills.name);
+                        }
+                        setBulkFormError('');
+                        setIsBulkModalOpen(true);
+                      }}
+                      className="flex items-center px-4 py-2 text-xs font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 rounded-xl shadow-2xs transition-all cursor-pointer"
+                    >
+                      <FiPlus className="mr-1.5 h-4 w-4 text-indigo-600" /> Bulk Monthly Entry
+                    </button>
+
                     <button
                       onClick={() => {
                         setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE', date: getTodayDateString(), summary: '', targetBillNumber: '' });
