@@ -193,6 +193,7 @@ function AdminDashboard() {
 
   const [isDailyEntryModalOpen, setIsDailyEntryModalOpen] = useState(false);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
+  const [editingBulkBillNumber, setEditingBulkBillNumber] = useState<string | null>(null);
   const [bulkForm, setBulkForm] = useState({
     clientId: '',
     month: new Date().toISOString().slice(0, 7),
@@ -785,8 +786,16 @@ function AdminDashboard() {
   // Bulk Monthly Entry Mutation
   const bulkEntryMutation = useMutation({
     mutationFn: async (data: typeof bulkForm) => {
-      const res = await axios.post('/api/sales/bulk', data);
-      return res.data;
+      if (editingBulkBillNumber) {
+        const res = await axios.put('/api/sales/bulk', {
+          originalBillNumber: editingBulkBillNumber,
+          ...data,
+        });
+        return res.data;
+      } else {
+        const res = await axios.post('/api/sales/bulk', data);
+        return res.data;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales-history'] });
@@ -794,6 +803,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
       queryClient.invalidateQueries({ queryKey: ['ledgers'] });
       setIsBulkModalOpen(false);
+      setEditingBulkBillNumber(null);
       setBulkForm({
         clientId: '',
         month: new Date().toISOString().slice(0, 7),
@@ -801,10 +811,11 @@ function AdminDashboard() {
         receivedAmount: '',
         department: 'RE',
       });
+      setBulkClientSearch('');
       setBulkFormError('');
     },
     onError: (err: any) => {
-      setBulkFormError(err.response?.data?.error || 'Failed to record bulk entry');
+      setBulkFormError(err.response?.data?.error || (editingBulkBillNumber ? 'Failed to update bulk entry' : 'Failed to record bulk entry'));
     }
   });
 
@@ -1076,11 +1087,67 @@ function AdminDashboard() {
 
     const targetBillNumber = saleOrGroup.billNumber || saleOrGroup.items?.[0]?.billNumber;
 
+    if (isBulk) {
+      const itemsList = saleOrGroup.items && saleOrGroup.items.length > 0 ? saleOrGroup.items : [saleOrGroup];
+      const mainSale = itemsList[0] || saleOrGroup;
+
+      const clientId = mainSale.clientId || saleOrGroup.clientId || (saleOrGroup.client ? saleOrGroup.client.id : '');
+      const client = (clients || []).find((c: any) => c.id === Number(clientId)) || saleOrGroup.client;
+
+      let monthStr = new Date().toISOString().slice(0, 7);
+      if (mainSale.date) {
+        monthStr = toYYYYMMDD(mainSale.date).slice(0, 7);
+      } else if (targetBillNumber) {
+        const match = targetBillNumber.match(/BULK-(\d{4})(\d{2})/);
+        if (match) {
+          monthStr = `${match[1]}-${match[2]}`;
+        }
+      }
+
+      let dept: 'RE' | 'PHD' = 'RE';
+      if (mainSale.product?.productFrom) {
+        dept = mainSale.product.productFrom as 'RE' | 'PHD';
+      } else if (targetBillNumber?.includes('PHD')) {
+        dept = 'PHD';
+      } else if (targetBillNumber?.includes('RE')) {
+        dept = 'RE';
+      }
+
+      let totAmount = 0;
+      if (saleOrGroup.totalPrice !== undefined && saleOrGroup.totalPrice > 0) {
+        totAmount = saleOrGroup.totalPrice;
+      } else if (saleOrGroup.totalDiscountedAmount !== undefined && saleOrGroup.totalDiscountedAmount > 0) {
+        totAmount = saleOrGroup.totalDiscountedAmount;
+      } else if (mainSale.amount !== undefined && mainSale.amount > 0) {
+        totAmount = mainSale.amount;
+      }
+
+      if (!totAmount || totAmount === 0) {
+        totAmount = itemsList.reduce((acc: number, item: any) => acc + (item.amount || 0), 0);
+      }
+
+      let recAmount = 0;
+      if (mainSale.receivedAmount !== undefined) {
+        recAmount = mainSale.receivedAmount;
+      }
+
+      setEditingBulkBillNumber(targetBillNumber || null);
+      setBulkForm({
+        clientId: clientId ? clientId.toString() : '',
+        month: monthStr,
+        totalAmount: totAmount ? totAmount.toString() : '',
+        receivedAmount: recAmount ? recAmount.toString() : '',
+        department: dept,
+      });
+      setBulkClientSearch(client?.name || '');
+      setBulkFormError('');
+      setIsBulkModalOpen(true);
+      return;
+    }
+
     let itemsList: any[] = [];
     if (saleOrGroup.items && saleOrGroup.items.length > 0) {
       itemsList = saleOrGroup.items;
-    } else if (isBulk) {
-      itemsList = [saleOrGroup];
     } else if (targetBillNumber) {
       itemsList = salesHistoryList.filter((s: any) => s.billNumber === targetBillNumber);
     } else {
@@ -1156,7 +1223,7 @@ function AdminDashboard() {
     }
   };
 
-  const handleDeleteGroupedSale = (group: GroupedSale) => {
+  const handleDeleteGroupedSale = (group: any) => {
     const isMulti = group.items.length > 1;
     const msg = isMulti
       ? `Are you sure you want to delete Bill #${group.billNumber} containing ${group.items.length} product items? Product stock will be restored.`
@@ -3587,6 +3654,13 @@ function AdminDashboard() {
                                     title="View / Print Invoice"
                                   >
                                     <FiFileText className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteGroupedSale(group)}
+                                    className="p-1.5 border border-zinc-200 hover:border-rose-300 hover:bg-rose-50/20 text-rose-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
+                                    title="Delete Sale Entry"
+                                  >
+                                    <FiTrash2 className="h-3.5 w-3.5" />
                                   </button>
                                 </div>
                               </td>
@@ -7567,12 +7641,25 @@ function AdminDashboard() {
           <div className="bg-white rounded-3xl border border-zinc-150 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="p-6 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/50">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Bulk Monthly Sales &amp; Payment Entry</h3>
-                <p className="text-2xs text-zinc-400 mt-1">Record consolidated monthly totals for previous months</p>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
+                  {editingBulkBillNumber ? 'Edit Bulk Monthly Sales Entry' : 'Bulk Monthly Sales & Payment Entry'}
+                </h3>
+                <p className="text-2xs text-zinc-400 mt-1">
+                  {editingBulkBillNumber ? `Update details for Bill #${editingBulkBillNumber}` : 'Record consolidated monthly totals for previous months'}
+                </p>
               </div>
               <button
                 onClick={() => {
                   setIsBulkModalOpen(false);
+                  setEditingBulkBillNumber(null);
+                  setBulkForm({
+                    clientId: '',
+                    month: new Date().toISOString().slice(0, 7),
+                    totalAmount: '',
+                    receivedAmount: '',
+                    department: 'RE',
+                  });
+                  setBulkClientSearch('');
                   setBulkFormError('');
                 }}
                 className="text-zinc-400 hover:text-zinc-800 text-xl font-bold transition-colors cursor-pointer focus:outline-none"
@@ -7702,6 +7789,15 @@ function AdminDashboard() {
                   type="button"
                   onClick={() => {
                     setIsBulkModalOpen(false);
+                    setEditingBulkBillNumber(null);
+                    setBulkForm({
+                      clientId: '',
+                      month: new Date().toISOString().slice(0, 7),
+                      totalAmount: '',
+                      receivedAmount: '',
+                      department: 'RE',
+                    });
+                    setBulkClientSearch('');
                     setBulkFormError('');
                   }}
                   className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 font-bold rounded-xl transition-colors cursor-pointer"
@@ -7716,7 +7812,7 @@ function AdminDashboard() {
                   {bulkEntryMutation.isPending && (
                     <FiLoader className="mr-1.5 animate-spin h-3.5 w-3.5" />
                   )}
-                  Save Bulk Entry
+                  {editingBulkBillNumber ? 'Save Changes' : 'Save Bulk Entry'}
                 </button>
               </div>
             </form>

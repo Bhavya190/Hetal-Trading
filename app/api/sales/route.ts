@@ -719,9 +719,9 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (currentUser.role !== Role.ADMIN) {
+    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
       return NextResponse.json(
-        { error: 'Forbidden: Only Admins can delete sales entries' },
+        { error: 'Forbidden: Only Admins or Accountants can delete sales entries' },
         { status: 403 }
       );
     }
