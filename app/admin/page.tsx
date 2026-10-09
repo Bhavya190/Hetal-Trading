@@ -596,7 +596,7 @@ function AdminDashboard() {
       extraGstRate,
       extraGstAmount,
       extra: extraTotal,
-      grand: sub + extraTotal
+      grand: Math.round(sub + extraTotal)
     };
   }, [billingItems, billExtraCharges, billExtraGstRate, products]);
 

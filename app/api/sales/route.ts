@@ -129,7 +129,7 @@ export async function POST(req: NextRequest) {
     for (const item of items) {
       const { productId, quantity, extraCharges, amount } = item;
       const qtyVal = Number(quantity);
-      const extraVal = extraCharges ? Math.round(Number(extraCharges)) : 0;
+      const extraVal = extraCharges ? Number(Number(extraCharges).toFixed(2)) : 0;
 
       if (!productId || isNaN(qtyVal) || qtyVal <= 0) {
         return NextResponse.json(
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
       const rawAmount = (amount !== undefined && amount !== null)
         ? Number(amount)
         : qtyVal * product.purchasePrice;
-      const amountVal = Math.round(rawAmount);
+      const amountVal = Number(rawAmount.toFixed(2));
 
       validatedItems.push({ productId: Number(productId), qtyVal, extraVal, amountVal });
     }
@@ -299,7 +299,7 @@ export async function PUT(req: NextRequest) {
       for (const item of items) {
         const { productId, quantity, extraCharges, amount } = item;
         const qtyVal = Number(quantity);
-        const extraVal = extraCharges ? Math.round(Number(extraCharges)) : 0;
+        const extraVal = extraCharges ? Number(Number(extraCharges).toFixed(2)) : 0;
 
         if (!productId || isNaN(qtyVal) || qtyVal <= 0) {
           return NextResponse.json(
@@ -309,7 +309,7 @@ export async function PUT(req: NextRequest) {
         }
 
         const rawAmount = (amount !== undefined && amount !== null) ? Number(amount) : 0;
-        const amountVal = Math.round(rawAmount);
+        const amountVal = Number(rawAmount.toFixed(2));
 
         validatedItems.push({ productId: Number(productId), qtyVal, extraVal, amountVal });
       }
@@ -425,8 +425,8 @@ export async function PUT(req: NextRequest) {
       const parsedProductId = Number(productId);
       const parsedClientId = Number(clientId);
       const parsedQuantity = Number(quantity);
-      const parsedAmount = Math.round(Number(amount));
-      const parsedExtraCharges = extraCharges ? Math.round(Number(extraCharges)) : 0;
+      const parsedAmount = Number(Number(amount).toFixed(2));
+      const parsedExtraCharges = extraCharges ? Number(Number(extraCharges).toFixed(2)) : 0;
 
       // 1. Fetch current sale record to see old product & old quantity
       const existingSale = await prisma.sales.findUnique({

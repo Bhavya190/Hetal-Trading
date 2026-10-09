@@ -844,7 +844,7 @@ interface GroupedSale {
       extraGstRate,
       extraGstAmount,
       extra: extraTotal,
-      grand: sub + extraTotal
+      grand: Math.round(sub + extraTotal)
     };
   };
 
