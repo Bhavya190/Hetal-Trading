@@ -1065,16 +1065,29 @@ function AdminDashboard() {
   });
 
   const openEditSale = (saleOrGroup: any) => {
+    const isBulk =
+      saleOrGroup.billNumber?.startsWith('BULK') ||
+      saleOrGroup.items?.some((i: any) => i.billNumber?.startsWith('BULK') || (i.product?.name || '').toLowerCase().includes('bulk')) ||
+      (saleOrGroup.product?.name || '').toLowerCase().includes('bulk');
+
     const targetBillNumber = saleOrGroup.billNumber || saleOrGroup.items?.[0]?.billNumber;
-    const itemsList = saleOrGroup.items
-      ? saleOrGroup.items
-      : salesHistoryList.filter((s: any) => s.billNumber === targetBillNumber);
+
+    let itemsList: any[] = [];
+    if (saleOrGroup.items && saleOrGroup.items.length > 0) {
+      itemsList = saleOrGroup.items;
+    } else if (isBulk) {
+      itemsList = [saleOrGroup];
+    } else if (targetBillNumber) {
+      itemsList = salesHistoryList.filter((s: any) => s.billNumber === targetBillNumber);
+    } else {
+      itemsList = [saleOrGroup];
+    }
 
     const mainSale = itemsList[0] || saleOrGroup;
     if (!mainSale) return;
 
-    setEditingBillNumber(targetBillNumber);
-    setBillNumber(targetBillNumber);
+    setEditingBillNumber(targetBillNumber || `SALE-${mainSale.id}`);
+    setBillNumber(targetBillNumber || `SALE-${mainSale.id}`);
     setBillingClientId(mainSale.clientId.toString());
     if (mainSale.date) {
       setSelectedDate(toYYYYMMDD(mainSale.date));
@@ -1085,8 +1098,14 @@ function AdminDashboard() {
 
     const formattedItems = itemsList.map((s: any, idx: number) => {
       const prod = s.product || products?.find((p) => p.id === s.productId);
-      const sellingPrice = prod ? (prod.sellingPrice || prod.purchasePrice || 0) : 0;
+      const isBulkProd = s.billNumber?.startsWith('BULK') || (prod?.name || '').toLowerCase().includes('bulk');
       const gstRate = prod ? (prod.gstRate || 18) : 18;
+      let sellingPrice = prod ? (prod.sellingPrice || prod.purchasePrice || 0) : 0;
+
+      if ((isBulkProd || sellingPrice === 0) && s.amount > 0) {
+        sellingPrice = (s.amount / (1 + gstRate / 100)) / (s.quantity || 1);
+      }
+
       const baseAmount = sellingPrice * s.quantity;
       const rawTotal = baseAmount + baseAmount * (gstRate / 100);
       const discAmount = Math.max(0, rawTotal - s.amount);
@@ -2694,7 +2713,7 @@ function AdminDashboard() {
                     {filteredSalesTable.map((group) => {
                       const isBulk = group.billNumber?.startsWith('BULK') || group.items.some((i: any) => (i.product?.name || '').toLowerCase().includes('bulk'));
                       return (
-                        <tr key={group.billNumber || group.items[0]?.id} className="hover:bg-zinc-50/10 transition-colors">
+                        <tr key={group.items[0]?.id ? `sale_group_${group.items[0].id}` : (group.billNumber || 'sale_group')} className="hover:bg-zinc-50/10 transition-colors">
                           <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs align-top">
                             {isBulk ? <span className="text-zinc-400 font-normal">-</span> : group.billNumber}
                           </td>
@@ -2785,7 +2804,7 @@ function AdminDashboard() {
                                 <FiFileText className="h-4 w-4" />
                               </button>
                               <button
-                                onClick={() => openEditSale(group.items[0])}
+                                onClick={() => openEditSale(group)}
                                 className="p-1.5 text-blue-650 hover:bg-blue-50 hover:text-blue-800 rounded-xl transition-all cursor-pointer"
                                 title="Edit sale details"
                               >
@@ -4654,7 +4673,7 @@ function AdminDashboard() {
                         </tr>
                       ) : (
                         filteredPurchasesTable.map((group) => (
-                          <tr key={group.purchaseGroup} className="hover:bg-zinc-50/10 transition-colors">
+                          <tr key={group.items[0]?.id ? `purchase_group_${group.items[0].id}` : (group.purchaseGroup || 'purchase_group')} className="hover:bg-zinc-50/10 transition-colors">
                             <td className="px-4 py-3 text-xs font-semibold text-zinc-500 align-top">
                               {formatDateShort(group.date)}
                             </td>
@@ -4959,7 +4978,7 @@ function AdminDashboard() {
                         }
 
                         return filteredList.map(gp => (
-                          <tr key={gp.purchaseGroup} className="hover:bg-zinc-50/30 transition-colors">
+                          <tr key={gp.items[0]?.id ? `vendor_pg_${gp.items[0].id}` : (gp.purchaseGroup || 'vendor_pg')} className="hover:bg-zinc-50/30 transition-colors">
                             <td className="px-4 py-3 font-semibold text-zinc-800 text-xs whitespace-nowrap align-top">
                               {new Date(gp.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                             </td>
