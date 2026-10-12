@@ -341,51 +341,66 @@ interface GroupedSale {
   });
 
   // Filter products by currently selected department and sort A-Z then serialNumber ascending
-  const filteredProducts = (products?.filter((p) => p.productFrom === billingDept) || []).sort((a, b) => {
-    const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
-    if (nameComp !== 0) return nameComp;
-    return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
-  });
+  const filteredProducts = useMemo(() => {
+    return (products?.filter((p) => p.productFrom === billingDept) || []).sort((a, b) => {
+      const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+      if (nameComp !== 0) return nameComp;
+      return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+    });
+  }, [products, billingDept]);
 
   // Metrics calculation for cards (Dashboard)
-  const salesHistoryList = salesHistory || [];
-  const totalClients = clients?.length || 0;
-  const totalProducts = products?.length || 0;
+  const dashboardMetrics = useMemo(() => {
+    const salesHistoryList = salesHistory || [];
+    const totalClients = clients?.length || 0;
+    const totalProducts = products?.length || 0;
 
-  // Monthly Sales filtering
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-  const monthlySales = salesHistoryList.filter((s) => {
-    const d = new Date(s.date);
-    return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-  });
+    const currentMonth = new Date().getMonth();
+    const currentYear = new Date().getFullYear();
+    const monthlySales = salesHistoryList.filter((s) => {
+      const d = new Date(s.date);
+      return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+    });
 
-  // 1. Total Products = totalProducts
-  // 2. Total Customers = totalClients
-  // 3. Total Sale of Month (Total invoiced amount for current month sales)
-  const totalSaleOfMonth = Math.round(monthlySales.reduce((sum, s) => sum + s.amount + s.extraCharges, 0));
+    const totalSaleOfMonth = Math.round(monthlySales.reduce((sum, s) => sum + s.amount + s.extraCharges, 0));
+    const totalMonthRevenue = Math.round(monthlySales.reduce((sum, s) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0));
+    const totalDuePaymentOfMonth = Math.round(monthlySales.filter((s) => !s.isPaid).reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0));
+    const totalDuePayment = Math.round(salesHistoryList.filter((s) => !s.isPaid).reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0));
 
-  // 4. Total Month Revenue (Total received payments for current month sales)
-  const totalMonthRevenue = Math.round(monthlySales.reduce((sum, s) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0));
+    const monthlyProfit = monthlySales.reduce((sum, s) => {
+      const costPrice = s.product ? s.product.purchasePrice : 0;
+      return sum + ((s.amount + s.extraCharges) - (s.quantity * costPrice));
+    }, 0);
 
-  // 5. Total Due Payment of Month (Total outstanding dues for current month sales)
-  const totalDuePaymentOfMonth = Math.round(monthlySales.filter((s) => !s.isPaid).reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0));
+    const totalProfitAllTime = salesHistoryList.reduce((sum, s) => {
+      const costPrice = s.product ? s.product.purchasePrice : 0;
+      return sum + ((s.amount + s.extraCharges) - (s.quantity * costPrice));
+    }, 0);
 
-  // Overall Total Due Payment across all time
-  const totalDuePayment = Math.round(salesHistoryList.filter((s) => !s.isPaid).reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0));
+    return {
+      salesHistoryList,
+      totalClients,
+      totalProducts,
+      totalSaleOfMonth,
+      totalMonthRevenue,
+      totalDuePaymentOfMonth,
+      totalDuePayment,
+      monthlyProfit,
+      totalProfitAllTime,
+    };
+  }, [salesHistory, clients, products]);
 
-  // Profit calculation (Sale amount + extra charges - cost price calculated using product purchasePrice)
-  const monthlyProfit = monthlySales.reduce((sum, s) => {
-    const costPrice = s.product ? s.product.purchasePrice : 0;
-    const saleProfit = (s.amount + s.extraCharges) - (s.quantity * costPrice);
-    return sum + saleProfit;
-  }, 0);
-
-  const totalProfitAllTime = salesHistoryList.reduce((sum, s) => {
-    const costPrice = s.product ? s.product.purchasePrice : 0;
-    const saleProfit = (s.amount + s.extraCharges) - (s.quantity * costPrice);
-    return sum + saleProfit;
-  }, 0);
+  const {
+    salesHistoryList,
+    totalClients,
+    totalProducts,
+    totalSaleOfMonth,
+    totalMonthRevenue,
+    totalDuePaymentOfMonth,
+    totalDuePayment,
+    monthlyProfit,
+    totalProfitAllTime,
+  } = dashboardMetrics;
 
   // Mutations
   const createProductMutation = useMutation({
@@ -1327,25 +1342,28 @@ interface GroupedSale {
     return matchesSearch && matchesClient && matchesStatus;
   });
 
-  const clientInvoices = salesHistoryList.filter((s) => {
-    if (!selectedClientForBills) return false;
-    if (s.clientId !== selectedClientForBills.id) return false;
+  const clientInvoices = useMemo(() => {
+    if (!selectedClientForBills) return [];
+    const q = billSearchQuery.toLowerCase().trim();
+    return salesHistoryList.filter((s) => {
+      if (s.clientId !== selectedClientForBills.id) return false;
 
-    const matchesSearch = 
-      s.billNumber.toLowerCase().includes(billSearchQuery.toLowerCase()) ||
-      s.product.name.toLowerCase().includes(billSearchQuery.toLowerCase());
+      const matchesSearch = !q ||
+        s.billNumber.toLowerCase().includes(q) ||
+        (s.product?.name || '').toLowerCase().includes(q);
 
-    const matchesStatus = 
-      billStatusFilter === 'ALL' ||
-      (billStatusFilter === 'PAID' && s.isPaid) ||
-      (billStatusFilter === 'DUE' && !s.isPaid);
+      const matchesStatus = 
+        billStatusFilter === 'ALL' ||
+        (billStatusFilter === 'PAID' && s.isPaid) ||
+        (billStatusFilter === 'DUE' && !s.isPaid);
 
-    const matchesDept = 
-      ledgerDeptTab === 'ALL' || 
-      s.product.productFrom === ledgerDeptTab;
+      const matchesDept = 
+        ledgerDeptTab === 'ALL' || 
+        s.product?.productFrom === ledgerDeptTab;
 
-    return matchesSearch && matchesStatus && matchesDept;
-  });
+      return matchesSearch && matchesStatus && matchesDept;
+    });
+  }, [salesHistoryList, selectedClientForBills, billSearchQuery, billStatusFilter, ledgerDeptTab]);
 
   // Group client invoices bill-wise
   const groupedClientInvoices = useMemo(() => {
@@ -1420,18 +1438,41 @@ interface GroupedSale {
   }, [clientInvoices]);
 
   // Account Summary calculations
-  const clientSalesHistory = salesHistoryList.filter((s: any) => 
-    (Number(s.clientId) === Number(selectedClientForBills?.id) || Number(s.client?.id) === Number(selectedClientForBills?.id)) &&
-    (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab)
-  );
-  const creditLedgersFiltered = clientLedgers.filter(
-    (l: any) => l.type === 'CREDIT' && (ledgerDeptTab === 'ALL' || l.department === ledgerDeptTab)
-  );
-  const totalInvoiced = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
-  const totalReceivedFromLedgers = creditLedgersFiltered.reduce((sum: number, l: any) => sum + (l.amount || 0), 0);
-  const totalReceivedFromSales = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
-  const totalReceived = Math.max(totalReceivedFromLedgers, totalReceivedFromSales);
-  const accountSummaryDue = Math.max(0, totalInvoiced - totalReceived);
+  const { clientSalesHistory, creditLedgersFiltered, totalInvoiced, totalReceivedFromLedgers, totalReceivedFromSales, totalReceived, accountSummaryDue } = useMemo(() => {
+    if (!selectedClientForBills) {
+      return {
+        clientSalesHistory: [],
+        creditLedgersFiltered: [],
+        totalInvoiced: 0,
+        totalReceivedFromLedgers: 0,
+        totalReceivedFromSales: 0,
+        totalReceived: 0,
+        accountSummaryDue: 0,
+      };
+    }
+    const salesHist = salesHistoryList.filter((s: any) => 
+      (Number(s.clientId) === Number(selectedClientForBills.id) || Number(s.client?.id) === Number(selectedClientForBills.id)) &&
+      (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab)
+    );
+    const creditLedgers = clientLedgers.filter(
+      (l: any) => l.type === 'CREDIT' && (ledgerDeptTab === 'ALL' || l.department === ledgerDeptTab)
+    );
+    const invoiced = salesHist.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
+    const recLedgers = creditLedgers.reduce((sum: number, l: any) => sum + (l.amount || 0), 0);
+    const recSales = salesHist.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+    const recTotal = Math.max(recLedgers, recSales);
+    const due = Math.max(0, invoiced - recTotal);
+
+    return {
+      clientSalesHistory: salesHist,
+      creditLedgersFiltered: creditLedgers,
+      totalInvoiced: invoiced,
+      totalReceivedFromLedgers: recLedgers,
+      totalReceivedFromSales: recSales,
+      totalReceived: recTotal,
+      accountSummaryDue: due,
+    };
+  }, [salesHistoryList, clientLedgers, selectedClientForBills, ledgerDeptTab]);
 
   const getTabTitle = () => {
     switch (activeTab) {

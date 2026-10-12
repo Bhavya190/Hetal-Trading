@@ -29,8 +29,9 @@ export async function syncClientPayments(targetClientId?: number) {
 
         if (sales.length === 0) continue;
 
-        // Collect all bill numbers for this client & department
+        // Collect all bill numbers for this client & department sorted by length descending
         const billNumbers = Array.from(new Set(sales.map(s => s.billNumber).filter(Boolean)));
+        const sortedBillNumbers = billNumbers.slice().sort((a, b) => b.length - a.length);
 
         // 2. Fetch all CREDIT ledgers (payments & manual credits) for this client & department
         const creditLedgers = await prisma.ledger.findMany({
@@ -45,6 +46,10 @@ export async function syncClientPayments(targetClientId?: number) {
           ],
         });
 
+        if (creditLedgers.length === 0 && sales.every(s => s.receivedAmount === 0 && !s.isPaid)) {
+          continue;
+        }
+
         // Separate bill-specific credit ledgers vs general credit ledgers
         const billSpecificCredits = new Map<string, number>();
         let totalGeneralCredits = 0;
@@ -54,14 +59,8 @@ export async function syncClientPayments(targetClientId?: number) {
           let matchedBill: string | null = null;
 
           // Check if this credit ledger specifies a billNumber
-          for (const bNum of billNumbers) {
-            if (
-              summary.includes(`Bill #${bNum}`) ||
-              summary.includes(`Cleared #${bNum}`) ||
-              summary.includes(`Reduced #${bNum}`) ||
-              summary.includes(`#${bNum}`) ||
-              (bNum.length >= 3 && summary.includes(bNum))
-            ) {
+          for (const bNum of sortedBillNumbers) {
+            if (summary.includes(bNum)) {
               matchedBill = bNum;
               break;
             }

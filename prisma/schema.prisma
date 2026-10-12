@@ -48,6 +48,7 @@ model Product {
   purchases     Purchase[]
 
   @@index([serialNumber])
+  @@index([productFrom])
 }
 
 model Client {
@@ -60,6 +61,8 @@ model Client {
   maxDueDays   Int      @default(30) @map("max_due_days")
   sales        Sales[]
   ledgers      Ledger[]
+
+  @@index([name])
 }
 
 model Sales {
@@ -75,29 +78,35 @@ model Sales {
   extraCharges Float    @default(0) @map("extra_charges")
   createdBy    String   @db.Uuid @map("created_by")
   user         User     @relation("UserSales", fields: [createdBy], references: [id], onDelete: Cascade)
-  isPaid         Boolean  @default(false) @map("is_paid")
-  receivedAmount Float    @default(0) @map("received_amount")
+  isPaid       Boolean  @default(false) @map("is_paid")
+  receivedAmount Float  @default(0) @map("received_amount")
 
   @@index([billNumber])
   @@index([productId])
   @@index([clientId])
   @@index([createdBy])
+  @@index([clientId, date])
+  @@index([date])
+  @@index([isPaid])
 }
 
 model Ledger {
-  id        Int      @id @default(autoincrement())
-  type      String   // "CREDIT" or "DEBIT"
-  clientId  Int      @map("client_id")
-  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  id         Int        @id @default(autoincrement())
+  type       String     // "CREDIT" or "DEBIT"
+  clientId   Int        @map("client_id")
+  client     Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
   department Department?
-  amount    Float
-  date      DateTime @default(now())
-  summary   String   @default("")
-  createdBy String   @db.Uuid @map("created_by")
-  user      User     @relation("UserLedgers", fields: [createdBy], references: [id], onDelete: Cascade)
+  amount     Float
+  date       DateTime   @default(now())
+  summary    String     @default("")
+  createdBy  String     @db.Uuid @map("created_by")
+  user       User       @relation("UserLedgers", fields: [createdBy], references: [id], onDelete: Cascade)
 
   @@index([clientId])
   @@index([createdBy])
+  @@index([clientId, department])
+  @@index([clientId, type])
+  @@index([date])
 }
 
 model AuditLog {
@@ -119,6 +128,8 @@ model Vendor {
   purchases    Purchase[]
   payments     VendorPayment[]
   createdAt    DateTime        @default(now())
+
+  @@index([name])
 }
 
 model VendorPayment {
@@ -132,6 +143,7 @@ model VendorPayment {
   createdAt   DateTime @default(now())
 
   @@index([vendorId])
+  @@index([date])
 }
 
 model Purchase {
@@ -148,6 +160,10 @@ model Purchase {
   totalAmount     Float    @map("total_amount")
   purchaseGroup   String?  @map("purchase_group")
   createdAt       DateTime @default(now())
+
+  @@index([vendorId])
+  @@index([date])
+  @@index([purchaseGroup])
 }
 
 model Quotation {
@@ -181,6 +197,8 @@ model QuotationItem {
   mrp         Float     @default(0)
   discount    Float     @default(0)
   imageUrl    String    @default("") @map("image_url")
+
+  @@index([quotationId])
 }
 
 model BankDetails {
@@ -199,4 +217,3 @@ model BankDetails {
   phdQrPath      String   @default("/qr-phd.svg") @map("phd_qr_path")
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
 }
-

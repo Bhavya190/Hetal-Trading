@@ -569,11 +569,13 @@ function AdminDashboard() {
     refetchOnWindowFocus: false,
   });
 
-  const filteredProducts = (products?.filter((p) => p.productFrom === billingDept) || []).sort((a, b) => {
-    const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
-    if (nameComp !== 0) return nameComp;
-    return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
-  });
+  const filteredProducts = useMemo(() => {
+    return (products?.filter((p) => p.productFrom === billingDept) || []).sort((a, b) => {
+      const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+      if (nameComp !== 0) return nameComp;
+      return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+    });
+  }, [products, billingDept]);
 
   // Calculate totals for daily entry modal
   const totals = useMemo(() => {
@@ -1791,8 +1793,11 @@ function AdminDashboard() {
   // CALCULATIONS & FILTERINGS
   // ----------------------------------------------------
 
-  const unpaidSalesList = salesHistoryList.filter((s) => !s.isPaid && (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab));
-  const totalOutstandingSum = unpaidSalesList.reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0);
+  const { unpaidSalesList, totalOutstandingSum } = useMemo(() => {
+    const list = salesHistoryList.filter((s) => !s.isPaid && (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab));
+    const sum = list.reduce((acc, s) => acc + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0);
+    return { unpaidSalesList: list, totalOutstandingSum: sum };
+  }, [salesHistoryList, ledgerDeptTab]);
 
   // 1. Total inventory purchase price (Current available stock valuation at purchase price per department)
   const inventoryValuation = useMemo(() => {
@@ -1985,25 +1990,28 @@ function AdminDashboard() {
 
 
   // Filter client details invoices list
-  const clientInvoices = salesHistoryList.filter((s) => {
-    if (!selectedClientForBills) return false;
-    if (s.clientId !== selectedClientForBills.id) return false;
+  const clientInvoices = useMemo(() => {
+    if (!selectedClientForBills) return [];
+    const q = billSearchQuery.toLowerCase().trim();
+    return salesHistoryList.filter((s) => {
+      if (s.clientId !== selectedClientForBills.id) return false;
 
-    const matchesSearch = 
-      s.billNumber.toLowerCase().includes(billSearchQuery.toLowerCase()) ||
-      s.product.name.toLowerCase().includes(billSearchQuery.toLowerCase());
+      const matchesSearch = !q ||
+        s.billNumber.toLowerCase().includes(q) ||
+        (s.product?.name || '').toLowerCase().includes(q);
 
-    const matchesStatus = 
-      billStatusFilter === 'ALL' ||
-      (billStatusFilter === 'PAID' && s.isPaid) ||
-      (billStatusFilter === 'DUE' && !s.isPaid);
+      const matchesStatus = 
+        billStatusFilter === 'ALL' ||
+        (billStatusFilter === 'PAID' && s.isPaid) ||
+        (billStatusFilter === 'DUE' && !s.isPaid);
 
-    const matchesDept = 
-      ledgerDeptTab === 'ALL' || 
-      s.product.productFrom === ledgerDeptTab;
+      const matchesDept = 
+        ledgerDeptTab === 'ALL' || 
+        s.product?.productFrom === ledgerDeptTab;
 
-    return matchesSearch && matchesStatus && matchesDept;
-  });
+      return matchesSearch && matchesStatus && matchesDept;
+    });
+  }, [salesHistoryList, selectedClientForBills, billSearchQuery, billStatusFilter, ledgerDeptTab]);
 
   // Group client invoices bill-wise
   const groupedClientInvoices = useMemo(() => {
@@ -2078,18 +2086,41 @@ function AdminDashboard() {
   }, [clientInvoices]);
 
   // Account Summary calculations
-  const clientSalesHistory = salesHistoryList.filter((s: any) => 
-    (Number(s.clientId) === Number(selectedClientForBills?.id) || Number(s.client?.id) === Number(selectedClientForBills?.id)) &&
-    (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab)
-  );
-  const creditLedgersFiltered = clientLedgers.filter(
-    (l: any) => l.type === 'CREDIT' && (ledgerDeptTab === 'ALL' || l.department === ledgerDeptTab)
-  );
-  const totalInvoiced = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
-  const totalReceivedFromLedgers = creditLedgersFiltered.reduce((sum: number, l: any) => sum + (l.amount || 0), 0);
-  const totalReceivedFromSales = clientSalesHistory.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
-  const totalReceived = Math.max(totalReceivedFromLedgers, totalReceivedFromSales);
-  const totalDuePayment = Math.max(0, totalInvoiced - totalReceived);
+  const { clientSalesHistory, creditLedgersFiltered, totalInvoiced, totalReceivedFromLedgers, totalReceivedFromSales, totalReceived, totalDuePayment } = useMemo(() => {
+    if (!selectedClientForBills) {
+      return {
+        clientSalesHistory: [],
+        creditLedgersFiltered: [],
+        totalInvoiced: 0,
+        totalReceivedFromLedgers: 0,
+        totalReceivedFromSales: 0,
+        totalReceived: 0,
+        totalDuePayment: 0,
+      };
+    }
+    const salesHist = salesHistoryList.filter((s: any) => 
+      (Number(s.clientId) === Number(selectedClientForBills.id) || Number(s.client?.id) === Number(selectedClientForBills.id)) &&
+      (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab)
+    );
+    const creditLedgers = clientLedgers.filter(
+      (l: any) => l.type === 'CREDIT' && (ledgerDeptTab === 'ALL' || l.department === ledgerDeptTab)
+    );
+    const invoiced = salesHist.reduce((sum: number, s: any) => sum + (s.amount + s.extraCharges), 0);
+    const recLedgers = creditLedgers.reduce((sum: number, l: any) => sum + (l.amount || 0), 0);
+    const recSales = salesHist.reduce((sum: number, s: any) => sum + (s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0)), 0);
+    const recTotal = Math.max(recLedgers, recSales);
+    const due = Math.max(0, invoiced - recTotal);
+
+    return {
+      clientSalesHistory: salesHist,
+      creditLedgersFiltered: creditLedgers,
+      totalInvoiced: invoiced,
+      totalReceivedFromLedgers: recLedgers,
+      totalReceivedFromSales: recSales,
+      totalReceived: recTotal,
+      totalDuePayment: due,
+    };
+  }, [salesHistoryList, clientLedgers, selectedClientForBills, ledgerDeptTab]);
 
   // Bulk processing check
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
