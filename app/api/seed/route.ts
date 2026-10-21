@@ -2,18 +2,44 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import * as bcrypt from 'bcryptjs';
 import { Role, Department } from '@prisma/client';
+import { getUserFromReq } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
-  // Only allow running in development
-  if (process.env.NODE_ENV !== 'development') {
+  return NextResponse.json(
+    { error: 'Method Not Allowed: Database wiping and seeding via GET is disabled for data safety.' },
+    { status: 405 }
+  );
+}
+
+export async function POST(req: NextRequest) {
+  // 1. Strict Environment Guard: Never allow in production
+  if (process.env.NODE_ENV === 'production') {
     return NextResponse.json(
-      { error: 'Forbidden: Seeding is only allowed in development mode.' },
+      { error: 'Forbidden: Seeding is strictly forbidden in production mode.' },
       { status: 403 }
     );
   }
 
+  // 2. Strict Authentication Guard: Only authenticated ADMIN can run seed
+  const currentUser = await getUserFromReq(req);
+  if (!currentUser || currentUser.role !== Role.ADMIN) {
+    return NextResponse.json(
+      { error: 'Forbidden: Admin authentication required to trigger database seeding.' },
+      { status: 403 }
+    );
+  }
+
+  // 3. Explicit Confirmation Token Guard
+  const confirmationHeader = req.headers.get('x-confirm-db-wipe');
+  if (confirmationHeader !== 'CONFIRM_COMPLETE_DATABASE_WIPE_DEV_ONLY') {
+    return NextResponse.json(
+      { error: 'Safety Check Failed: Missing x-confirm-db-wipe confirmation header.' },
+      { status: 400 }
+    );
+  }
+
   try {
-    console.log('API Clear DB starting...');
+    console.log('API Clear DB starting by Admin:', currentUser.email);
     // Clean tables in reverse dependency order
     await prisma.auditLog.deleteMany({});
     await prisma.sales.deleteMany({});

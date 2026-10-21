@@ -14,8 +14,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Default to MARKETING if not provided or invalid for public registration
-    const userRole = Object.values(Role).includes(role as Role) ? (role as Role) : Role.MARKETING;
+    // Security: Public registration is strictly restricted to MARKETING role.
+    // Privileged roles (ADMIN, ACCOUNTANT) must be created by an Admin from the Admin management portal.
+    const userRole = Role.MARKETING;
 
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({

@@ -1,7 +1,23 @@
 import jwt from 'jsonwebtoken';
 
-const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'fallback_access_secret_12345';
-const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'fallback_refresh_secret_67890';
+const getJwtSecrets = () => {
+  const accessSecret = process.env.JWT_ACCESS_SECRET;
+  const refreshSecret = process.env.JWT_REFRESH_SECRET;
+
+  if (process.env.NODE_ENV === 'production') {
+    if (!accessSecret || !refreshSecret) {
+      throw new Error('FATAL SECURITY ERROR: JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be configured in production!');
+    }
+    return { accessSecret, refreshSecret };
+  }
+
+  return {
+    accessSecret: accessSecret || 'development_access_secret_patel_secure_key_123',
+    refreshSecret: refreshSecret || 'development_refresh_secret_patel_secure_key_456',
+  };
+};
+
+const { accessSecret: ACCESS_SECRET, refreshSecret: REFRESH_SECRET } = getJwtSecrets();
 
 export interface TokenPayload {
   id: string;

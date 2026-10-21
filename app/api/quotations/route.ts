@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 
-let isTableInitialized = false;
+let isTableInitialized = true;
 
 async function ensureTablesExist() {
   if (isTableInitialized) return;
@@ -96,23 +96,36 @@ export async function GET(req: NextRequest) {
           ORDER BY created_at DESC
         `);
 
-        for (const q of rows) {
-          const items: any[] = await prisma.$queryRawUnsafe(`
-            SELECT 
-              id, 
-              quotation_id AS "quotationId", 
-              product_name AS "productName", 
-              size, 
-              quantity, 
-              unit, 
-              mrp, 
-              discount, 
-              image_url AS "imageUrl"
-            FROM "QuotationItem"
-            WHERE quotation_id = ${Number(q.id)}
-            ORDER BY id ASC
-          `);
-          q.items = items;
+        if (rows.length > 0) {
+          const ids = rows.map((r: any) => Number(r.id)).filter((id: number) => !isNaN(id));
+          if (ids.length > 0) {
+            const allItems: any[] = await prisma.$queryRawUnsafe(`
+              SELECT 
+                id, 
+                quotation_id AS "quotationId", 
+                product_name AS "productName", 
+                size, 
+                quantity, 
+                unit, 
+                mrp, 
+                discount, 
+                image_url AS "imageUrl"
+              FROM "QuotationItem"
+              WHERE quotation_id IN (${ids.join(',')})
+              ORDER BY id ASC
+            `);
+
+            const itemsMap = new Map<number, any[]>();
+            for (const item of allItems) {
+              const qId = Number(item.quotationId);
+              if (!itemsMap.has(qId)) itemsMap.set(qId, []);
+              itemsMap.get(qId)!.push(item);
+            }
+
+            for (const q of rows) {
+              q.items = itemsMap.get(Number(q.id)) || [];
+            }
+          }
         }
 
         quotations = rows;
@@ -342,6 +355,18 @@ export async function DELETE(req: NextRequest) {
 
     await prisma.$executeRawUnsafe(`DELETE FROM "QuotationItem" WHERE quotation_id = $1`, qId);
     await prisma.$executeRawUnsafe(`DELETE FROM "Quotation" WHERE id = $1`, qId);
+
+    try {
+      await prisma.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          action: 'DELETE_QUOTATION_SUCCESS',
+          meta: { quotationId: qId },
+        },
+      });
+    } catch (auditErr) {
+      console.warn('Quotation delete audit log failed:', auditErr);
+    }
 
     return NextResponse.json({ success: true, id: qId });
   } catch (error: any) {

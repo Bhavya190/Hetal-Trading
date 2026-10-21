@@ -21,7 +21,7 @@ const DEFAULT_BANK_DETAILS = {
   },
 };
 
-let isTableInitialized = false;
+let isTableInitialized = true;
 
 async function ensureBankTableExists() {
   if (isTableInitialized) return;

@@ -4,7 +4,7 @@ import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
 import { parseDateAsNoonUtc } from '@/lib/dateUtils';
 
-let isColumnChecked = false;
+let isColumnChecked = true;
 
 async function ensurePurchaseColumnExist() {
   if (isColumnChecked) return;

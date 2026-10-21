@@ -127,8 +127,25 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Client ID is required' }, { status: 400 });
     }
 
+    const clientId = Number(id);
+
+    // Safeguard: Verify no financial transactions exist for this client before deleting
+    const [salesCount, ledgerCount] = await Promise.all([
+      prisma.sales.count({ where: { clientId } }),
+      prisma.ledger.count({ where: { clientId } }),
+    ]);
+
+    if (salesCount > 0 || ledgerCount > 0) {
+      return NextResponse.json(
+        {
+          error: `Cannot delete client: Found ${salesCount} sales records and ${ledgerCount} ledger transactions linked to this client. Deleting this client would permanently destroy company accounting history.`,
+        },
+        { status: 400 }
+      );
+    }
+
     await prisma.client.delete({
-      where: { id: Number(id) },
+      where: { id: clientId },
     });
 
     await prisma.auditLog.create({

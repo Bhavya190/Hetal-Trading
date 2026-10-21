@@ -219,10 +219,9 @@ export async function PUT(req: NextRequest) {
 
     if (
       currentUser.role !== Role.ADMIN &&
-      currentUser.role !== Role.ACCOUNTANT &&
-      currentUser.role !== Role.MARKETING
+      currentUser.role !== Role.ACCOUNTANT
     ) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: 'Forbidden: Admin or Accountant access required' }, { status: 403 });
     }
 
     const { id, amount, date, summary, department } = await req.json();

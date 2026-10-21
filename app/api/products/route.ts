@@ -175,8 +175,25 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Product ID is required' }, { status: 400 });
     }
 
+    const pId = Number(productId);
+
+    // Safeguard: Verify no financial transactions exist for this product before deleting
+    const [salesCount, purchaseCount] = await Promise.all([
+      prisma.sales.count({ where: { productId: pId } }),
+      prisma.purchase.count({ where: { productId: pId } }),
+    ]);
+
+    if (salesCount > 0 || purchaseCount > 0) {
+      return NextResponse.json(
+        {
+          error: `Cannot delete product: Found ${salesCount} sales records and ${purchaseCount} purchase transactions linked to this product. Deleting it would permanently delete associated financial history.`,
+        },
+        { status: 400 }
+      );
+    }
+
     const deletedProduct = await prisma.product.delete({
-      where: { id: Number(productId) },
+      where: { id: pId },
     });
 
     await prisma.auditLog.create({

@@ -116,18 +116,13 @@ export default function RegisterPage() {
 
         <div>
           <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-            Initial Company / Role
+            Role Assignment
           </label>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
-            required
-          >
-            <option value="MARKETING">MARKETING (Campaigns & Leads)</option>
-            <option value="ACCOUNTANT">ACCOUNTANT (Sales & Revenue)</option>
-            <option value="ADMIN">ADMIN (System Administrator)</option>
-          </select>
+          <div className="w-full px-3.5 py-2.5 border border-zinc-200 bg-zinc-50 rounded-xl text-xs font-semibold text-zinc-600 flex items-center justify-between">
+            <span>MARKETING (Campaigns & Leads)</span>
+            <span className="text-[10px] bg-zinc-200 text-zinc-600 px-2 py-0.5 rounded-full font-bold">Standard</span>
+          </div>
+          <p className="text-[11px] text-zinc-400 mt-1">Admin and Accountant accounts are provisioned directly by administrators.</p>
         </div>
 
         <button

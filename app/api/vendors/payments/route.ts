@@ -4,7 +4,7 @@ import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
 import { parseDateAsNoonUtc } from '@/lib/dateUtils';
 
-let isTableChecked = false;
+let isTableChecked = true;
 
 async function ensureVendorPaymentTableExist() {
   if (isTableChecked) return;

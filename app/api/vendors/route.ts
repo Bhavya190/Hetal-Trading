@@ -125,8 +125,25 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Vendor ID is required' }, { status: 400 });
     }
 
+    const vendorId = Number(id);
+
+    // Safeguard: Verify no financial transactions exist for this vendor before deleting
+    const [purchaseCount, paymentCount] = await Promise.all([
+      prisma.purchase.count({ where: { vendorId } }),
+      (prisma as any).vendorPayment?.count ? (prisma as any).vendorPayment.count({ where: { vendorId } }) : 0,
+    ]);
+
+    if (purchaseCount > 0 || paymentCount > 0) {
+      return NextResponse.json(
+        {
+          error: `Cannot delete vendor: Found ${purchaseCount} purchase records and ${paymentCount} payment vouchers linked to this vendor. Deleting this vendor would permanently destroy company procurement history.`,
+        },
+        { status: 400 }
+      );
+    }
+
     await prisma.vendor.delete({
-      where: { id: Number(id) },
+      where: { id: vendorId },
     });
 
     await prisma.auditLog.create({

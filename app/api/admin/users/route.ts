@@ -162,6 +162,21 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Cannot delete yourself' }, { status: 400 });
     }
 
+    // Safeguard: Verify no financial records were created by this user
+    const [salesCount, ledgerCount] = await Promise.all([
+      prisma.sales.count({ where: { createdBy: userId } }),
+      prisma.ledger.count({ where: { createdBy: userId } }),
+    ]);
+
+    if (salesCount > 0 || ledgerCount > 0) {
+      return NextResponse.json(
+        {
+          error: `Cannot delete user: This user has recorded ${salesCount} sales records and ${ledgerCount} ledger entries. Deleting this user would cascade delete these financial transactions. Deactivate the user instead to maintain audit integrity.`,
+        },
+        { status: 400 }
+      );
+    }
+
     await prisma.user.delete({
       where: { id: userId },
     });
