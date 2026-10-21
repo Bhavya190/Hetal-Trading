@@ -577,16 +577,16 @@ export async function PUT(req: NextRequest) {
       const newIsPaid = Boolean(isPaid);
       const roleStr = currentUser.role === Role.ADMIN ? 'admin' : currentUser.role.toLowerCase();
 
-      // Collect all unique billNumbers from selected sales
+      // Collect all unique billNumbers from selected sales (exclude BULK bills to prevent cross-client grouping)
       const targetBillNumbers = Array.from(
         new Set(
           existingSales
             .map((s) => s.billNumber?.trim())
-            .filter((b): b is string => Boolean(b && b.length > 0))
+            .filter((b): b is string => Boolean(b && b.length > 0 && !b.startsWith('BULK')))
         )
       );
 
-      // Find all sales for these bill numbers (or selected sales if no bill numbers)
+      // Find all sales for these bill numbers (or selected sales if no bill numbers / bulk bills)
       const allTargetSales = targetBillNumbers.length > 0
         ? await prisma.sales.findMany({
             where: {
@@ -599,10 +599,11 @@ export async function PUT(req: NextRequest) {
           })
         : existingSales;
 
-      // Group sales by billNumber
+      // Group sales by billNumber (treat each BULK sale individually by SALE-${s.id})
       const billGroups = new Map<string, typeof allTargetSales>();
       for (const s of allTargetSales) {
-        const bKey = s.billNumber?.trim() || `SALE-${s.id}`;
+        const isBulk = s.billNumber?.startsWith('BULK');
+        const bKey = (!isBulk && s.billNumber?.trim()) ? s.billNumber.trim() : `SALE-${s.id}`;
         if (!billGroups.has(bKey)) {
           billGroups.set(bKey, []);
         }
@@ -612,6 +613,7 @@ export async function PUT(req: NextRequest) {
       await prisma.$transaction(async (tx) => {
         for (const [billKey, billSales] of billGroups.entries()) {
           const isRealBill = !billKey.startsWith('SALE-');
+          const isBulk = billSales.some((s) => s.billNumber?.startsWith('BULK'));
           const totalBillAmount = billSales.reduce((sum, s) => sum + (s.amount + s.extraCharges), 0);
           const firstSale = billSales[0];
 
@@ -631,14 +633,15 @@ export async function PUT(req: NextRequest) {
               });
             }
 
-            if (isRealBill) {
+            const ledgerBillRef = firstSale.billNumber || billKey;
+            if (isRealBill || isBulk) {
               const existingLedger = await (tx as any).ledger.findFirst({
                 where: {
                   clientId: firstSale.clientId,
                   type: 'CREDIT',
                   AND: [
                     { summary: { contains: 'mark as paid' } },
-                    { summary: { contains: billKey } }
+                    { summary: { contains: ledgerBillRef } }
                   ]
                 }
               });
@@ -651,7 +654,7 @@ export async function PUT(req: NextRequest) {
                     department: firstSale.product.productFrom,
                     amount: Math.round(totalBillAmount),
                     date: new Date(),
-                    summary: `mark as paid by ${roleStr} | Bill #${billKey}`,
+                    summary: `mark as paid by ${roleStr} | Bill #${ledgerBillRef}`,
                     createdBy: currentUser.id
                   }
                 });
@@ -664,14 +667,15 @@ export async function PUT(req: NextRequest) {
               data: { isPaid: false, receivedAmount: 0 }
             });
 
-            if (isRealBill) {
+            const ledgerBillRef = firstSale.billNumber || billKey;
+            if (isRealBill || isBulk) {
               await (tx as any).ledger.deleteMany({
                 where: {
                   clientId: firstSale.clientId,
                   type: 'CREDIT',
                   OR: [
-                    { summary: { contains: `Bill #${billKey}` } },
-                    { summary: { contains: billKey } }
+                    { summary: { contains: `Bill #${ledgerBillRef}` } },
+                    { summary: { contains: ledgerBillRef } }
                   ]
                 }
               });

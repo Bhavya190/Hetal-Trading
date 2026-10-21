@@ -90,6 +90,7 @@ function AccountantDashboard() {
   const [isEditSaleModalOpen, setIsEditSaleModalOpen] = useState(false);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [editingBulkBillNumber, setEditingBulkBillNumber] = useState<string | null>(null);
+  const [editingBulkSaleId, setEditingBulkSaleId] = useState<number | null>(null);
   const [bulkForm, setBulkForm] = useState({
     clientId: '',
     month: new Date().toISOString().slice(0, 7),
@@ -537,8 +538,9 @@ interface GroupedSale {
   // Bulk Monthly Entry Mutation
   const bulkEntryMutation = useMutation({
     mutationFn: async (data: typeof bulkForm) => {
-      if (editingBulkBillNumber) {
+      if (editingBulkBillNumber || editingBulkSaleId) {
         const res = await axios.put('/api/sales/bulk', {
+          saleId: editingBulkSaleId,
           originalBillNumber: editingBulkBillNumber,
           ...data,
         });
@@ -555,6 +557,7 @@ interface GroupedSale {
       queryClient.invalidateQueries({ queryKey: ['ledgers'] });
       setIsBulkModalOpen(false);
       setEditingBulkBillNumber(null);
+      setEditingBulkSaleId(null);
       setBulkForm({
         clientId: '',
         month: new Date().toISOString().slice(0, 7),
@@ -717,6 +720,7 @@ interface GroupedSale {
       }
 
       setEditingBulkBillNumber(targetBillNumber || null);
+      setEditingBulkSaleId(mainSale.id || null);
       setBulkForm({
         clientId: clientId ? clientId.toString() : '',
         month: monthStr,
@@ -3921,6 +3925,7 @@ interface GroupedSale {
                 onClick={() => {
                   setIsBulkModalOpen(false);
                   setEditingBulkBillNumber(null);
+                  setEditingBulkSaleId(null);
                   setBulkForm({
                     clientId: '',
                     month: new Date().toISOString().slice(0, 7),
@@ -4059,6 +4064,7 @@ interface GroupedSale {
                   onClick={() => {
                     setIsBulkModalOpen(false);
                     setEditingBulkBillNumber(null);
+                    setEditingBulkSaleId(null);
                     setBulkForm({
                       clientId: '',
                       month: new Date().toISOString().slice(0, 7),

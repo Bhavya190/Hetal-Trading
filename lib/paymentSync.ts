@@ -79,7 +79,8 @@ export async function syncClientPayments(targetClientId?: number) {
         // 3. Group sales by billNumber so multi-item bills receive payment consistently
         const billMap = new Map<string, typeof sales>();
         for (const sale of sales) {
-          const key = sale.billNumber || `SALE-${sale.id}`;
+          const isBulk = sale.billNumber?.startsWith('BULK');
+          const key = (!isBulk && sale.billNumber) ? sale.billNumber : `SALE-${sale.id}`;
           if (!billMap.has(key)) {
             billMap.set(key, []);
           }

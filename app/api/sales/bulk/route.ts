@@ -69,7 +69,14 @@ export async function POST(req: NextRequest) {
     }
 
     const dateObj = new Date(`${month}-01T00:00:00.000Z`);
-    const billNumber = `BULK-${month.replace('-', '')}-${department}`;
+    // Ensure billNumber is globally unique per client and per entry
+    const baseBillNumber = `BULK-${month.replace('-', '')}-${department}-C${parsedClientId}`;
+    let billNumber = baseBillNumber;
+    let counter = 1;
+    while (await prisma.sales.findFirst({ where: { billNumber } })) {
+      counter++;
+      billNumber = `${baseBillNumber}-${counter}`;
+    }
     const isPaid = parsedReceivedAmount >= parsedTotalAmount;
 
     const result = await prisma.$transaction(async (tx) => {
@@ -160,14 +167,15 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const { originalBillNumber, clientId, month, totalAmount, receivedAmount, department } = await req.json();
+    const { saleId, originalBillNumber, clientId, month, totalAmount, receivedAmount, department } = await req.json();
 
+    const parsedSaleId = saleId ? Number(saleId) : null;
     const parsedClientId = Number(clientId);
     const parsedTotalAmount = Math.round(Number(totalAmount));
     const parsedReceivedAmount = receivedAmount ? Math.round(Number(receivedAmount)) : 0;
 
-    if (!originalBillNumber) {
-      return NextResponse.json({ error: 'Original Bill Number is required for editing bulk entry' }, { status: 400 });
+    if (!originalBillNumber && !parsedSaleId) {
+      return NextResponse.json({ error: 'Original Bill Number or Sale ID is required for editing bulk entry' }, { status: 400 });
     }
 
     if (!parsedClientId || isNaN(parsedClientId)) {
@@ -215,22 +223,43 @@ export async function PUT(req: NextRequest) {
     }
 
     const dateObj = new Date(`${month}-01T00:00:00.000Z`);
-    const newBillNumber = `BULK-${month.replace('-', '')}-${department}`;
     const isPaid = parsedReceivedAmount >= parsedTotalAmount;
 
     await prisma.$transaction(async (tx) => {
-      // 1. Find existing bulk sales
-      const existingSales = await tx.sales.findMany({
-        where: { billNumber: originalBillNumber },
-      });
-
-      if (existingSales.length === 0) {
-        throw new Error(`Bulk sale record with Bill #${originalBillNumber} not found`);
+      // 1. Find the specific bulk sale for this client
+      let mainSale = null;
+      if (parsedSaleId) {
+        mainSale = await tx.sales.findUnique({
+          where: { id: parsedSaleId },
+        });
+      }
+      if (!mainSale && originalBillNumber) {
+        mainSale = await tx.sales.findFirst({
+          where: {
+            billNumber: originalBillNumber,
+            clientId: parsedClientId,
+          },
+        });
       }
 
-      const mainSale = existingSales[0];
+      if (!mainSale) {
+        throw new Error(`Bulk sale record for client #${parsedClientId} not found`);
+      }
 
-      // Update the main bulk sale record
+      // Generate a clean, unique bill number if not already properly formatted
+      const baseBillNumber = `BULK-${month.replace('-', '')}-${department}-C${parsedClientId}`;
+      let newBillNumber = baseBillNumber;
+      if (mainSale.billNumber && mainSale.billNumber.startsWith(baseBillNumber)) {
+        newBillNumber = mainSale.billNumber;
+      } else {
+        let counter = 1;
+        while (await tx.sales.findFirst({ where: { billNumber: newBillNumber, id: { not: mainSale.id } } })) {
+          counter++;
+          newBillNumber = `${baseBillNumber}-${counter}`;
+        }
+      }
+
+      // Update the main bulk sale record - NEVER delete any other sales!
       await tx.sales.update({
         where: { id: mainSale.id },
         data: {
@@ -246,20 +275,17 @@ export async function PUT(req: NextRequest) {
         },
       });
 
-      if (existingSales.length > 1) {
-        const extraIds = existingSales.slice(1).map((s) => s.id);
-        await tx.sales.deleteMany({
-          where: { id: { in: extraIds } },
-        });
-      }
-
       // 2. Update or create CREDIT Ledger entry
       const roleStr = currentUser.role === Role.ADMIN ? 'admin' : currentUser.role.toLowerCase();
       const existingLedger = await (tx as any).ledger.findFirst({
         where: {
           clientId: parsedClientId,
           type: 'CREDIT',
-          summary: { contains: originalBillNumber },
+          OR: [
+            originalBillNumber ? { summary: { contains: originalBillNumber } } : undefined,
+            mainSale.billNumber ? { summary: { contains: mainSale.billNumber } } : undefined,
+            { summary: { contains: newBillNumber } },
+          ].filter(Boolean),
         },
       });
 
