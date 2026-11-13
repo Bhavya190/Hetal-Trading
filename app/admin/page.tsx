@@ -2918,35 +2918,35 @@ function AdminDashboard() {
       {activeTab === 'daily-entry' && (
         <div className="space-y-6 animate-in fade-in duration-300">
           {/* Daily Sells Toolbar */}
-          <div className="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div>
-              <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Daily Sales Log</h3>
-              <p className="text-xs text-zinc-400 mt-1">Detailed history logs of sells entry records for this period.</p>
+          <div className="bg-white px-4 py-3 sm:px-5 sm:py-3 rounded-xl border border-zinc-200/80 shadow-xs flex flex-col xl:flex-row justify-between items-start xl:items-center gap-2.5">
+            <div className="shrink-0">
+              <h3 className="text-xs sm:text-sm font-bold text-zinc-900 uppercase tracking-wider">Daily Sales Log</h3>
+              <p className="text-[11px] text-zinc-400 mt-0.5">Detailed history logs of sells entry records for this period.</p>
             </div>
             
-            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <div className="flex items-center gap-1.5 w-full xl:w-auto overflow-x-auto py-0.5 flex-nowrap">
               {/* Search Bar */}
-              <div className="relative flex-1 sm:flex-initial">
-                <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
-                  <FiSearch className="h-4 w-4" />
+              <div className="relative shrink-0">
+                <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-zinc-400">
+                  <FiSearch className="h-3.5 w-3.5" />
                 </span>
                 <input
                   type="text"
-                  placeholder="Search bill #, customer, product, date, status..."
+                  placeholder="Search bill #, customer, product..."
                   value={salesSearchQuery}
                   onChange={(e) => setSalesSearchQuery(e.target.value)}
-                  className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-400 font-medium"
+                  className="pl-8 pr-2.5 py-1 border border-zinc-200 rounded-lg text-xs h-8 w-40 sm:w-44 lg:w-48 focus:outline-none focus:ring-1 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-400 font-medium"
                 />
               </div>
 
               {/* Department Tab Switcher */}
-              <div className="flex bg-zinc-100 p-1 rounded-xl">
+              <div className="flex bg-zinc-100 p-0.5 rounded-lg shrink-0">
                 <button
                   type="button"
                   onClick={() => setSalesDeptTab('ALL')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesDeptTab === 'ALL'
-                      ? 'bg-zinc-950 text-white shadow-sm'
+                      ? 'bg-zinc-950 text-white shadow-xs'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
@@ -2955,9 +2955,9 @@ function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setSalesDeptTab('RE')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesDeptTab === 'RE'
-                      ? 'bg-zinc-950 text-white shadow-sm'
+                      ? 'bg-zinc-950 text-white shadow-xs'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
@@ -2966,9 +2966,9 @@ function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setSalesDeptTab('PHD')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesDeptTab === 'PHD'
-                      ? 'bg-zinc-950 text-white shadow-sm'
+                      ? 'bg-zinc-950 text-white shadow-xs'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
@@ -2977,13 +2977,13 @@ function AdminDashboard() {
               </div>
 
               {/* Type Filter Selector (All / Sales / Returns) */}
-              <div className="flex border border-zinc-200 rounded-xl p-1 bg-zinc-100 items-center">
+              <div className="flex border border-zinc-200/80 rounded-lg p-0.5 bg-zinc-100 items-center shrink-0">
                 <button
                   type="button"
                   onClick={() => setSalesTypeFilter('ALL')}
-                  className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesTypeFilter === 'ALL'
-                      ? 'bg-zinc-950 text-white shadow-sm'
+                      ? 'bg-zinc-950 text-white shadow-xs'
                       : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
@@ -2992,9 +2992,9 @@ function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setSalesTypeFilter('SALES')}
-                  className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesTypeFilter === 'SALES'
-                      ? 'bg-zinc-950 text-white shadow-sm'
+                      ? 'bg-zinc-950 text-white shadow-xs'
                       : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
@@ -3003,9 +3003,9 @@ function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setSalesTypeFilter('RETURNS')}
-                  className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesTypeFilter === 'RETURNS'
-                      ? 'bg-amber-600 text-white shadow-sm'
+                      ? 'bg-amber-600 text-white shadow-xs'
                       : 'text-zinc-600 hover:text-amber-800'
                   }`}
                 >
@@ -3014,12 +3014,12 @@ function AdminDashboard() {
               </div>
 
               {/* Month Filter Selector */}
-              <div className="flex items-center gap-1.5 bg-zinc-100 p-1 rounded-xl">
-                <FiCalendar className="h-3.5 w-3.5 text-zinc-500 ml-2" />
+              <div className="flex items-center gap-1 bg-zinc-100 px-2 py-0.5 rounded-lg shrink-0 h-8">
+                <FiCalendar className="h-3 w-3 text-zinc-500 shrink-0" />
                 <select
                   value={salesMonthFilter}
                   onChange={(e) => setSalesMonthFilter(e.target.value)}
-                  className="bg-transparent text-xs font-bold text-zinc-800 focus:outline-none cursor-pointer pr-2 py-1"
+                  className="bg-transparent text-[11px] font-bold text-zinc-800 focus:outline-none cursor-pointer pr-1 py-1"
                 >
                   {availableSalesMonths.map((m) => {
                     const now = new Date();
@@ -3035,15 +3035,15 @@ function AdminDashboard() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   onClick={() => {
                     setBulkFormError('');
                     setIsBulkModalOpen(true);
                   }}
-                  className="flex items-center px-3 py-2 text-xs font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 rounded-xl shadow-2xs transition-all cursor-pointer"
+                  className="flex items-center px-2.5 py-1.5 h-8 text-[11px] font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 rounded-lg shadow-2xs transition-all cursor-pointer whitespace-nowrap"
                 >
-                  <FiPlus className="mr-1.5 h-4 w-4 text-indigo-600" /> Bulk Entry
+                  <FiPlus className="mr-1 h-3.5 w-3.5 text-indigo-600 shrink-0" /> Bulk Entry
                 </button>
                 <button
                   onClick={() => {
@@ -3055,15 +3055,15 @@ function AdminDashboard() {
                     setBillingError('');
                     setIsDailyEntryModalOpen(true);
                   }}
-                  className="flex items-center px-3 py-2 text-xs font-semibold text-white bg-black hover:bg-black rounded-xl shadow-sm cursor-pointer"
+                  className="flex items-center px-2.5 py-1.5 h-8 text-[11px] font-semibold text-white bg-black hover:bg-zinc-800 rounded-lg shadow-xs hover:shadow transition-all cursor-pointer whitespace-nowrap"
                 >
-                  <FiPlus className="mr-1.5 h-4 w-4" /> New Sales
+                  <FiPlus className="mr-1 h-3.5 w-3.5 shrink-0" /> New Sales
                 </button>
                 <button
                   onClick={() => setIsSalesReturnModalOpen(true)}
-                  className="flex items-center px-3 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-sm cursor-pointer transition-all"
+                  className="flex items-center px-2.5 py-1.5 h-8 text-[11px] font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg shadow-xs cursor-pointer transition-all whitespace-nowrap"
                 >
-                  <FiRotateCcw className="mr-1.5 h-4 w-4" /> Sales Return
+                  <FiRotateCcw className="mr-1 h-3.5 w-3.5 shrink-0" /> Sales Return
                 </button>
               </div>
             </div>
