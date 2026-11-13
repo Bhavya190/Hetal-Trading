@@ -242,7 +242,12 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                       {formatCurrency(item.amount)}
                     </td>
                     <td className="px-3 py-2 text-zinc-600 max-w-xs truncate" title={item.summary}>
-                      {item.summary || <span className="text-zinc-400 italic text-2xs">No notes provided</span>}
+                      {item.summary?.includes('[Product Return]') && (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-200 mr-1.5">
+                          Product Return
+                        </span>
+                      )}
+                      {item.summary ? (item.summary.includes('[Product Return]') ? item.summary.replace('[Product Return]', '').trim() : item.summary) : <span className="text-zinc-400 italic text-2xs">No notes provided</span>}
                     </td>
                     <td className="px-3 py-2 text-zinc-500 text-xs">
                       <span className="flex items-center space-x-1">

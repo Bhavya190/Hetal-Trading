@@ -392,14 +392,26 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
-                    {filteredLedgers.map((l: any, i: number) => (
-                      <tr key={i} className="text-zinc-800">
-                        <td className="px-1.5 py-1.5">{new Date(l.date).toLocaleString('en-IN')}</td>
-                        <td className="px-1.5 py-1.5 text-right font-medium font-mono text-emerald-600">{formatCurrency(l.amount)}</td>
-                        <td className="px-1.5 py-1.5 whitespace-normal break-words">{l.summary || '-'}</td>
-                        <td className="px-1.5 py-1.5">{l.user?.name || l.operator?.name || 'Unknown'}</td>
-                      </tr>
-                    ))}
+                    {filteredLedgers.map((l: any, i: number) => {
+                      const isReturn = (l.summary || '').includes('[Product Return]');
+                      return (
+                        <tr key={i} className={`text-zinc-800 ${isReturn ? 'bg-amber-50/30' : ''}`}>
+                          <td className="px-1.5 py-1.5">{new Date(l.date).toLocaleString('en-IN')}</td>
+                          <td className={`px-1.5 py-1.5 text-right font-medium font-mono ${isReturn ? 'text-amber-600' : 'text-emerald-600'}`}>
+                            {formatCurrency(l.amount)}
+                          </td>
+                          <td className="px-1.5 py-1.5 whitespace-normal break-words">
+                            {isReturn && (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-200 mr-1.5">
+                                Product Return
+                              </span>
+                            )}
+                            {l.summary ? (isReturn ? l.summary.replace('[Product Return]', '').trim() : l.summary) : '-'}
+                          </td>
+                          <td className="px-1.5 py-1.5">{l.user?.name || l.operator?.name || 'Unknown'}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

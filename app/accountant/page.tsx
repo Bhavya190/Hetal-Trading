@@ -6,6 +6,7 @@ import axios from 'axios';
 import DashboardShell from '@/components/DashboardShell';
 import InvoiceModal from './components/InvoiceModal';
 import LedgerReportModal from './components/LedgerReportModal';
+import SalesReturnModal from '@/components/SalesReturnModal';
 import LedgersTab from '@/app/admin/components/LedgersTab';
 import { usePathname, useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
@@ -35,7 +36,8 @@ import {
   FiCheck,
   FiInfo,
   FiX,
-  FiUser
+  FiUser,
+  FiRotateCcw
 } from 'react-icons/fi';
 
 interface Product {
@@ -163,6 +165,7 @@ function AccountantDashboard() {
 
 interface GroupedSale {
   billNumber: string;
+  originalBillNumber?: string;
   date: string;
   client: any;
   clientId: number;
@@ -176,6 +179,8 @@ interface GroupedSale {
   totalPrice: number;
   isPaid: boolean;
   createdAt?: string;
+  isReturn?: boolean;
+  returnId?: number;
 }
 
   const [billSearchQuery, setBillSearchQuery] = useState('');
@@ -184,6 +189,8 @@ interface GroupedSale {
   const [ledgerDeptTab, setLedgerDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
   const [salesSearchQuery, setSalesSearchQuery] = useState('');
   const [salesDeptTab, setSalesDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+  const [salesTypeFilter, setSalesTypeFilter] = useState<'ALL' | 'SALES' | 'RETURNS'>('ALL');
+  const [isSalesReturnModalOpen, setIsSalesReturnModalOpen] = useState(false);
   const [salesMonthFilter, setSalesMonthFilter] = useState<string>(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -339,6 +346,35 @@ interface GroupedSale {
     enabled: !!selectedClientForBills,
     staleTime: 1000 * 60 * 5,
     refetchOnWindowFocus: false,
+  });
+
+  // Fetch Sales Returns
+  const { data: salesReturnsList = [], isLoading: returnsLoading } = useQuery<any[]>({
+    queryKey: ['sales-returns'],
+    queryFn: async () => {
+      const res = await axios.get('/api/sales/returns');
+      return res.data;
+    },
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
+  });
+
+  const deleteSalesReturnMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await axios.delete(`/api/sales/returns?id=${id}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sales-returns'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
+      queryClient.invalidateQueries({ queryKey: ['ledgers'] });
+    },
+    onError: (err: any) => {
+      alert(err.response?.data?.error || 'Failed to delete sales return');
+    },
   });
 
   // Filter products by currently selected department and sort A-Z then serialNumber ascending
@@ -1249,83 +1285,163 @@ interface GroupedSale {
   }, [salesHistoryList]);
 
   const filteredSalesTable = useMemo<GroupedSale[]>(() => {
-    let list = salesHistoryList;
-
-    if (salesMonthFilter && salesMonthFilter !== 'ALL') {
-      list = list.filter((s) => {
-        if (!s.date) return false;
-        const d = new Date(s.date);
-        if (isNaN(d.getTime())) return false;
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        return key === salesMonthFilter;
-      });
-    }
-
-    if (salesDeptTab !== 'ALL') {
-      list = list.filter((s) => s.product?.productFrom === salesDeptTab);
-    }
-    if (salesSearchQuery.trim()) {
-      const q = salesSearchQuery.toLowerCase().trim();
-      list = list.filter((s) => {
-        const matchBill = s.billNumber?.toLowerCase().includes(q);
-        const matchClient = s.client?.name?.toLowerCase().includes(q) || s.client?.mobileNumber?.includes(q);
-        const matchProduct = s.product?.name?.toLowerCase().includes(q) || s.product?.serialNumber?.toLowerCase().includes(q);
-        const matchDate = new Date(s.date).toLocaleDateString().toLowerCase().includes(q);
-        const matchStatus = (s.isPaid ? 'paid' : 'due pending unpaid').includes(q);
-        const matchAmount = (s.amount + (s.extraCharges || 0)).toString().includes(q);
-        return matchBill || matchClient || matchProduct || matchDate || matchStatus || matchAmount;
-      });
-    }
-
     const map = new Map<string, GroupedSale>();
 
-    list.forEach((s) => {
-      const isBulk = s.billNumber?.startsWith('BULK') || (s.product?.name || '').toLowerCase().includes('bulk');
-      let key = s.billNumber;
-      if (!key || key.trim() === '' || isBulk) {
-        key = `single_${s.id}`;
-      }
+    // 1. Process regular sales (if not filtered to RETURNS only)
+    if (salesTypeFilter !== 'RETURNS') {
+      let list = salesHistoryList;
 
-      const sellingPrice = s.product?.sellingPrice || s.product?.purchasePrice || 0;
-      const gstRate = s.product?.gstRate || 18;
-      const baseAmount = sellingPrice * s.quantity;
-      const rawTotal = baseAmount + baseAmount * (gstRate / 100);
-      const discount = Math.max(0, rawTotal - s.amount);
-      const totalPrice = s.amount + (s.extraCharges || 0);
-
-      if (!map.has(key)) {
-        map.set(key, {
-          billNumber: s.billNumber,
-          date: s.date,
-          client: s.client,
-          clientId: s.clientId,
-          items: [s],
-          totalQuantity: s.quantity,
-          totalBaseAmount: baseAmount,
-          totalRawTotal: rawTotal,
-          totalDiscount: discount,
-          totalDiscountedAmount: s.amount,
-          totalExtraCharges: s.extraCharges || 0,
-          totalPrice: totalPrice,
-          isPaid: s.isPaid,
-          createdAt: s.createdAt,
+      if (salesMonthFilter && salesMonthFilter !== 'ALL') {
+        list = list.filter((s) => {
+          if (!s.date) return false;
+          const d = new Date(s.date);
+          if (isNaN(d.getTime())) return false;
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          return key === salesMonthFilter;
         });
-      } else {
-        const existing = map.get(key)!;
-        existing.items.push(s);
-        existing.totalQuantity += s.quantity;
-        existing.totalBaseAmount += baseAmount;
-        existing.totalRawTotal += rawTotal;
-        existing.totalDiscount += discount;
-        existing.totalDiscountedAmount += s.amount;
-        existing.totalExtraCharges += (s.extraCharges || 0);
-        existing.totalPrice += totalPrice;
-        if (!s.isPaid) existing.isPaid = false;
       }
-    });
 
-    return Array.from(map.values());
-  }, [salesHistoryList, salesDeptTab, salesSearchQuery, salesMonthFilter]);
+      if (salesDeptTab !== 'ALL') {
+        list = list.filter((s) => s.product?.productFrom === salesDeptTab);
+      }
+      if (salesSearchQuery.trim()) {
+        const q = salesSearchQuery.toLowerCase().trim();
+        list = list.filter((s) => {
+          const matchBill = s.billNumber?.toLowerCase().includes(q);
+          const matchClient = s.client?.name?.toLowerCase().includes(q) || s.client?.mobileNumber?.includes(q);
+          const matchProduct = s.product?.name?.toLowerCase().includes(q) || s.product?.serialNumber?.toLowerCase().includes(q);
+          const matchDate = new Date(s.date).toLocaleDateString().toLowerCase().includes(q);
+          const matchStatus = (s.isPaid ? 'paid' : 'due pending unpaid').includes(q);
+          const matchAmount = (s.amount + (s.extraCharges || 0)).toString().includes(q);
+          return matchBill || matchClient || matchProduct || matchDate || matchStatus || matchAmount;
+        });
+      }
+
+      list.forEach((s) => {
+        const isBulk = s.billNumber?.startsWith('BULK') || (s.product?.name || '').toLowerCase().includes('bulk');
+        let key = s.billNumber;
+        if (!key || key.trim() === '' || isBulk) {
+          key = `single_${s.id}`;
+        }
+
+        const sellingPrice = s.product?.sellingPrice || s.product?.purchasePrice || 0;
+        const gstRate = s.product?.gstRate || 18;
+        const baseAmount = sellingPrice * s.quantity;
+        const rawTotal = baseAmount + baseAmount * (gstRate / 100);
+        const discount = Math.max(0, rawTotal - s.amount);
+        const totalPrice = s.amount + (s.extraCharges || 0);
+
+        if (!map.has(key)) {
+          map.set(key, {
+            billNumber: s.billNumber,
+            date: s.date,
+            client: s.client,
+            clientId: s.clientId,
+            items: [s],
+            totalQuantity: s.quantity,
+            totalBaseAmount: baseAmount,
+            totalRawTotal: rawTotal,
+            totalDiscount: discount,
+            totalDiscountedAmount: s.amount,
+            totalExtraCharges: s.extraCharges || 0,
+            totalPrice: totalPrice,
+            isPaid: s.isPaid,
+            createdAt: s.createdAt,
+            isReturn: false,
+          });
+        } else {
+          const existing = map.get(key)!;
+          existing.items.push(s);
+          existing.totalQuantity += s.quantity;
+          existing.totalBaseAmount += baseAmount;
+          existing.totalRawTotal += rawTotal;
+          existing.totalDiscount += discount;
+          existing.totalDiscountedAmount += s.amount;
+          existing.totalExtraCharges += (s.extraCharges || 0);
+          existing.totalPrice += totalPrice;
+          if (!s.isPaid) existing.isPaid = false;
+        }
+      });
+    }
+
+    // 2. Process Sales Returns (if not filtered to SALES only)
+    if (salesTypeFilter !== 'SALES') {
+      let retList = salesReturnsList;
+
+      if (salesMonthFilter && salesMonthFilter !== 'ALL') {
+        retList = retList.filter((r: any) => {
+          if (!r.date) return false;
+          const d = new Date(r.date);
+          if (isNaN(d.getTime())) return false;
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          return key === salesMonthFilter;
+        });
+      }
+
+      if (salesDeptTab !== 'ALL') {
+        retList = retList.filter((r: any) => r.department === salesDeptTab);
+      }
+
+      if (salesSearchQuery.trim()) {
+        const q = salesSearchQuery.toLowerCase().trim();
+        retList = retList.filter((r: any) => {
+          const matchBill =
+            r.returnBillNumber?.toLowerCase().includes(q) ||
+            r.originalBillNumber?.toLowerCase().includes(q);
+          const matchClient =
+            r.client?.name?.toLowerCase().includes(q) || r.client?.mobileNumber?.includes(q);
+          const matchProduct = r.items?.some(
+            (it: any) =>
+              it.product?.name?.toLowerCase().includes(q) ||
+              it.product?.serialNumber?.toLowerCase().includes(q)
+          );
+          const matchDate = new Date(r.date).toLocaleDateString().toLowerCase().includes(q);
+          const matchAmount = r.totalAmount?.toString().includes(q);
+          return matchBill || matchClient || matchProduct || matchDate || matchAmount || 'return'.includes(q);
+        });
+      }
+
+      retList.forEach((ret: any) => {
+        const key = `return_${ret.id}`;
+        const items = (ret.items || []).map((it: any) => ({
+          ...it,
+          product: it.product,
+          isReturn: true,
+        }));
+        const totalQty = items.reduce((sum: number, it: any) => sum + (it.quantity || 0), 0);
+        const totalBase = items.reduce(
+          (sum: number, it: any) => sum + ((it.sellingPrice || 0) * (it.quantity || 0)),
+          0
+        );
+        const totalRaw = items.reduce((sum: number, it: any) => sum + (it.rawTotal || 0), 0);
+        const totalDisc = items.reduce((sum: number, it: any) => sum + (it.discountAmount || 0), 0);
+
+        map.set(key, {
+          billNumber: ret.returnBillNumber,
+          originalBillNumber: ret.originalBillNumber,
+          date: ret.date,
+          client: ret.client,
+          clientId: ret.clientId,
+          items,
+          totalQuantity: totalQty,
+          totalBaseAmount: totalBase,
+          totalRawTotal: totalRaw,
+          totalDiscount: totalDisc,
+          totalDiscountedAmount: ret.subtotal || 0,
+          totalExtraCharges: ret.extraCharges || 0,
+          totalPrice: ret.totalAmount || 0,
+          isPaid: true,
+          createdAt: ret.createdAt,
+          isReturn: true,
+          returnId: ret.id,
+        });
+      });
+    }
+
+    const allGroups = Array.from(map.values());
+    allGroups.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return allGroups;
+  }, [salesHistoryList, salesReturnsList, salesDeptTab, salesTypeFilter, salesSearchQuery, salesMonthFilter]);
 
   // Filter Sales list (for Bills ledger view)
   const filteredSales = salesHistoryList.filter((s) => {
@@ -1723,6 +1839,43 @@ interface GroupedSale {
                 </button>
               </div>
 
+              {/* Type Filter Selector (All / Sales / Returns) */}
+              <div className="flex border border-zinc-200 rounded-xl p-1 bg-zinc-100 items-center">
+                <button
+                  type="button"
+                  onClick={() => setSalesTypeFilter('ALL')}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    salesTypeFilter === 'ALL'
+                      ? 'bg-zinc-950 text-white shadow-sm'
+                      : 'text-zinc-600 hover:text-zinc-950'
+                  }`}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSalesTypeFilter('SALES')}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    salesTypeFilter === 'SALES'
+                      ? 'bg-zinc-950 text-white shadow-sm'
+                      : 'text-zinc-600 hover:text-zinc-950'
+                  }`}
+                >
+                  Sales
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSalesTypeFilter('RETURNS')}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    salesTypeFilter === 'RETURNS'
+                      ? 'bg-amber-600 text-white shadow-sm'
+                      : 'text-zinc-600 hover:text-amber-800'
+                  }`}
+                >
+                  Returns
+                </button>
+              </div>
+
               {/* Month Filter Selector */}
               <div className="flex items-center gap-1.5 bg-zinc-100 p-1 rounded-xl">
                 <FiCalendar className="h-3.5 w-3.5 text-zinc-500 ml-2" />
@@ -1768,6 +1921,12 @@ interface GroupedSale {
                 >
                   <FiPlus className="mr-1.5 h-4 w-4" /> New Sales
                 </button>
+                <button
+                  onClick={() => setIsSalesReturnModalOpen(true)}
+                  className="flex items-center px-3 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-sm cursor-pointer transition-all"
+                >
+                  <FiRotateCcw className="mr-1.5 h-4 w-4" /> Sales Return
+                </button>
               </div>
             </div>
           </div>
@@ -1808,9 +1967,20 @@ interface GroupedSale {
                     {filteredSalesTable.map((group) => {
                       const isBulk = group.billNumber?.startsWith('BULK') || group.items.some((i: any) => (i.product?.name || '').toLowerCase().includes('bulk'));
                       return (
-                        <tr key={group.items[0]?.id ? `sale_group_${group.items[0].id}` : (group.billNumber || 'sale_group')} className="hover:bg-zinc-50/10 transition-colors">
-                          <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs align-top">
-                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : group.billNumber}
+                        <tr key={group.isReturn ? `return_group_${group.returnId}` : (group.items[0]?.id ? `sale_group_${group.items[0].id}` : (group.billNumber || 'sale_group'))} className={`transition-colors ${group.isReturn ? 'bg-amber-50/25 hover:bg-amber-50/50' : 'hover:bg-zinc-50/10'}`}>
+                          <td className="px-3 py-2 font-mono font-bold text-xs align-top">
+                            {group.isReturn ? (
+                              <div>
+                                <span className="text-amber-800 font-bold">{group.billNumber}</span>
+                                {group.originalBillNumber && (
+                                  <div className="text-[10px] text-zinc-400 font-normal">Ref: {group.originalBillNumber}</div>
+                                )}
+                              </div>
+                            ) : isBulk ? (
+                              <span className="text-zinc-400 font-normal">-</span>
+                            ) : (
+                              <span className="text-zinc-900">{group.billNumber}</span>
+                            )}
                           </td>
                           <td className="px-3 py-2 text-zinc-450 text-xs align-top whitespace-nowrap">
                             {formatDate(group.date)}
@@ -1827,11 +1997,15 @@ interface GroupedSale {
                             ) : (
                               <div className="space-y-1">
                                 <div className="flex items-center space-x-1.5">
-                                  <span className="text-[11px] font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
-                                    {group.items.length} Products Combined
+                                  <span className={`text-[11px] font-extrabold px-2 py-0.5 rounded-md border ${
+                                    group.isReturn
+                                      ? 'text-amber-800 bg-amber-100 border-amber-200'
+                                      : 'text-indigo-700 bg-indigo-50 border-indigo-100'
+                                  }`}>
+                                    {group.items.length} Products {group.isReturn ? 'Returned' : 'Combined'}
                                   </span>
                                 </div>
-                                <div className="space-y-0.5 pl-1 border-l-2 border-indigo-200">
+                                <div className={`space-y-0.5 pl-1 border-l-2 ${group.isReturn ? 'border-amber-300' : 'border-indigo-200'}`}>
                                   {group.items.map((item: any) => (
                                     <div key={item.id} className="text-xs">
                                       <span className="font-bold text-zinc-800">{item.product?.name || 'Product'}</span>
@@ -1844,7 +2018,15 @@ interface GroupedSale {
                             )}
                           </td>
                           <td className="px-3 py-2 text-center font-mono text-xs align-top">
-                            {isBulk ? <span className="text-zinc-400 font-normal">-</span> : group.items.length === 1 ? `${group.items[0].product?.gstRate || 18}%` : 'VAR'}
+                            {isBulk ? (
+                              <span className="text-zinc-400 font-normal">-</span>
+                            ) : group.items.length === 1 ? (
+                              `${group.items[0].product?.gstRate || 18}%`
+                            ) : (
+                              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                                group.isReturn ? 'text-amber-700 bg-amber-100' : 'text-indigo-600 bg-indigo-50'
+                              }`}>Mixed</span>
+                            )}
                           </td>
                           <td className="px-3 py-2 text-right font-mono font-bold text-xs align-top">
                             {isBulk ? <span className="text-zinc-400 font-normal">-</span> : group.totalQuantity}
@@ -1858,48 +2040,74 @@ interface GroupedSale {
                           <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs align-top">
                             {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalDiscount)}`}
                           </td>
-                          <td className="px-3 py-2 text-right font-bold text-zinc-900 font-mono text-xs align-top">
+                          <td className={`px-3 py-2 text-right font-bold font-mono text-xs align-top ${
+                            group.isReturn ? 'text-amber-700' : 'text-emerald-600'
+                          }`}>
                             {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalDiscountedAmount)}`}
                           </td>
                           <td className="px-3 py-2 text-right font-mono text-xs align-top">
                             {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalExtraCharges)}`}
                           </td>
-                          <td className="px-3 py-2 text-right font-bold font-mono text-xs align-top whitespace-nowrap text-zinc-900">
+                          <td className={`px-3 py-2 text-right font-black font-mono text-xs align-top whitespace-nowrap ${
+                            group.isReturn ? 'text-amber-700' : 'text-zinc-900'
+                          }`}>
                             ₹{Math.round(group.totalPrice)}
                           </td>
                           <td className="px-3 py-2 text-center align-top">
-                            <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${
-                              group.isPaid
-                                ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                                : 'bg-rose-100 text-rose-800 border-rose-200'
-                            }`}>
-                              {group.isPaid ? 'PAID' : 'DUE'}
-                            </span>
+                            {group.isReturn ? (
+                              <span className="px-2 py-0.5 text-[9px] font-black rounded-full border bg-amber-100 text-amber-800 border-amber-300">
+                                RETURN
+                              </span>
+                            ) : (
+                              <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${
+                                group.isPaid
+                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                  : 'bg-rose-100 text-rose-800 border-rose-200'
+                              }`}>
+                                {group.isPaid ? 'PAID' : 'DUE'}
+                              </span>
+                            )}
                           </td>
                           <td className="px-3 py-2 text-right align-top">
-                            <div className="flex justify-end space-x-1.5">
-                              <button
-                                onClick={() => setInvoiceSales(group.items)}
-                                className="p-1.5 text-indigo-650 hover:bg-indigo-50 hover:text-indigo-800 rounded-xl transition-all cursor-pointer"
-                                title="Print / View Invoice"
-                              >
-                                <FiFileText className="h-4 w-4" />
-                              </button>
-                              <button
-                                onClick={() => openEditSale(group)}
-                                className="p-1.5 text-blue-650 hover:bg-blue-50 hover:text-blue-800 rounded-xl transition-all cursor-pointer"
-                                title="Edit sale details"
-                              >
-                                <FiEdit className="h-4 w-4" />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteGroupedSale(group)}
-                                className="p-1.5 text-rose-650 hover:bg-rose-50 hover:text-rose-800 rounded-xl transition-all cursor-pointer"
-                                title="Delete sale entry"
-                              >
-                                <FiTrash2 className="h-4 w-4" />
-                              </button>
-                            </div>
+                            {group.isReturn ? (
+                              <div className="flex justify-end space-x-1.5">
+                                <button
+                                  onClick={() => {
+                                    if (group.returnId && confirm(`Are you sure you want to delete / void Sales Return #${group.billNumber}? Product inventory will be reversed and the ledger credit removed.`)) {
+                                      deleteSalesReturnMutation.mutate(group.returnId);
+                                    }
+                                  }}
+                                  className="p-1.5 text-rose-650 hover:bg-rose-50 hover:text-rose-800 rounded-xl transition-all cursor-pointer"
+                                  title="Delete / Void Sales Return"
+                                >
+                                  <FiTrash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex justify-end space-x-1.5">
+                                <button
+                                  onClick={() => setInvoiceSales(group.items)}
+                                  className="p-1.5 text-indigo-650 hover:bg-indigo-50 hover:text-indigo-800 rounded-xl transition-all cursor-pointer"
+                                  title="Print / View Invoice"
+                                >
+                                  <FiFileText className="h-4 w-4" />
+                                </button>
+                                <button
+                                  onClick={() => openEditSale(group)}
+                                  className="p-1.5 text-blue-650 hover:bg-blue-50 hover:text-blue-800 rounded-xl transition-all cursor-pointer"
+                                  title="Edit sale details"
+                                >
+                                  <FiEdit className="h-4 w-4" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteGroupedSale(group)}
+                                  className="p-1.5 text-rose-650 hover:bg-rose-50 hover:text-rose-800 rounded-xl transition-all cursor-pointer"
+                                  title="Delete sale entry"
+                                >
+                                  <FiTrash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            )}
                           </td>
                         </tr>
                       );
@@ -4398,6 +4606,23 @@ interface GroupedSale {
           </div>
         </div>
       )}
+
+      {/* Sales Return Modal */}
+      <SalesReturnModal
+        isOpen={isSalesReturnModalOpen}
+        onClose={() => setIsSalesReturnModalOpen(false)}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ['sales-returns'] });
+          queryClient.invalidateQueries({ queryKey: ['sales-history'] });
+          queryClient.invalidateQueries({ queryKey: ['products'] });
+          queryClient.invalidateQueries({ queryKey: ['clients'] });
+          queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
+          queryClient.invalidateQueries({ queryKey: ['ledgers'] });
+        }}
+        clients={clients || []}
+        products={products || []}
+        defaultDept={salesDeptTab !== 'ALL' ? salesDeptTab : 'RE'}
+      />
     </DashboardShell>
   );
 }

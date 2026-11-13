@@ -29,6 +29,7 @@ model User {
   createdAt DateTime   @default(now())
   sales     Sales[]    @relation("UserSales")
   ledgers   Ledger[]   @relation("UserLedgers")
+  salesReturns SalesReturn[] @relation("UserSalesReturns")
   auditLogs AuditLog[]
 
   @@index([email])
@@ -46,6 +47,7 @@ model Product {
   inventory     Float      @default(0) // stock level
   sales         Sales[]
   purchases     Purchase[]
+  salesReturnItems SalesReturnItem[]
 
   @@index([serialNumber])
   @@index([productFrom])
@@ -61,6 +63,7 @@ model Client {
   maxDueDays   Int      @default(30) @map("max_due_days")
   sales        Sales[]
   ledgers      Ledger[]
+  salesReturns SalesReturn[]
 
   @@index([name])
 }
@@ -101,6 +104,7 @@ model Ledger {
   summary    String     @default("")
   createdBy  String     @db.Uuid @map("created_by")
   user       User       @relation("UserLedgers", fields: [createdBy], references: [id], onDelete: Cascade)
+  salesReturns SalesReturn[]
 
   @@index([clientId])
   @@index([createdBy])
@@ -217,3 +221,48 @@ model BankDetails {
   phdQrPath      String   @default("/qr-phd.svg") @map("phd_qr_path")
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
 }
+
+model SalesReturn {
+  id                 Int               @id @default(autoincrement())
+  returnBillNumber   String            @map("return_bill_number")
+  originalBillNumber String?           @map("original_bill_number")
+  date               DateTime          @default(now())
+  clientId           Int               @map("client_id")
+  client             Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  department         Department        @default(RE)
+  subtotal           Float             @default(0)
+  extraCharges       Float             @default(0) @map("extra_charges")
+  extraGstRate       Float             @default(18) @map("extra_gst_rate")
+  totalAmount        Float             @map("total_amount")
+  createdBy          String            @db.Uuid @map("created_by")
+  user               User              @relation("UserSalesReturns", fields: [createdBy], references: [id], onDelete: Cascade)
+  ledgerId           Int?              @map("ledger_id")
+  ledger             Ledger?           @relation(fields: [ledgerId], references: [id], onDelete: SetNull)
+  items              SalesReturnItem[]
+  createdAt          DateTime          @default(now()) @map("created_at")
+
+  @@index([returnBillNumber])
+  @@index([originalBillNumber])
+  @@index([clientId])
+  @@index([date])
+  @@index([department])
+}
+
+model SalesReturnItem {
+  id              Int         @id @default(autoincrement())
+  salesReturnId   Int         @map("sales_return_id")
+  salesReturn     SalesReturn @relation(fields: [salesReturnId], references: [id], onDelete: Cascade)
+  productId       Int         @map("product_id")
+  product         Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity        Float
+  sellingPrice    Float       @default(0) @map("selling_price")
+  gstRate         Float       @default(18) @map("gst_rate")
+  discountPercent Float       @default(0) @map("discount_percent")
+  discountAmount  Float       @default(0) @map("discount_amount")
+  rawTotal        Float       @default(0) @map("raw_total")
+  totalAmount     Float       @map("total_amount")
+
+  @@index([salesReturnId])
+  @@index([productId])
+}
+
