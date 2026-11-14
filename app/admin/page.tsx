@@ -7,6 +7,7 @@ import DashboardShell from '@/components/DashboardShell';
 import InvoiceModal from '@/app/accountant/components/InvoiceModal';
 import LedgerReportModal from '@/app/accountant/components/LedgerReportModal';
 import SalesReturnModal from '@/components/SalesReturnModal';
+import PurchaseReturnModal from '@/components/PurchaseReturnModal';
 import LedgersTab from './components/LedgersTab';
 import QuotationTab from './components/QuotationTab';
 import { usePathname } from 'next/navigation';
@@ -176,6 +177,9 @@ function AdminDashboard() {
   const [salesDeptTab, setSalesDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
   const [salesTypeFilter, setSalesTypeFilter] = useState<'ALL' | 'SALES' | 'RETURNS'>('ALL');
   const [isSalesReturnModalOpen, setIsSalesReturnModalOpen] = useState(false);
+  const [isPurchaseReturnModalOpen, setIsPurchaseReturnModalOpen] = useState(false);
+  const [purchaseTypeFilter, setPurchaseTypeFilter] = useState<'ALL' | 'PURCHASES' | 'RETURNS'>('ALL');
+  const [vendorDetailTypeFilter, setVendorDetailTypeFilter] = useState<'ALL' | 'PURCHASES' | 'RETURNS'>('ALL');
   const [salesMonthFilter, setSalesMonthFilter] = useState<string>(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -592,6 +596,39 @@ function AdminDashboard() {
     staleTime: 1000 * 60 * 5,
     refetchOnWindowFocus: false,
   });
+
+  // 8b. Fetch Purchase Returns (Credit Notes)
+  const { data: purchaseReturnsList = [], isLoading: purchaseReturnsLoading } = useQuery<any[]>({
+    queryKey: ['purchase-returns'],
+    queryFn: async () => {
+      const res = await axios.get('/api/purchases/returns');
+      return res.data;
+    },
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
+  });
+
+  const deletePurchaseReturnMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await axios.delete(`/api/purchases/returns?id=${id}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['purchase-returns'] });
+      queryClient.invalidateQueries({ queryKey: ['purchases'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['vendors'] });
+    },
+    onError: (err: any) => {
+      alert(err.response?.data?.error || 'Failed to delete purchase return');
+    },
+  });
+
+  const handleDeletePurchaseReturn = (returnId: number, creditNoteNumber: string) => {
+    if (confirm(`Are you sure you want to delete Credit Note '${creditNoteNumber}'? This will restore the returned products back into your store inventory.`)) {
+      deletePurchaseReturnMutation.mutate(returnId);
+    }
+  };
 
   // Fetch client specific ledgers
   const { data: clientLedgers = [], isLoading: ledgersLoading } = useQuery<any[]>({
@@ -2212,7 +2249,7 @@ function AdminDashboard() {
   }, [purchases]);
 
   const vendorFinancialSummaries = useMemo(() => {
-    const summaryMap: Record<number, { totalPurchased: number; totalPaid: number; due: number; purchaseCount: number }> = {};
+    const summaryMap: Record<number, { totalPurchased: number; totalPaid: number; totalReturns: number; due: number; purchaseCount: number }> = {};
     vendors.forEach(v => {
       const totalPurchased = purchases
         .filter(p => p.vendorId === v.id)
@@ -2220,16 +2257,20 @@ function AdminDashboard() {
       const totalPaid = vendorPayments
         .filter(vp => vp.vendorId === v.id)
         .reduce((s, vp) => s + (vp.amount || 0), 0);
+      const totalReturns = (purchaseReturnsList || [])
+        .filter((pr: any) => pr.vendorId === v.id)
+        .reduce((s: number, pr: any) => s + (pr.totalAmount || 0), 0);
       const purchaseCount = groupedPurchases.filter(gp => gp.vendorId === v.id).length;
       summaryMap[v.id] = {
         totalPurchased,
         totalPaid,
-        due: totalPurchased - totalPaid,
+        totalReturns,
+        due: totalPurchased - totalPaid - totalReturns,
         purchaseCount
       };
     });
     return summaryMap;
-  }, [vendors, purchases, vendorPayments, groupedPurchases]);
+  }, [vendors, purchases, vendorPayments, groupedPurchases, purchaseReturnsList]);
 
   const vendorGroupedPurchases = useMemo(() => {
     if (!selectedVendorForDetail) return [];
@@ -2250,7 +2291,14 @@ function AdminDashboard() {
       .reduce((sum, vp) => sum + (vp.amount || 0), 0);
   }, [vendorPayments, selectedVendorForDetail]);
 
-  const vendorDueAmount = vendorTotalPurchases - vendorTotalPaid;
+  const vendorTotalReturns = useMemo(() => {
+    if (!selectedVendorForDetail) return 0;
+    return (purchaseReturnsList || [])
+      .filter((pr: any) => pr.vendorId === selectedVendorForDetail.id)
+      .reduce((sum: number, pr: any) => sum + (pr.totalAmount || 0), 0);
+  }, [purchaseReturnsList, selectedVendorForDetail]);
+
+  const vendorDueAmount = vendorTotalPurchases - vendorTotalPaid - vendorTotalReturns;
 
   const availableSalesMonths = useMemo(() => {
     const monthsMap = new Map<string, string>();
@@ -2435,25 +2483,73 @@ function AdminDashboard() {
   }, [salesHistoryList, salesReturnsList, salesDeptTab, salesTypeFilter, salesSearchQuery, salesMonthFilter]);
 
   const filteredPurchasesTable = useMemo(() => {
-    let list = groupedPurchases;
-    if (purchaseTableDept !== 'ALL') {
-      list = list.filter(g => g.items.some(item => item.product?.productFrom === purchaseTableDept));
+    const combined: any[] = [];
+
+    // 1. Regular Purchases
+    if (purchaseTypeFilter !== 'RETURNS') {
+      let list = groupedPurchases;
+      if (purchaseTableDept !== 'ALL') {
+        list = list.filter(g => g.items.some(item => item.product?.productFrom === purchaseTableDept));
+      }
+      list.forEach(g => {
+        combined.push({
+          type: 'PURCHASE',
+          id: g.items[0]?.id ? `purchase_group_${g.items[0].id}` : (g.purchaseGroup || 'purchase_group'),
+          date: g.date,
+          vendor: g.vendor,
+          vendorId: g.vendorId,
+          items: g.items,
+          totalAmount: g.totalAmount,
+          totalQuantity: g.totalQuantity,
+          rawGroup: g,
+        });
+      });
     }
+
+    // 2. Purchase Returns (Credit Notes)
+    if (purchaseTypeFilter !== 'PURCHASES') {
+      let retList = purchaseReturnsList || [];
+      if (purchaseTableDept !== 'ALL') {
+        retList = retList.filter((r: any) => r.department === purchaseTableDept);
+      }
+      retList.forEach((r: any) => {
+        combined.push({
+          type: 'RETURN',
+          id: `purchase_return_${r.id}`,
+          returnId: r.id,
+          creditNoteNumber: r.creditNoteNumber,
+          originalBillNumber: r.originalBillNumber,
+          reason: r.reason,
+          date: r.date,
+          vendor: r.vendor,
+          vendorId: r.vendorId,
+          items: r.items,
+          totalAmount: r.totalAmount,
+          totalQuantity: (r.items || []).reduce((sum: number, it: any) => sum + (it.quantity || 0), 0),
+          rawReturn: r,
+        });
+      });
+    }
+
+    let result = combined;
     if (purchaseSearchQuery.trim()) {
       const q = purchaseSearchQuery.toLowerCase().trim();
-      list = list.filter(g => {
-        const matchVendor = g.vendor?.name?.toLowerCase().includes(q) || g.vendor?.mobileNumber?.includes(q);
-        const matchProduct = g.items.some(i =>
+      result = result.filter(row => {
+        const matchVendor = row.vendor?.name?.toLowerCase().includes(q) || row.vendor?.mobileNumber?.includes(q);
+        const matchProduct = row.items?.some((i: any) =>
           i.product?.name?.toLowerCase().includes(q) ||
           i.product?.serialNumber?.toLowerCase().includes(q)
         );
-        const matchDate = new Date(g.date).toLocaleDateString().toLowerCase().includes(q);
-        const matchCost = g.totalAmount.toString().includes(q);
-        return matchVendor || matchProduct || matchDate || matchCost;
+        const matchDate = new Date(row.date).toLocaleDateString().toLowerCase().includes(q);
+        const matchCost = row.totalAmount.toString().includes(q);
+        const matchCN = row.creditNoteNumber?.toLowerCase().includes(q);
+        return matchVendor || matchProduct || matchDate || matchCost || matchCN || (row.type === 'RETURN' && 'return credit note cn'.includes(q));
       });
     }
-    return list;
-  }, [groupedPurchases, purchaseTableDept, purchaseSearchQuery]);
+
+    result.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return result;
+  }, [groupedPurchases, purchaseReturnsList, purchaseTableDept, purchaseSearchQuery, purchaseTypeFilter]);
 
   const handleVendorSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -5101,7 +5197,7 @@ function AdminDashboard() {
                   <p className="text-xs text-zinc-400 mt-1">Audit trail of stock purchases recorded in the system.</p>
                 </div>
                 
-                <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
                   {/* Purchase Search Input */}
                   <div className="relative flex-1 sm:flex-initial">
                     <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
@@ -5109,21 +5205,21 @@ function AdminDashboard() {
                     </span>
                     <input
                       type="text"
-                      placeholder="Search vendor, product, serial, date..."
+                      placeholder="Search vendor, product, CN #, date..."
                       value={purchaseSearchQuery}
                       onChange={(e) => setPurchaseSearchQuery(e.target.value)}
-                      className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-60 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-400 font-medium"
+                      className="pl-9 pr-4 py-1.5 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-400 font-medium"
                     />
                   </div>
 
                   {/* RE / PHD Table Tab Selector */}
-                  <div className="flex bg-zinc-100 p-1 rounded-xl">
+                  <div className="flex bg-zinc-100 p-0.5 rounded-xl border border-zinc-200/60">
                     <button
                       type="button"
                       onClick={() => setPurchaseTableDept('ALL')}
-                      className={`px-3.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                         purchaseTableDept === 'ALL'
-                          ? 'bg-zinc-950 text-white shadow-sm'
+                          ? 'bg-zinc-950 text-white shadow-xs'
                           : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                       }`}
                     >
@@ -5132,9 +5228,9 @@ function AdminDashboard() {
                     <button
                       type="button"
                       onClick={() => setPurchaseTableDept('RE')}
-                      className={`px-3.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                         purchaseTableDept === 'RE'
-                          ? 'bg-zinc-950 text-white shadow-sm'
+                          ? 'bg-zinc-950 text-white shadow-xs'
                           : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                       }`}
                     >
@@ -5143,19 +5239,59 @@ function AdminDashboard() {
                     <button
                       type="button"
                       onClick={() => setPurchaseTableDept('PHD')}
-                      className={`px-3.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                         purchaseTableDept === 'PHD'
-                          ? 'bg-zinc-950 text-white shadow-sm'
+                          ? 'bg-zinc-950 text-white shadow-xs'
                           : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                       }`}
                     >
                       PHD
                     </button>
                   </div>
+
+                  {/* Purchases vs Returns Filter */}
+                  <div className="flex border border-zinc-200/80 rounded-xl p-0.5 bg-zinc-100 items-center">
+                    <button
+                      type="button"
+                      onClick={() => setPurchaseTypeFilter('ALL')}
+                      className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                        purchaseTypeFilter === 'ALL' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
+                      }`}
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPurchaseTypeFilter('PURCHASES')}
+                      className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                        purchaseTypeFilter === 'PURCHASES' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
+                      }`}
+                    >
+                      Purchases
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPurchaseTypeFilter('RETURNS')}
+                      className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                        purchaseTypeFilter === 'RETURNS' ? 'bg-amber-600 text-white shadow-xs' : 'text-zinc-600 hover:text-amber-800'
+                      }`}
+                    >
+                      Returns (CN)
+                    </button>
+                  </div>
+
+                  {/* Purchase Return (CN) Button */}
+                  <button
+                    type="button"
+                    onClick={() => setIsPurchaseReturnModalOpen(true)}
+                    className="flex items-center px-3 py-1.5 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-xs cursor-pointer transition-all whitespace-nowrap"
+                  >
+                    <FiRotateCcw className="mr-1.5 h-3.5 w-3.5" /> Return / Credit Note
+                  </button>
                 </div>
               </div>
 
-              {purchasesLoading ? (
+              {purchasesLoading || purchaseReturnsLoading ? (
                 <div className="p-12 text-center text-zinc-400 flex-1 flex flex-col justify-center items-center">
                   <FiLoader className="animate-spin h-6 w-6 mb-2 text-indigo-500" />
                   <span className="text-xs font-semibold text-zinc-500">Loading purchase records...</span>
@@ -5181,79 +5317,139 @@ function AdminDashboard() {
                           </td>
                         </tr>
                       ) : (
-                        filteredPurchasesTable.map((group) => (
-                          <tr key={group.items[0]?.id ? `purchase_group_${group.items[0].id}` : (group.purchaseGroup || 'purchase_group')} className="hover:bg-zinc-50/10 transition-colors">
-                            <td className="px-4 py-3 text-xs font-semibold text-zinc-500 align-top">
-                              {formatDateShort(group.date)}
-                            </td>
-                            <td className="px-4 py-3 align-top">
-                              {group.items.length === 1 ? (
-                                <div>
-                                  <div className="font-bold text-zinc-900">{group.items[0].product?.name || 'Unknown Product'}</div>
-                                  <div className="text-[10px] font-mono font-bold text-zinc-400 mt-0.5">#{group.items[0].product?.serialNumber || 'N/A'}</div>
-                                </div>
-                              ) : (
-                                <div className="space-y-1.5">
-                                  <div className="flex items-center space-x-1.5">
-                                    <span className="text-xs font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
-                                      {group.items.length} Products
-                                    </span>
+                        filteredPurchasesTable.map((row) => {
+                          if (row.type === 'RETURN') {
+                            return (
+                              <tr key={row.id} className="hover:bg-amber-50/30 bg-amber-50/10 transition-colors">
+                                <td className="px-4 py-3 text-xs font-semibold text-zinc-500 align-top">
+                                  {formatDateShort(row.date)}
+                                </td>
+                                <td className="px-4 py-3 align-top">
+                                  <div className="space-y-1">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-200">
+                                        CN: {row.creditNoteNumber}
+                                      </span>
+                                      {row.originalBillNumber && (
+                                        <span className="text-[10px] font-mono text-zinc-500 bg-zinc-100 px-1.5 py-0.5 rounded">
+                                          Ref: {row.originalBillNumber}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="space-y-0.5 pl-1 border-l-2 border-amber-300">
+                                      {row.items?.map((item: any, iIdx: number) => (
+                                        <div key={iIdx} className="text-xs">
+                                          <span className="font-bold text-zinc-800">{item.product?.name || 'Product'}</span>
+                                          <span className="text-[10px] font-mono font-semibold text-zinc-400 ml-1">#{item.product?.serialNumber}</span>
+                                          <span className="text-[11px] font-semibold text-amber-700 ml-2">({item.quantity} {item.product?.unit || 'mtr'}s returned)</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                    {row.reason && (
+                                      <p className="text-[11px] text-zinc-400 italic">"{row.reason}"</p>
+                                    )}
                                   </div>
-                                  <div className="space-y-1 pl-1 border-l-2 border-indigo-200">
-                                    {group.items.map((item) => (
-                                      <div key={item.id} className="text-xs">
-                                        <span className="font-bold text-zinc-800">{item.product?.name || 'Product'}</span>
-                                        <span className="text-[10px] font-mono font-semibold text-zinc-400 ml-1">#{item.product?.serialNumber}</span>
-                                        <span className="text-[11px] font-semibold text-zinc-500 ml-2">({item.quantity} {item.product?.unit || 'mtr'}s)</span>
-                                      </div>
-                                    ))}
+                                </td>
+                                <td className="px-4 py-3 align-top">
+                                  <div className="font-bold text-zinc-900">{row.vendor?.name || 'N/A'}</div>
+                                  <div className="text-[10px] font-semibold text-zinc-400 mt-0.5">{row.vendor?.mobileNumber}</div>
+                                </td>
+                                <td className="px-4 py-3 text-right font-mono font-bold text-amber-700 text-xs align-top">
+                                  - {row.totalQuantity} items
+                                </td>
+                                <td className="px-4 py-3 text-right font-mono font-bold text-amber-700 text-xs align-top">
+                                  <div>- ₹{Math.round(row.totalAmount).toFixed(2)}</div>
+                                  <div className="text-[10px] text-amber-600 font-medium">(Credit Note)</div>
+                                </td>
+                                <td className="px-4 py-3 text-right align-top">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeletePurchaseReturn(row.returnId, row.creditNoteNumber)}
+                                    className="text-rose-600 hover:text-rose-800 p-1 border border-zinc-200 hover:border-rose-200 rounded-lg transition-colors cursor-pointer bg-white"
+                                    title="Delete credit note & restore inventory"
+                                  >
+                                    <FiTrash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          }
+
+                          const group = row.rawGroup || row;
+                          return (
+                            <tr key={group.items[0]?.id ? `purchase_group_${group.items[0].id}` : (group.purchaseGroup || 'purchase_group')} className="hover:bg-zinc-50/10 transition-colors">
+                              <td className="px-4 py-3 text-xs font-semibold text-zinc-500 align-top">
+                                {formatDateShort(group.date)}
+                              </td>
+                              <td className="px-4 py-3 align-top">
+                                {group.items.length === 1 ? (
+                                  <div>
+                                    <div className="font-bold text-zinc-900">{group.items[0].product?.name || 'Unknown Product'}</div>
+                                    <div className="text-[10px] font-mono font-bold text-zinc-400 mt-0.5">#{group.items[0].product?.serialNumber || 'N/A'}</div>
                                   </div>
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 align-top">
-                              <div className="font-bold text-zinc-900">{group.vendor?.name || 'N/A'}</div>
-                              <div className="text-[10px] font-semibold text-zinc-400 mt-0.5">{group.vendor?.mobileNumber}</div>
-                            </td>
-                            <td className="px-4 py-3 text-right font-mono font-bold text-zinc-900 text-xs align-top">
-                              {group.items.length === 1 ? (
-                                `${group.items[0].quantity} ${group.items[0].product?.unit || 'mtr'}s`
-                              ) : (
-                                <div>
-                                  <div>{group.totalQuantity} total</div>
-                                  <div className="text-[10px] font-normal text-zinc-400 font-sans">({group.items.length} items)</div>
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-right font-mono font-bold text-zinc-900 text-xs align-top">
-                              <div>₹{Math.round(group.totalAmount).toFixed(2)}</div>
-                              {group.items.some(i => Boolean(i.discountPercent && i.discountPercent > 0)) && (
-                                <div className="text-[10px] text-emerald-600 font-medium">(Discount applied)</div>
-                              )}
-                              {group.items.some(i => Boolean(i.extraCharges && i.extraCharges > 0)) && (
-                                <div className="text-[10px] text-amber-600 font-medium">(Inc. extra charges)</div>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-right align-top">
-                              <button
-                                type="button"
-                                onClick={() => handleEditPurchaseGroup(group)}
-                                className="text-indigo-600 hover:text-indigo-800 p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white mr-1.5"
-                                title="Edit purchase record"
-                              >
-                                <FiEdit className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeletePurchaseGroup(group)}
-                                className="text-rose-600 hover:text-rose-800 p-1 border border-zinc-200 hover:border-rose-200 rounded-lg transition-colors cursor-pointer bg-white"
-                                title="Delete purchase record"
-                              >
-                                <FiTrash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </td>
-                          </tr>
-                        ))
+                                ) : (
+                                  <div className="space-y-1.5">
+                                    <div className="flex items-center space-x-1.5">
+                                      <span className="text-xs font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
+                                        {group.items.length} Products
+                                      </span>
+                                    </div>
+                                    <div className="space-y-1 pl-1 border-l-2 border-indigo-200">
+                                      {group.items.map((item: any) => (
+                                        <div key={item.id} className="text-xs">
+                                          <span className="font-bold text-zinc-800">{item.product?.name || 'Product'}</span>
+                                          <span className="text-[10px] font-mono font-semibold text-zinc-400 ml-1">#{item.product?.serialNumber}</span>
+                                          <span className="text-[11px] font-semibold text-zinc-500 ml-2">({item.quantity} {item.product?.unit || 'mtr'}s)</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 align-top">
+                                <div className="font-bold text-zinc-900">{group.vendor?.name || 'N/A'}</div>
+                                <div className="text-[10px] font-semibold text-zinc-400 mt-0.5">{group.vendor?.mobileNumber}</div>
+                              </td>
+                              <td className="px-4 py-3 text-right font-mono font-bold text-zinc-900 text-xs align-top">
+                                {group.items.length === 1 ? (
+                                  `${group.items[0].quantity} ${group.items[0].product?.unit || 'mtr'}s`
+                                ) : (
+                                  <div>
+                                    <div>{group.totalQuantity} total</div>
+                                    <div className="text-[10px] font-normal text-zinc-400 font-sans">({group.items.length} items)</div>
+                                  </div>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-right font-mono font-bold text-zinc-900 text-xs align-top">
+                                <div>₹{Math.round(group.totalAmount).toFixed(2)}</div>
+                                {group.items.some((i: any) => Boolean(i.discountPercent && i.discountPercent > 0)) && (
+                                  <div className="text-[10px] text-emerald-600 font-medium">(Discount applied)</div>
+                                )}
+                                {group.items.some((i: any) => Boolean(i.extraCharges && i.extraCharges > 0)) && (
+                                  <div className="text-[10px] text-amber-600 font-medium">(Inc. extra charges)</div>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-right align-top">
+                                <button
+                                  type="button"
+                                  onClick={() => handleEditPurchaseGroup(group)}
+                                  className="text-indigo-600 hover:text-indigo-800 p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white mr-1.5"
+                                  title="Edit purchase record"
+                                >
+                                  <FiEdit className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeletePurchaseGroup(group)}
+                                  className="text-rose-600 hover:text-rose-800 p-1 border border-zinc-200 hover:border-rose-200 rounded-lg transition-colors cursor-pointer bg-white"
+                                  title="Delete purchase record"
+                                >
+                                  <FiTrash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })
                       )}
                     </tbody>
                   </table>
@@ -5308,6 +5504,14 @@ function AdminDashboard() {
                 </div>
 
                 <div className="flex items-center space-x-2">
+                  <button
+                    onClick={() => {
+                      setIsPurchaseReturnModalOpen(true);
+                    }}
+                    className="flex items-center px-4 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow transition-all cursor-pointer"
+                  >
+                    <FiRotateCcw className="mr-1.5 h-4 w-4" /> Record Credit Note (CN)
+                  </button>
                   <button
                     onClick={() => {
                       setVendorPaymentForm({
@@ -5368,7 +5572,7 @@ function AdminDashboard() {
               </div>
 
               {/* Financial Summary Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* 1. Total Purchases Card */}
                 <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm relative overflow-hidden">
                   <div className="flex items-center justify-between">
@@ -5401,7 +5605,23 @@ function AdminDashboard() {
                   </p>
                 </div>
 
-                {/* 3. Due Payment Card */}
+                {/* 3. Total Returns (CN) Card */}
+                <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm relative overflow-hidden">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-amber-600">Total Returns (CN)</span>
+                    <div className="p-2 bg-amber-50 text-amber-600 rounded-xl">
+                      <FiRotateCcw className="h-5 w-5" />
+                    </div>
+                  </div>
+                  <p className="text-2xl font-black text-amber-600 mt-2 font-mono">
+                    ₹ {vendorTotalReturns.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  </p>
+                  <p className="text-xs text-zinc-400 mt-1 font-medium">
+                    {(purchaseReturnsList || []).filter((pr: any) => pr.vendorId === selectedVendorForDetail.id).length} credit notes
+                  </p>
+                </div>
+
+                {/* 4. Due Payment Card */}
                 <div className={`p-5 rounded-2xl border shadow-sm relative overflow-hidden ${
                   vendorDueAmount > 0 
                     ? 'bg-rose-50/40 border-rose-200/80' 
@@ -5438,20 +5658,53 @@ function AdminDashboard() {
               <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
                 <div className="p-6 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4 bg-zinc-50/20">
                   <div>
-                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Purchases History</h3>
-                    <p className="text-xs text-zinc-400 mt-1">All purchase orders recorded for {selectedVendorForDetail.name}</p>
+                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Purchases & Returns History</h3>
+                    <p className="text-xs text-zinc-400 mt-1">All purchase orders and credit notes recorded for {selectedVendorForDetail.name}</p>
                   </div>
-                  <div className="relative">
-                    <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
-                      <FiSearch className="h-4 w-4" />
-                    </span>
-                    <input
-                      type="text"
-                      placeholder="Filter purchases..."
-                      value={vendorDetailSearch}
-                      onChange={(e) => setVendorDetailSearch(e.target.value)}
-                      className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 text-zinc-800 bg-white font-medium"
-                    />
+                  <div className="flex items-center gap-3">
+                    {/* Filter Type Toggle */}
+                    <div className="flex border border-zinc-200/80 rounded-xl p-0.5 bg-zinc-100 items-center">
+                      <button
+                        type="button"
+                        onClick={() => setVendorDetailTypeFilter('ALL')}
+                        className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                          vendorDetailTypeFilter === 'ALL' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
+                        }`}
+                      >
+                        All
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVendorDetailTypeFilter('PURCHASES')}
+                        className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                          vendorDetailTypeFilter === 'PURCHASES' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
+                        }`}
+                      >
+                        Purchases
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVendorDetailTypeFilter('RETURNS')}
+                        className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                          vendorDetailTypeFilter === 'RETURNS' ? 'bg-amber-600 text-white shadow-xs' : 'text-zinc-600 hover:text-amber-800'
+                        }`}
+                      >
+                        Returns (CN)
+                      </button>
+                    </div>
+
+                    <div className="relative">
+                      <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
+                        <FiSearch className="h-4 w-4" />
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="Filter records..."
+                        value={vendorDetailSearch}
+                        onChange={(e) => setVendorDetailSearch(e.target.value)}
+                        className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-52 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 text-zinc-800 bg-white font-medium"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -5460,70 +5713,167 @@ function AdminDashboard() {
                     <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                       <tr>
                         <th className="px-4 py-3">Date</th>
-                        <th className="px-4 py-3">Purchased Products</th>
+                        <th className="px-4 py-3">Type</th>
+                        <th className="px-4 py-3">Products & Specifications</th>
                         <th className="px-4 py-3 text-right">Total Amount</th>
                         <th className="px-4 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                       {(() => {
-                        const filteredList = vendorGroupedPurchases.filter(gp => {
+                        const combinedList: any[] = [];
+
+                        if (vendorDetailTypeFilter !== 'RETURNS') {
+                          vendorGroupedPurchases.forEach(gp => {
+                            combinedList.push({
+                              type: 'PURCHASE',
+                              id: gp.items[0]?.id ? `v_gp_${gp.items[0].id}` : (gp.purchaseGroup || 'v_gp'),
+                              date: gp.date,
+                              items: gp.items,
+                              totalAmount: gp.totalAmount,
+                              totalQuantity: gp.totalQuantity,
+                              rawGroup: gp,
+                            });
+                          });
+                        }
+
+                        if (vendorDetailTypeFilter !== 'PURCHASES') {
+                          const returns = (purchaseReturnsList || []).filter((pr: any) => pr.vendorId === selectedVendorForDetail.id);
+                          returns.forEach((ret: any) => {
+                            combinedList.push({
+                              type: 'RETURN',
+                              id: `v_ret_${ret.id}`,
+                              returnId: ret.id,
+                              date: ret.date,
+                              creditNoteNumber: ret.creditNoteNumber,
+                              originalBillNumber: ret.originalBillNumber,
+                              reason: ret.reason,
+                              items: ret.items,
+                              totalAmount: ret.totalAmount,
+                              totalQuantity: (ret.items || []).reduce((sum: number, it: any) => sum + (it.quantity || 0), 0),
+                              rawReturn: ret,
+                            });
+                          });
+                        }
+
+                        combinedList.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+                        const filteredList = combinedList.filter(row => {
                           if (!vendorDetailSearch.trim()) return true;
                           const q = vendorDetailSearch.toLowerCase();
-                          const matchRef = gp.purchaseGroup.toLowerCase().includes(q);
-                          const matchDate = new Date(gp.date).toLocaleDateString().toLowerCase().includes(q);
-                          const matchItem = gp.items.some(i => i.product?.name.toLowerCase().includes(q) || i.product?.serialNumber.toLowerCase().includes(q));
-                          return matchRef || matchDate || matchItem;
+                          const matchDate = new Date(row.date).toLocaleDateString().toLowerCase().includes(q);
+                          const matchItem = row.items?.some((i: any) => i.product?.name?.toLowerCase().includes(q) || i.product?.serialNumber?.toLowerCase().includes(q));
+                          const matchCN = row.creditNoteNumber?.toLowerCase().includes(q);
+                          return matchDate || matchItem || matchCN;
                         });
 
                         if (filteredList.length === 0) {
                           return (
                             <tr>
-                              <td colSpan={4} className="px-6 py-12 text-center text-zinc-500 font-semibold">
-                                No purchase orders found for this vendor.
+                              <td colSpan={5} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                                No purchases or credit notes found for this vendor.
                               </td>
                             </tr>
                           );
                         }
 
-                        return filteredList.map(gp => (
-                          <tr key={gp.items[0]?.id ? `vendor_pg_${gp.items[0].id}` : (gp.purchaseGroup || 'vendor_pg')} className="hover:bg-zinc-50/30 transition-colors">
-                            <td className="px-4 py-3 font-semibold text-zinc-800 text-xs whitespace-nowrap align-top">
-                              {new Date(gp.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
-                            </td>
-                            <td className="px-4 py-3 align-top">
-                              <div className="flex flex-wrap gap-1.5 max-w-lg">
-                                {gp.items.map((item, idx) => (
-                                  <span key={idx} className="inline-flex items-center text-[11px] font-semibold bg-zinc-100 text-zinc-800 border border-zinc-200 px-2 py-1 rounded-lg">
-                                    <span className="font-bold text-indigo-700 mr-1">{item.product?.name || `Prod #${item.productId}`}</span>
-                                    <span className="text-zinc-500">({item.quantity} {item.product?.unit || 'units'} @ ₹{item.product?.purchasePrice})</span>
+                        return filteredList.map(row => {
+                          if (row.type === 'RETURN') {
+                            return (
+                              <tr key={row.id} className="hover:bg-amber-50/20 bg-amber-50/5 transition-colors">
+                                <td className="px-4 py-3 font-semibold text-zinc-800 text-xs whitespace-nowrap align-top">
+                                  {new Date(row.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                </td>
+                                <td className="px-4 py-3 align-top">
+                                  <span className="inline-flex items-center text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                                    Credit Note
                                   </span>
-                                ))}
-                              </div>
-                            </td>
-                            <td className="px-4 py-3 text-right font-black text-zinc-900 font-mono text-xs align-top">
-                              ₹ {Math.round(gp.totalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </td>
-                            <td className="px-4 py-3 text-right align-top">
-                              <div className="flex items-center justify-end space-x-2">
-                                <button
-                                  onClick={() => handleEditPurchaseGroup(gp)}
-                                  className="text-zinc-600 hover:text-indigo-600 p-1 border border-zinc-200 rounded-lg hover:border-indigo-200 transition-colors cursor-pointer bg-white"
-                                  title="Edit purchase"
-                                >
-                                  <FiEdit className="h-3.5 w-3.5" />
-                                </button>
-                                <button
-                                  onClick={() => handleDeletePurchaseGroup(gp)}
-                                  className="text-rose-600 hover:text-rose-800 p-1 border border-zinc-200 rounded-lg hover:border-rose-200 transition-colors cursor-pointer bg-white"
-                                  title="Delete purchase"
-                                >
-                                  <FiTrash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ));
+                                </td>
+                                <td className="px-4 py-3 align-top">
+                                  <div className="space-y-1">
+                                    <div className="font-bold text-zinc-900 text-xs">
+                                      CN #{row.creditNoteNumber}
+                                      {row.originalBillNumber && (
+                                        <span className="text-[10px] font-mono font-normal text-zinc-500 ml-2">
+                                          (Ref: {row.originalBillNumber})
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="flex flex-wrap gap-1.5 max-w-lg">
+                                      {row.items?.map((item: any, idx: number) => (
+                                        <span key={idx} className="inline-flex items-center text-[11px] font-semibold bg-amber-100/60 text-amber-900 border border-amber-200/80 px-2 py-0.5 rounded-lg">
+                                          <span className="font-bold mr-1">{item.product?.name || `Prod #${item.productId}`}</span>
+                                          <span>({item.quantity} {item.product?.unit || 'units'} returned)</span>
+                                        </span>
+                                      ))}
+                                    </div>
+                                    {row.reason && (
+                                      <p className="text-[11px] text-zinc-400 italic">"{row.reason}"</p>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3 text-right font-black text-amber-700 font-mono text-xs align-top">
+                                  <div>- ₹ {Math.round(row.totalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                                  <div className="text-[10px] text-amber-600 font-medium">(Credit Note)</div>
+                                </td>
+                                <td className="px-4 py-3 text-right align-top">
+                                  <button
+                                    onClick={() => handleDeletePurchaseReturn(row.returnId, row.creditNoteNumber)}
+                                    className="text-rose-600 hover:text-rose-800 p-1 border border-zinc-200 rounded-lg hover:border-rose-200 transition-colors cursor-pointer bg-white"
+                                    title="Delete credit note & restore inventory"
+                                  >
+                                    <FiTrash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          }
+
+                          const gp = row.rawGroup || row;
+                          return (
+                            <tr key={row.id} className="hover:bg-zinc-50/30 transition-colors">
+                              <td className="px-4 py-3 font-semibold text-zinc-800 text-xs whitespace-nowrap align-top">
+                                {new Date(gp.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                              </td>
+                              <td className="px-4 py-3 align-top">
+                                <span className="inline-flex items-center text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+                                  Purchase
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 align-top">
+                                <div className="flex flex-wrap gap-1.5 max-w-lg">
+                                  {gp.items?.map((item: any, idx: number) => (
+                                    <span key={idx} className="inline-flex items-center text-[11px] font-semibold bg-zinc-100 text-zinc-800 border border-zinc-200 px-2 py-1 rounded-lg">
+                                      <span className="font-bold text-indigo-700 mr-1">{item.product?.name || `Prod #${item.productId}`}</span>
+                                      <span className="text-zinc-500">({item.quantity} {item.product?.unit || 'units'} @ ₹{item.product?.purchasePrice})</span>
+                                    </span>
+                                  ))}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-right font-black text-zinc-900 font-mono text-xs align-top">
+                                ₹ {Math.round(gp.totalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                              <td className="px-4 py-3 text-right align-top">
+                                <div className="flex items-center justify-end space-x-2">
+                                  <button
+                                    onClick={() => handleEditPurchaseGroup(gp)}
+                                    className="text-zinc-600 hover:text-indigo-600 p-1 border border-zinc-200 rounded-lg hover:border-indigo-200 transition-colors cursor-pointer bg-white"
+                                    title="Edit purchase"
+                                  >
+                                    <FiEdit className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeletePurchaseGroup(gp)}
+                                    className="text-rose-600 hover:text-rose-800 p-1 border border-zinc-200 rounded-lg hover:border-rose-200 transition-colors cursor-pointer bg-white"
+                                    title="Delete purchase"
+                                  >
+                                    <FiTrash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        });
                       })()}
                     </tbody>
                   </table>
@@ -8188,6 +8538,23 @@ function AdminDashboard() {
         clients={clients || []}
         products={products || []}
         defaultDept={salesDeptTab !== 'ALL' ? salesDeptTab : 'RE'}
+      />
+
+      {/* Purchase Return (Credit Note) Modal */}
+      <PurchaseReturnModal
+        isOpen={isPurchaseReturnModalOpen}
+        onClose={() => setIsPurchaseReturnModalOpen(false)}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ['purchase-returns'] });
+          queryClient.invalidateQueries({ queryKey: ['purchases'] });
+          queryClient.invalidateQueries({ queryKey: ['products'] });
+          queryClient.invalidateQueries({ queryKey: ['vendors'] });
+        }}
+        vendors={vendors || []}
+        products={products || []}
+        initialVendorId={selectedVendorForDetail?.id}
+        purchases={purchases || []}
+        defaultDept={purchaseDept || 'RE'}
       />
     </DashboardShell>
   );

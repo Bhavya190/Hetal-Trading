@@ -30,6 +30,7 @@ model User {
   sales     Sales[]    @relation("UserSales")
   ledgers   Ledger[]   @relation("UserLedgers")
   salesReturns SalesReturn[] @relation("UserSalesReturns")
+  purchaseReturns PurchaseReturn[] @relation("UserPurchaseReturns")
   auditLogs AuditLog[]
 
   @@index([email])
@@ -48,6 +49,7 @@ model Product {
   sales         Sales[]
   purchases     Purchase[]
   salesReturnItems SalesReturnItem[]
+  purchaseReturnItems PurchaseReturnItem[]
 
   @@index([serialNumber])
   @@index([productFrom])
@@ -131,6 +133,7 @@ model Vendor {
   address      String
   purchases    Purchase[]
   payments     VendorPayment[]
+  purchaseReturns PurchaseReturn[]
   createdAt    DateTime        @default(now())
 
   @@index([name])
@@ -263,6 +266,49 @@ model SalesReturnItem {
   totalAmount     Float       @map("total_amount")
 
   @@index([salesReturnId])
+  @@index([productId])
+}
+
+model PurchaseReturn {
+  id                 Int                  @id @default(autoincrement())
+  creditNoteNumber   String               @map("credit_note_number")
+  originalBillNumber String?              @map("original_bill_number")
+  date               DateTime             @default(now())
+  vendorId           Int                  @map("vendor_id")
+  vendor             Vendor               @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  department         Department           @default(RE)
+  subtotal           Float                @default(0)
+  extraCharges       Float                @default(0) @map("extra_charges")
+  extraGstRate       Float                @default(18) @map("extra_gst_rate")
+  totalAmount        Float                @map("total_amount")
+  reason             String               @default("")
+  createdBy          String?              @db.Uuid @map("created_by")
+  user               User?                @relation("UserPurchaseReturns", fields: [createdBy], references: [id], onDelete: SetNull)
+  items              PurchaseReturnItem[]
+  createdAt          DateTime             @default(now()) @map("created_at")
+
+  @@index([creditNoteNumber])
+  @@index([originalBillNumber])
+  @@index([vendorId])
+  @@index([date])
+  @@index([department])
+}
+
+model PurchaseReturnItem {
+  id               Int            @id @default(autoincrement())
+  purchaseReturnId Int            @map("purchase_return_id")
+  purchaseReturn   PurchaseReturn @relation(fields: [purchaseReturnId], references: [id], onDelete: Cascade)
+  productId        Int            @map("product_id")
+  product          Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity         Float          @default(0)
+  purchasePrice    Float          @default(0) @map("purchase_price")
+  gstRate          Float          @default(18) @map("gst_rate")
+  discountPercent  Float          @default(0) @map("discount_percent")
+  discountAmount   Float          @default(0) @map("discount_amount")
+  rawTotal         Float          @default(0) @map("raw_total")
+  totalAmount      Float          @map("total_amount")
+
+  @@index([purchaseReturnId])
   @@index([productId])
 }
 
