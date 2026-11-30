@@ -4,6 +4,8 @@ import { getUserFromReq } from '@/lib/auth';
 import { Role, Department } from '@prisma/client';
 import { parseDateAsNoonUtc } from '@/lib/dateUtils';
 
+export const dynamic = 'force-dynamic';
+
 let isTableChecked = false;
 
 async function ensurePurchaseReturnTableExist() {

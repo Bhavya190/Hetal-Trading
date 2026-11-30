@@ -4,6 +4,8 @@ import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
 import { parseDateAsNoonUtc } from '@/lib/dateUtils';
 
+export const dynamic = 'force-dynamic';
+
 let isColumnChecked = true;
 
 async function ensurePurchaseColumnExist() {

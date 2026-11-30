@@ -4,6 +4,8 @@ import { getUserFromReq } from '@/lib/auth';
 import { Role, Department } from '@prisma/client';
 import { syncClientPayments } from '@/lib/paymentSync';
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(req: NextRequest) {
   try {
     const currentUser = await getUserFromReq(req);

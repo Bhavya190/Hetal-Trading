@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { verifyRefreshToken } from '@/lib/jwt';
 import { signAccessToken, signRefreshToken } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(req: NextRequest) {
   try {
     const refreshToken = req.cookies.get('refresh_token')?.value;

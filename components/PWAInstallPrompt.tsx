@@ -82,7 +82,7 @@ export default function PWAInstallPrompt() {
     } else if (isIOS) {
       setShowIOSGuide(true);
     } else {
-      alert("To install this app on your device:\n1. Look for the 'Install' icon in your browser address bar\n2. Or click browser menu (⋮) and select 'Install Patel Home Decor'");
+      alert("To install this app on your device:\n1. Look for the 'Install' icon in your browser address bar\n2. Or click browser menu (⋮) and select 'Install Hetal Trading Co.'");
       handleDismiss();
     }
   };
@@ -106,7 +106,7 @@ export default function PWAInstallPrompt() {
 
         <div className="flex items-start space-x-3">
           <div className="w-11 h-11 rounded-xl overflow-hidden border border-zinc-200 shadow-sm flex-shrink-0 bg-zinc-900">
-            <img src="/LOGO-1.jpeg" alt="Patel Home Decor Logo" className="w-full h-full object-cover" />
+            <img src="/LOGO-1.jpeg" alt="Hetal Trading Co. Logo" className="w-full h-full object-cover" />
           </div>
 
           <div className="flex-1 pr-4">

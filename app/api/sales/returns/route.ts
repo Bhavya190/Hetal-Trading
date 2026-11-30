@@ -5,6 +5,8 @@ import { Role, Department } from '@prisma/client';
 import { syncClientPayments } from '@/lib/paymentSync';
 import { parseDateAsNoonUtc } from '@/lib/dateUtils';
 
+export const dynamic = 'force-dynamic';
+
 // GET list of sales returns
 export async function GET(req: NextRequest) {
   try {

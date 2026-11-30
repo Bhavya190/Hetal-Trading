@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 const DEFAULT_BANK_DETAILS = {
   re: {
     bankName: 'HDFC Bank',
     accountNumber: '50200012345678',
     ifscCode: 'HDFC0001234',
-    accountName: 'Patel Home Decore (RE Dept)',
+    accountName: 'Hetal Trading Co. (RE Dept)',
     upiId: 'patelhomedecore.re@hdfcbank',
     qrPath: '/qr-re.svg',
   },
@@ -15,7 +17,7 @@ const DEFAULT_BANK_DETAILS = {
     bankName: 'ICICI Bank',
     accountNumber: '001105987654',
     ifscCode: 'ICIC0000011',
-    accountName: 'Patel Home Decore (PHD Dept)',
+    accountName: 'Hetal Trading Co. (PHD Dept)',
     upiId: 'patelhomedecore.phd@icici',
     qrPath: '/qr-phd.svg',
   },

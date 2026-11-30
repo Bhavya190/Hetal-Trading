@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(req: NextRequest) {
   try {
     const currentUser = await getUserFromReq(req);

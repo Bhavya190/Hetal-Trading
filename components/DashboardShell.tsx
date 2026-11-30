@@ -139,7 +139,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                 <img src="/LOGO-1.jpeg" alt="Logo" className="h-9 w-9 rounded-xl shadow-md object-cover group-hover:scale-105 transition-transform duration-300" />
                 <div className="flex flex-col">
                   <span className="text-sm font-bold tracking-tight text-zinc-900 group-hover:text-zinc-950 transition-colors">
-                    Patel Home Decore
+                    Hetal Trading Co.
                   </span>
                   <span className="text-[10px] font-semibold text-indigo-600 tracking-wider uppercase -mt-0.5">
                     Curtain Sofa Fabrics

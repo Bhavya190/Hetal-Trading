@@ -151,8 +151,8 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
       'tbody td { padding:6px 8px;border-bottom:1px solid #f4f4f5;color:#222; }' +
       '.payment-section { margin-top:20px;border-top:2px dashed #cbd5e1;padding-top:14px;page-break-inside:avoid; }' +
       '</style></head><body>' +
-      '<div class="header"><div class="brand-wrapper"><img src="' + window.location.origin + '/LOGO-1.jpeg" class="brand-logo" alt="Patel Home Decore Logo" /><div><div class="brand-title">' + (department ? (department + ' ') : '') + 'Customer Ledger Report</div><div class="meta-date">Generated on: ' + new Date().toLocaleString('en-IN') + '</div></div></div>' +
-      '<div class="company-info"><strong>Patel Home Decore</strong><br/>Curtain Sofa Fabrics</div></div>' +
+      '<div class="header"><div class="brand-wrapper"><img src="' + window.location.origin + '/LOGO-1.jpeg" class="brand-logo" alt="Hetal Trading Co. Logo" /><div><div class="brand-title">' + (department ? (department + ' ') : '') + 'Customer Ledger Report</div><div class="meta-date">Generated on: ' + new Date().toLocaleString('en-IN') + '</div></div></div>' +
+      '<div class="company-info"><strong>Hetal Trading Co.</strong><br/>Curtain Sofa Fabrics</div></div>' +
       '<div class="summary-grid">' +
       '<div class="summary-box"><span class="summary-label">Customer Name</span><span class="summary-val">' + client.name + '</span></div>' +
       '<div class="summary-box"><span class="summary-label">Mobile</span><span class="summary-val">' + client.mobileNumber + '</span></div>' +

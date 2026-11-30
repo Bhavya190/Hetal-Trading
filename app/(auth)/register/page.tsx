@@ -40,7 +40,7 @@ export default function RegisterPage() {
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-bold text-zinc-900 tracking-tight">Create your account</h3>
-        <p className="text-xs text-zinc-400 mt-1 font-medium">Join the Patel Home Decore enterprise network.</p>
+        <p className="text-xs text-zinc-400 mt-1 font-medium">Join the Hetal Trading Co. enterprise network.</p>
       </div>
 
       {error && (

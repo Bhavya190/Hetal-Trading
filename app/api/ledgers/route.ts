@@ -5,6 +5,8 @@ import { Role } from '@prisma/client';
 import { syncClientPayments } from '@/lib/paymentSync';
 import { parseDateAsNoonUtc } from '@/lib/dateUtils';
 
+export const dynamic = 'force-dynamic';
+
 // GET list of ledger records
 export async function GET(req: NextRequest) {
   try {

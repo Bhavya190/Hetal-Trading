@@ -150,7 +150,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '.footer { margin-top:24px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#9ca3af;font-weight:600; }' +
       '</style></head><body>' +
       '<div class="header"><div class="brand-wrapper"><img src="/LOGO-1.jpeg" class="brand-logo"/>' +
-      '<div class="brand-info"><h1>Patel Home Decor</h1><p>Curtain Sofa Fabrics</p></div></div>' +
+      '<div class="brand-info"><h1>Hetal Trading Co.</h1><p>Curtain Sofa Fabrics</p></div></div>' +
       '<div class="meta-right"><span class="dept-badge">' + department + ' Company<\/span><div class="bill-no">Bill No: ' + billNumber + '<\/div><div class="bill-date">Date: ' + billDate + '<\/div><\/div><\/div>' +
       '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div><\/div>' +
       '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><p style="color:#dc2626;font-weight:700;"><strong>Days Elapsed:<\/strong> ' + daysElapsed + ' Days<\/p><\/div><\/div>' +
@@ -178,7 +178,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '</div>' +
       '</div>' +
       '</div>' +
-      '<div class="footer">Patel Home Decore \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>' +
+      '<div class="footer">Hetal Trading Co. \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>' +
       '<script>window.onload=function(){window.print();};<\/script>' +
       '<\/body><\/html>'
     );

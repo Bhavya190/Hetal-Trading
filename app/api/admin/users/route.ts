@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { getUserFromReq, hashPassword } from '@/lib/auth';
 import { Role } from '@prisma/client';
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(req: NextRequest) {
   try {
     // Authenticate user & verify role is ADMIN

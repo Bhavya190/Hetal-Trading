@@ -1046,7 +1046,7 @@ interface GroupedSale {
     const days = sale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
     const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days overdue)`;
     const text = 
-      `*Patel Home Decore Invoice*\n` +
+      `*Hetal Trading Co. Invoice*\n` +
       `--------------------------------\n` +
       `*Bill Number:* ${sale.billNumber}\n` +
       `*Date:* ${formatDate(sale.date)}\n` +
@@ -1104,7 +1104,7 @@ interface GroupedSale {
 
     const deptPrefix = ledgerDeptTab !== 'ALL' ? `${ledgerDeptTab} ` : '';
     const text = 
-      `*Patel Home Decore ${deptPrefix}Account Statement*\n` +
+      `*Hetal Trading Co. ${deptPrefix}Account Statement*\n` +
       `-------------------------------------------\n` +
       `*Customer:* ${selectedClientForBills.name}\n` +
       `*Total Invoiced:* ₹${totalInvoiced.toFixed(2)}\n` +

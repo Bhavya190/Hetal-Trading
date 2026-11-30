@@ -4,6 +4,8 @@ import * as bcrypt from 'bcryptjs';
 import { Role, Department } from '@prisma/client';
 import { getUserFromReq } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(req: NextRequest) {
   return NextResponse.json(
     { error: 'Method Not Allowed: Database wiping and seeding via GET is disabled for data safety.' },

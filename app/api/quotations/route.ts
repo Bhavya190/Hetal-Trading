@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 let isTableInitialized = true;
 
 async function ensureTablesExist() {

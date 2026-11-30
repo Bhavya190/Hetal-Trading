@@ -1,6 +1,6 @@
-# Raksha & Patel Portal
+# Hetal Trading Co. Portal
 
-Welcome to the **Raksha & Patel Enterprise Portal**. This is a secure, role-based business management system built with Next.js (App Router), TypeScript, Prisma, and PostgreSQL. It features robust JWT stateless authentication with HttpOnly cookie-based refresh token rotation.
+Welcome to the **Hetal Trading Co. Portal**. This is a secure, role-based business management system built with Next.js (App Router), TypeScript, Prisma, and PostgreSQL. It features robust JWT stateless authentication with HttpOnly cookie-based refresh token rotation.
 
 ---
 

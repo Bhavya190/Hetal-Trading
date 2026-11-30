@@ -1,7 +1,7 @@
 # Project Architecture & Intelligence
 
 ## 1. Project Overview
-- **Project Name:** Raksha & Patel Portal (Hetal Trading Co)
+- **Project Name:** Hetal Trading Co. Portal
 - **Project Purpose:** Enterprise resource planning (ERP), sales/purchase ledger, quotation generator, and role-based management system.
 - **Main Functionality:**
   - Role-based workspaces: Admin Console, Accountant Board, Marketing Portal.
@@ -162,4 +162,4 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
 
 ## 10. Documentation Maintenance
 - **Last Verified Date:** 2026-11-30
-- **Status:** Initialized and verified with current codebase structure.
+- **Status:** Branding updated to Hetal Trading Co. All API route handlers configured with `export const dynamic = 'force-dynamic'` to prevent static page data collection errors during production builds.

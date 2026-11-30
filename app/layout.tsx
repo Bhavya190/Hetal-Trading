@@ -20,13 +20,13 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Patel Home Decore",
+  title: "Hetal Trading Co.",
   description: "Secure Admin, Accounting, and Marketing Dashboard System",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Patel Home Decor",
+    title: "Hetal Trading Co.",
   },
 };
 
