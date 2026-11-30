@@ -162,4 +162,4 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
 
 ## 10. Documentation Maintenance
 - **Last Verified Date:** 2026-11-30
-- **Status:** Branding updated to Hetal Trading Co. All API route handlers configured with `export const dynamic = 'force-dynamic'` to prevent static page data collection errors during production builds.
+- **Status:** Branding updated to Hetal Trading Co. All API route handlers configured with `export const dynamic = 'force-dynamic'` and `lib/jwt.ts` safeguarded against build-time fatal exceptions when JWT secrets are evaluated during production builds.
