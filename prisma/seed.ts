@@ -6,6 +6,14 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('Clearing database...');
   // Clean tables in reverse dependency order
+  await prisma.salesReturnItem.deleteMany({});
+  await prisma.salesReturn.deleteMany({});
+  await prisma.purchaseReturnItem.deleteMany({});
+  await prisma.purchaseReturn.deleteMany({});
+  await prisma.quotationItem.deleteMany({});
+  await prisma.quotation.deleteMany({});
+  await prisma.vendorPayment.deleteMany({});
+  await prisma.ledger.deleteMany({});
   await prisma.auditLog.deleteMany({});
   await prisma.sales.deleteMany({});
   await prisma.purchase.deleteMany({});

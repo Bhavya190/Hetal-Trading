@@ -22,7 +22,7 @@
 - **State Management & Data Fetching:** TanStack React Query v5, Axios (with automatic JWT refresh interceptor)
 - **Backend / API:** Next.js App Router API Routes (`/app/api/...`)
 - **Database ORM:** Prisma ORM v5.22.0
-- **Database Engine:** PostgreSQL (Supabase / Neon connection strings via `DATABASE_URL` and `DIRECT_URL`)
+- **Database Engine:** PostgreSQL (Local Docker container `hetal_trading_postgres` on port 5436 for development; Supabase / cloud connection strings supported for production)
 - **Authentication:** Stateless JWT (`jsonwebtoken`), HttpOnly refresh cookie rotation (`cookie`), `bcryptjs` password hashing
 - **File & Export Processing:** `exceljs`, `xlsx`
 - **Build & Development Tools:** `tsx`, ESLint 9, Prettier
@@ -162,4 +162,4 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
 
 ## 10. Documentation Maintenance
 - **Last Verified Date:** 2026-11-30
-- **Status:** Branding updated to Hetal Trading Co. All API route handlers configured with `export const dynamic = 'force-dynamic'` and `lib/jwt.ts` safeguarded against build-time fatal exceptions when JWT secrets are evaluated during production builds.
+- **Status:** Local PostgreSQL Docker container `hetal_trading_postgres` established on port 5436. Schema synchronized and seeded with initial dummy data. .env configured for local development.

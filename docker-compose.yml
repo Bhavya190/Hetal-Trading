@@ -2,17 +2,17 @@ version: '3.8'
 
 services:
   db:
-    image: postgres:15-alpine
-    container_name: raksha_patel_postgres
+    image: postgres:16-alpine
+    container_name: hetal_trading_postgres
     restart: always
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: raksha_patel
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: hetal_trading_db
     ports:
-      - '5432:5432'
+      - '5436:5432'
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - hetal_trading_pgdata:/var/lib/postgresql/data
 
 volumes:
-  pgdata:
+  hetal_trading_pgdata:
