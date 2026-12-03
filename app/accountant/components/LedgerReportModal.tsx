@@ -125,6 +125,16 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
 
     const docTitle = `Statement_${client.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}`;
 
+    const isExpenseOnly = isExpense && !isGST;
+    const headerHtml = isExpenseOnly
+      ? '<div class="header"><div class="brand-wrapper"><div><div class="brand-title">Expense</div><div class="meta-date">Generated on: ' + new Date().toLocaleString('en-IN') + '</div></div></div></div>'
+      : '<div class="header"><div class="brand-wrapper"><img src="' + window.location.origin + '/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo" /><div><div class="brand-title">' + (department ? (department + ' ') : '') + 'Customer Ledger Report</div><div class="meta-date">Generated on: ' + new Date().toLocaleString('en-IN') + '</div></div></div>' +
+        '<div class="company-info"><strong>Hetal Trading Co.</strong><br/>Paints &bull; Water Tanks &bull; Hardware</div></div>';
+
+    const footerHtml = isExpenseOnly
+      ? '<div style="margin-top:20px;padding-top:10px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#9ca3af;font-weight:600;">Expense \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>'
+      : '<div style="margin-top:20px;padding-top:10px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#9ca3af;font-weight:600;">Hetal Trading Co. \u00b7 Paints \u2022 Water Tanks \u2022 Hardware \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>';
+
     printWindow.document.write(
       '<!DOCTYPE html><html><head><meta charset="utf-8"/>' +
       '<title>' + docTitle + '</title>' +
@@ -151,8 +161,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
       'tbody td { padding:6px 8px;border-bottom:1px solid #f4f4f5;color:#222; }' +
       '.payment-section { margin-top:20px;border-top:2px dashed #cbd5e1;padding-top:14px;page-break-inside:avoid; }' +
       '</style></head><body>' +
-      '<div class="header"><div class="brand-wrapper"><img src="' + window.location.origin + '/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo" /><div><div class="brand-title">' + (department ? (department + ' ') : '') + 'Customer Ledger Report</div><div class="meta-date">Generated on: ' + new Date().toLocaleString('en-IN') + '</div></div></div>' +
-      '<div class="company-info"><strong>Hetal Trading Co.</strong><br/>Paints &bull; Water Tanks &bull; Hardware</div></div>' +
+      headerHtml +
       '<div class="summary-grid">' +
       '<div class="summary-box"><span class="summary-label">Customer Name</span><span class="summary-val">' + client.name + '</span></div>' +
       '<div class="summary-box"><span class="summary-label">Mobile</span><span class="summary-val">' + client.mobileNumber + '</span></div>' +
@@ -170,7 +179,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
       '<div class="section-title" style="margin-top:0;">Payment / Bank Transfer Details</div>' +
       paymentCardsHtml +
       '</div>' +
-      '<div style="margin-top:20px;padding-top:10px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#9ca3af;font-weight:600;">Hetal Trading Co. \u00b7 Paints \u2022 Water Tanks \u2022 Hardware \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>' +
+      footerHtml +
       '<script>window.onload=function(){window.print();};<\/script>' +
       '</body></html>'
     );
@@ -268,12 +277,20 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
       <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
         <div className="p-6 border-b border-zinc-200 bg-zinc-50 flex justify-between items-center">
           <div className="flex items-center space-x-3">
-            <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-10 w-10 rounded-xl border border-zinc-200 bg-white p-0.5 object-contain shadow-xs flex-shrink-0" />
+            {!(isExpense && !isGST) && (
+              <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-10 w-10 rounded-xl border border-zinc-200 bg-white p-0.5 object-contain shadow-xs flex-shrink-0" />
+            )}
             <div>
               <h2 className="text-xl font-bold text-zinc-900">
-                {department ? `${department} Company ` : ''}Ledger Report &bull; {client.name}
+                {isExpense && !isGST
+                  ? `Expense Ledger Report • ${client.name}`
+                  : `${department ? `${department} Company ` : ''}Ledger Report • ${client.name}`}
               </h2>
-              <p className="text-xs text-zinc-500 mt-1">Hetal Trading Co. &bull; Mobile: {client.mobileNumber} &bull; Address: {client.address}</p>
+              <p className="text-xs text-zinc-500 mt-1">
+                {isExpense && !isGST
+                  ? `Mobile: ${client.mobileNumber} • Address: ${client.address}`
+                  : `Hetal Trading Co. • Mobile: ${client.mobileNumber} • Address: ${client.address}`}
+              </p>
             </div>
           </div>
           <div className="flex items-center space-x-2">

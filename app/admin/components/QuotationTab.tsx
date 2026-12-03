@@ -515,11 +515,14 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
       <body>
         <div class="header">
           <div class="brand-wrapper">
-            <img src="${window.location.origin}/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo" />
-            <div>
-              <div class="brand-name">Hetal Trading Co.</div>
-              <div class="brand-sub">Paints &bull; Water Tanks &bull; Hardware &middot; ${deptName}</div>
-            </div>
+            ${dept === 'Expense'
+              ? `<div><div class="brand-name">Expense</div></div>`
+              : `<img src="${window.location.origin}/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo" />
+                 <div>
+                   <div class="brand-name">Hetal Trading Co.</div>
+                   <div class="brand-sub">Paints &bull; Water Tanks &bull; Hardware &middot; ${deptName}</div>
+                 </div>`
+            }
           </div>
           <div class="meta-right">
             <h1 class="doc-title">Quotation</h1>
@@ -603,7 +606,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
         })()}
 
         <div class="footer-note">
-          Hetal Trading Co. &bull; Paints &bull; Water Tanks &bull; Hardware &mdash; Thank you for considering our quote. This quotation is subject to terms and availability.
+          ${dept === 'Expense' ? '' : 'Hetal Trading Co. &bull; Paints &bull; Water Tanks &bull; Hardware &mdash; '}Thank you for considering our quote. This quotation is subject to terms and availability.
         </div>
 
         <script>

@@ -1045,8 +1045,9 @@ interface GroupedSale {
     const limitDays = sale.client?.maxDueDays || selectedClientForBills?.maxDueDays || 30;
     const days = sale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
     const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days overdue)`;
+    const isExpense = sale.product?.productFrom === 'Expense';
     const text = 
-      `*Hetal Trading Co. Invoice*\n` +
+      (isExpense ? `*Expense Bill*\n` : `*Hetal Trading Co. Invoice*\n`) +
       `--------------------------------\n` +
       `*Bill Number:* ${sale.billNumber}\n` +
       `*Date:* ${formatDate(sale.date)}\n` +
@@ -1104,7 +1105,7 @@ interface GroupedSale {
 
     const deptPrefix = ledgerDeptTab !== 'ALL' ? `${ledgerDeptTab} ` : '';
     const text = 
-      `*Hetal Trading Co. ${deptPrefix}Account Statement*\n` +
+      (ledgerDeptTab === 'Expense' ? `*Expense Account Statement*\n` : `*Hetal Trading Co. ${deptPrefix}Account Statement*\n`) +
       `-------------------------------------------\n` +
       `*Customer:* ${selectedClientForBills.name}\n` +
       `*Total Invoiced:* ₹${totalInvoiced.toFixed(2)}\n` +
