@@ -8,7 +8,7 @@ export interface User {
   id: string;
   email: string;
   name: string;
-  role: 'ADMIN' | 'ACCOUNTANT' | 'MARKETING';
+  role: 'ADMIN' | 'ACCOUNTANT';
   isActive: boolean;
 }
 
@@ -117,8 +117,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         router.push('/admin');
       } else if (loggedUser.role === 'ACCOUNTANT') {
         router.push('/accountant');
-      } else if (loggedUser.role === 'MARKETING') {
-        router.push('/marketing');
       }
     } catch (error: any) {
       throw new Error(error.response?.data?.error || 'Login failed');

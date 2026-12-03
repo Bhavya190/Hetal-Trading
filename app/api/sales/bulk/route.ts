@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT && currentUser.role !== Role.MARKETING) {
+    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
       return NextResponse.json(
         { error: 'Forbidden: Only authorized roles can record bulk monthly entries' },
         { status: 403 }
@@ -162,7 +162,7 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT && currentUser.role !== Role.MARKETING) {
+    if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
       return NextResponse.json(
         { error: 'Forbidden: Only authorized roles can modify bulk monthly entries' },
         { status: 403 }

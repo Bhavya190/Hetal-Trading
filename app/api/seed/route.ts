@@ -52,7 +52,6 @@ export async function POST(req: NextRequest) {
     console.log('API Seeding users...');
     const adminPassword = bcrypt.hashSync('adminpassword', 10);
     const accountantPassword = bcrypt.hashSync('accountantpassword', 10);
-    const marketingPassword = bcrypt.hashSync('marketingpassword', 10);
 
     // 2 Admins
     const admin1 = await prisma.user.create({
@@ -92,27 +91,6 @@ export async function POST(req: NextRequest) {
         name: 'Vikram Singh',
         password: accountantPassword,
         role: Role.ACCOUNTANT,
-        isActive: true,
-      },
-    });
-
-    // 2 Marketing agents
-    await prisma.user.create({
-      data: {
-        email: 'marketing1@example.com',
-        name: 'Priya Verma',
-        password: marketingPassword,
-        role: Role.MARKETING,
-        isActive: true,
-      },
-    });
-
-    await prisma.user.create({
-      data: {
-        email: 'marketing2@example.com',
-        name: 'Rahul Mehta',
-        password: marketingPassword,
-        role: Role.MARKETING,
         isActive: true,
       },
     });

@@ -46,17 +46,7 @@ async function main() {
     },
   });
 
-  await prisma.user.create({
-    data: {
-      email: 'marketing@hetaltrading.com',
-      name: 'Hetal Trading Marketing',
-      password: hashedPassword,
-      role: Role.MARKETING,
-      isActive: true,
-    },
-  });
-
-  console.log('Database seeded successfully with user accounts only!');
+  console.log('Database seeded successfully with Admin and Accountant accounts!');
 }
 
 main()

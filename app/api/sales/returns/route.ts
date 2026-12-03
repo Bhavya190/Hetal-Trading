@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Restrict sales return creation strictly to ADMIN and ACCOUNTANT (NOT MARKETING)
+    // Restrict sales return creation strictly to ADMIN and ACCOUNTANT
     if (currentUser.role !== Role.ADMIN && currentUser.role !== Role.ACCOUNTANT) {
       return NextResponse.json(
         { error: 'Forbidden: Only Admins or Accountants can record sales returns' },

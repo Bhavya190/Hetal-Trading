@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     // Validate role
     if (!Object.values(Role).includes(role as Role)) {
       return NextResponse.json(
-        { error: 'Invalid role. Must be ADMIN, ACCOUNTANT, or MARKETING' },
+        { error: 'Invalid role. Must be ADMIN or ACCOUNTANT' },
         { status: 400 }
       );
     }

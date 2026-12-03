@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  allowedRoles?: ('ADMIN' | 'ACCOUNTANT' | 'MARKETING')[];
+  allowedRoles?: ('ADMIN' | 'ACCOUNTANT')[];
 }
 
 export default function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
@@ -27,8 +27,6 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
           router.push('/admin');
         } else if (user.role === 'ACCOUNTANT') {
           router.push('/accountant');
-        } else if (user.role === 'MARKETING') {
-          router.push('/marketing');
         }
       }
     }

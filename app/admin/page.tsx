@@ -52,7 +52,7 @@ interface UserData {
   id: string;
   email: string;
   name: string;
-  role: 'ADMIN' | 'ACCOUNTANT' | 'MARKETING';
+  role: 'ADMIN' | 'ACCOUNTANT';
   isActive: boolean;
   createdAt: string;
 }
@@ -6554,7 +6554,6 @@ function AdminDashboard() {
                 >
                   <option value="ADMIN">ADMIN (System Administrator)</option>
                   <option value="ACCOUNTANT">ACCOUNTANT (Sales & Revenue)</option>
-                  <option value="MARKETING">MARKETING (Campaigns & Leads)</option>
                 </select>
               </div>
 

@@ -15,11 +15,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Accessible by ADMIN, ACCOUNTANT, and MARKETING
+    // Accessible by ADMIN and ACCOUNTANT
     if (
       currentUser.role !== Role.ADMIN &&
-      currentUser.role !== Role.ACCOUNTANT &&
-      currentUser.role !== Role.MARKETING
+      currentUser.role !== Role.ACCOUNTANT
     ) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }

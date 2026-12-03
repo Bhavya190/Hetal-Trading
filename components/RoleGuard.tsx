@@ -5,7 +5,7 @@ import { useAuth } from './AuthProvider';
 
 interface RoleGuardProps {
   children: React.ReactNode;
-  allowedRoles: ('ADMIN' | 'ACCOUNTANT' | 'MARKETING')[];
+  allowedRoles: ('ADMIN' | 'ACCOUNTANT')[];
   fallback?: React.ReactNode;
 }
 

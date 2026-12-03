@@ -14,11 +14,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Restrict to ADMIN, ACCOUNTANT, MARKETING
+    // Restrict to ADMIN and ACCOUNTANT
     if (
       currentUser.role !== Role.ADMIN &&
-      currentUser.role !== Role.ACCOUNTANT &&
-      currentUser.role !== Role.MARKETING
+      currentUser.role !== Role.ACCOUNTANT
     ) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }

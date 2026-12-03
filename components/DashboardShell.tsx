@@ -33,7 +33,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
   const currentTab = useMemo(() => {
     const parts = pathname.split('/').filter(Boolean);
     const roleBase = parts[0];
-    if (roleBase === 'admin' || roleBase === 'accountant' || roleBase === 'marketing') {
+    if (roleBase === 'admin' || roleBase === 'accountant') {
       return parts[1] || 'dashboard';
     }
     return '';
@@ -57,8 +57,6 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
         return 'bg-rose-100 text-rose-800 border-rose-200';
       case 'ACCOUNTANT':
         return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-      case 'MARKETING':
-        return 'bg-indigo-100 text-indigo-800 border-indigo-200';
       default:
         return 'bg-zinc-100 text-zinc-800 border-zinc-200';
     }
@@ -81,12 +79,6 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
           { name: 'Ledger', href: '/admin/bills', tab: 'bills', icon: FiShoppingBag },
           { name: 'Quotation', href: '/admin/quotation', tab: 'quotation', icon: FiClipboard },
         ];
-      case 'MARKETING':
-        return [
-          { name: 'Dashboard', href: '/marketing', tab: 'dashboard', icon: FiActivity },
-          { name: 'Inventory', href: '/marketing/inventory', tab: 'inventory', icon: FiBox },
-          { name: 'Ledger', href: '/marketing/bills', tab: 'bills', icon: FiShoppingBag },
-        ];
       default:
         return [];
     }
@@ -105,10 +97,6 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
           { name: 'Customer', href: '/admin/clients', tab: 'clients', icon: FiUsers },
           { name: 'Vendor', href: '/admin/vendors', tab: 'vendors', icon: FiTruck },
           { name: 'Product', href: '/admin/products', tab: 'products', icon: FiBox },
-        ];
-      case 'MARKETING':
-        return [
-          { name: 'Customer', href: '/marketing/clients', tab: 'clients', icon: FiUsers },
         ];
       default:
         return [];

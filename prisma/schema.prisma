@@ -11,7 +11,6 @@ generator client {
 enum Role {
   ADMIN
   ACCOUNTANT
-  MARKETING
 }
 
 enum Department {

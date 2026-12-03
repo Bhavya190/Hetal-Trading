@@ -477,7 +477,7 @@ export async function exportLedgerReportExcel(
 }
 
 /**
- * 3. Client Statement Excel Exporter (Marketing)
+ * 3. Client Statement Excel Exporter
  */
 export async function exportStatementExcel(
   client: any,

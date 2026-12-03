@@ -4,7 +4,7 @@
 - **Project Name:** Hetal Trading Co. Portal
 - **Project Purpose:** Enterprise resource planning (ERP), sales/purchase ledger, quotation generator, and role-based management system.
 - **Main Functionality:**
-  - Role-based workspaces: Admin Console, Accountant Board, Marketing Portal.
+  - Role-based workspaces: Admin Console and Accountant Board.
   - Sales & Purchase tracking across departments (RE - Patel Home Decore / PHD - Hetal Trading Co).
   - Client & Vendor management with Credit/Debit ledgers and payment synchronization.
   - Quotation generation with customizable item lines, taxes, and bank details.
@@ -37,7 +37,6 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
 │   ├── (auth)/                  # Public auth routes (login, register)
 │   ├── accountant/              # Accountant workspace pages (sales, ledger, returns)
 │   ├── admin/                   # Admin console pages (user directory, stats, audit)
-│   ├── marketing/               # Marketing portal pages (leads, campaigns)
 │   ├── api/                     # Next.js route handlers
 │   │   ├── admin/               # Admin endpoints (users, stats)
 │   │   ├── auth/                # Authentication endpoints (login, logout, refresh, register)
@@ -103,11 +102,10 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
   - `/(auth)/login` & `/(auth)/register`: Public authentication views.
   - `/admin/*`: Administrator views (User administration, system metrics, audit logs).
   - `/accountant/*`: Accounting views (Ledgers, Sales, Purchases, Returns, Billing).
-  - `/marketing/*`: Marketing views (Clients, Leads, Quotes).
 - **Core Components:**
   - `DashboardShell`: Standard sidebar and top-nav layout for authenticated users.
   - `ProtectedRoute`: Wraps pages, redirecting unauthenticated users to `/login`.
-  - `RoleGuard`: Conditionally hides/shows features based on user role (`ADMIN`, `ACCOUNTANT`, `MARKETING`).
+  - `RoleGuard`: Conditionally hides/shows features based on user role (`ADMIN`, `ACCOUNTANT`).
 - **Styling:** Tailwind CSS utility classes with responsive styling.
 
 ---
@@ -124,7 +122,7 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
 ## 7. Database Architecture
 - **Database Provider:** PostgreSQL via Prisma.
 - **Core Models:**
-  - `User`: Accounts with roles (`ADMIN`, `ACCOUNTANT`, `MARKETING`).
+  - `User`: Accounts with roles (`ADMIN`, `ACCOUNTANT`). Public `/register` is disabled; admins create accounts from Admin Console.
   - `Product`: Catalog items with serial numbers, purchase/selling price, GST rate, department (`RE`, `PHD`), and inventory.
   - `Client`: Customer profiles with address, GST details, payment terms (`maxDueDays`).
   - `Sales`: Invoiced sales records linking Client, Product, User, and paid status.
@@ -161,5 +159,5 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
 ---
 
 ## 10. Documentation Maintenance
-- **Last Verified Date:** 2026-12-02
-- **Status:** Added official Hetal Trading Co. PNG logos (`public/logo-icon.png` without text and `public/logo-full.png` with text) and applied the HT icon logo plus "Paints • Water Tanks • Hardware" branding across navbar header, layout footer, auth pages, PWA manifest/icons, invoices, ledger reports, quotations, and Excel export titles.
+- **Last Verified Date:** 2026-12-03
+- **Status:** Removed the Marketing module (`app/marketing/`), removed `MARKETING` from `Role` enum and all route/component guards, and disabled public `/register` (Admin Console creates `ADMIN` and `ACCOUNTANT` accounts).
