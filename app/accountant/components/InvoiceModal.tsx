@@ -256,7 +256,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
                 {sales.map((item) => {
                   const isItemBulk = item.billNumber.startsWith('BULK') || (item.product?.name || '').toLowerCase().includes('bulk');
                   const sellingPrice = Math.round(item.product.sellingPrice || item.product.purchasePrice || 0);
-                  const gstRate = item.product.gstRate || 18;
+                  const gstRate = item.product.productFrom === 'Expense' ? 0 : (item.product.gstRate ?? 18);
                   const baseAmount = Math.round(sellingPrice * item.quantity);
                   const rawTotal = Math.round(baseAmount + baseAmount * (gstRate / 100));
                   const discount = Math.max(0, Math.round(rawTotal - item.amount));

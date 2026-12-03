@@ -795,7 +795,7 @@ interface GroupedSale {
     const formattedItems = itemsList.map((s: any, idx: number) => {
       const prod = s.product || products?.find((p) => p.id === s.productId);
       const isBulkProd = s.billNumber?.startsWith('BULK') || (prod?.name || '').toLowerCase().includes('bulk');
-      const gstRate = prod ? (prod.gstRate || 18) : 18;
+      const gstRate = prod?.productFrom === 'Expense' ? 0 : (prod ? (prod.gstRate ?? 18) : 18);
       let sellingPrice = prod ? (prod.sellingPrice || prod.purchasePrice || 0) : 0;
 
       if ((isBulkProd || sellingPrice === 0) && s.amount > 0) {
@@ -944,7 +944,7 @@ interface GroupedSale {
     }
 
     const extraBase = Number(billExtraCharges) || 0;
-    const extraGstRate = Number(billExtraGstRate) || 0;
+    const extraGstRate = billingDept === 'Expense' ? 0 : (Number(billExtraGstRate) || 0);
     const extraGstAmount = extraBase * (extraGstRate / 100);
     const totalExtraWithGst = extraBase + extraGstAmount;
 
@@ -956,7 +956,7 @@ interface GroupedSale {
         const prod = products?.find((p) => p.id === Number(item.productId));
         const price = item.sellingPrice !== undefined ? Number(item.sellingPrice) : (prod ? (prod.sellingPrice || prod.purchasePrice || 0) : 0);
         const baseAmount = price * item.quantity;
-        const gstRate = prod ? (prod.gstRate || 18) : 18;
+        const gstRate = (billingDept === 'Expense' || prod?.productFrom === 'Expense') ? 0 : (prod ? (prod.gstRate ?? 18) : 18);
         const raw = baseAmount + baseAmount * (gstRate / 100);
         const discPercent = item.discountPercent !== undefined ? Number(item.discountPercent) : (item.discount ? (raw > 0 ? (item.discount / raw) * 100 : 0) : 0);
         const discAmount = raw * (discPercent / 100);
@@ -988,14 +988,14 @@ interface GroupedSale {
       const prod = products?.find((p) => p.id === Number(curr.productId));
       const price = curr.sellingPrice !== undefined ? Number(curr.sellingPrice) : (prod ? (prod.sellingPrice || prod.purchasePrice || 0) : 0);
       const baseAmount = price * curr.quantity;
-      const gstRate = prod ? (prod.gstRate || 18) : 18;
+      const gstRate = (billingDept === 'Expense' || prod?.productFrom === 'Expense') ? 0 : (prod ? (prod.gstRate ?? 18) : 18);
       const raw = baseAmount + baseAmount * (gstRate / 100);
       const discPercent = curr.discountPercent !== undefined ? Number(curr.discountPercent) : (curr.discount ? (raw > 0 ? (curr.discount / raw) * 100 : 0) : 0);
       const discAmount = raw * (discPercent / 100);
       return acc + Math.max(0, raw - discAmount);
     }, 0);
     const extraBase = Number(billExtraCharges) || 0;
-    const extraGstRate = Number(billExtraGstRate) || 0;
+    const extraGstRate = billingDept === 'Expense' ? 0 : (Number(billExtraGstRate) || 0);
     const extraGstAmount = extraBase * (extraGstRate / 100);
     const extraTotal = extraBase + extraGstAmount;
     return {
@@ -2276,7 +2276,9 @@ interface GroupedSale {
                               <th className="px-4 py-3 w-[16%]">Product Specifications</th>
                               <th className="px-4 py-3 w-[8%]">Serial / SKU</th>
                               {/* <th className="px-5 py-3 w-[8%] text-right font-semibold">Purchase Price</th> */}
-                              <th className="px-4 py-3 w-[6%] text-center font-semibold">GST %</th>
+                              {billingDept !== 'Expense' && (
+                                <th className="px-4 py-3 w-[6%] text-center font-semibold">GST %</th>
+                              )}
                               <th className="px-4 py-3 w-[9%] text-center font-semibold">Qty</th>
                               <th className="px-4 py-3 w-[11%] text-center font-semibold">Selling Price (₹)</th>
                               <th className="px-4 py-3 w-[10%] text-right font-semibold">Amount (₹)</th>
@@ -2293,7 +2295,7 @@ interface GroupedSale {
                               const serial = selectedProduct?.serialNumber || '-';
                               const unit = selectedProduct?.unit || 'mtr';
                               const purchasePrice = selectedProduct?.purchasePrice || 0;
-                              const gstRate = selectedProduct?.gstRate || 18;
+                              const gstRate = (billingDept === 'Expense' || selectedProduct?.productFrom === 'Expense') ? 0 : (selectedProduct?.gstRate ?? 18);
                               const defaultPrice = selectedProduct ? (selectedProduct.sellingPrice || selectedProduct.purchasePrice || 0) : 0;
                               const sellingPrice = item.sellingPrice !== undefined ? item.sellingPrice : defaultPrice;
                               const baseAmount = sellingPrice * item.quantity;
@@ -2392,9 +2394,11 @@ interface GroupedSale {
                                   {/* <td className="px-5 py-3 text-right font-semibold text-zinc-500 font-mono text-xs">
                                     ₹{purchasePrice.toFixed(2)}
                                   </td> */}
-                                  <td className="px-4 py-3 text-center font-semibold text-zinc-500 font-mono text-xs">
-                                    {gstRate}%
-                                  </td>
+                                  {billingDept !== 'Expense' && (
+                                    <td className="px-4 py-3 text-center font-semibold text-zinc-500 font-mono text-xs">
+                                      {gstRate}%
+                                    </td>
+                                  )}
                                   <td className="px-4 py-3">
                                     <div className="flex items-center justify-center space-x-1.5">
                                       <input
@@ -2472,7 +2476,7 @@ interface GroupedSale {
                           </tbody>
                           <tfoot>
                             <tr>
-                              <td colSpan={10} className="px-5 py-3">
+                              <td colSpan={billingDept === 'Expense' ? 9 : 10} className="px-5 py-3">
                                 <div className="flex flex-wrap justify-between items-center gap-3">
                                   <button
                                     type="button"
@@ -2496,18 +2500,20 @@ interface GroupedSale {
                                       />
                                     </div>
 
-                                    <div className="flex items-center space-x-2">
-                                      <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Extra GST:</span>
-                                      <select
-                                        value={billExtraGstRate}
-                                        onChange={(e) => setBillExtraGstRate(Number(e.target.value))}
-                                        className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500 transition-colors shadow-2xs cursor-pointer font-mono"
-                                      >
-                                        <option value={18}>18% GST</option>
-                                        <option value={5}>5% GST</option>
-                                        <option value={0}>0% GST</option>
-                                      </select>
-                                    </div>
+                                    {billingDept !== 'Expense' && (
+                                      <div className="flex items-center space-x-2">
+                                        <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Extra GST:</span>
+                                        <select
+                                          value={billExtraGstRate}
+                                          onChange={(e) => setBillExtraGstRate(Number(e.target.value))}
+                                          className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500 transition-colors shadow-2xs cursor-pointer font-mono"
+                                        >
+                                          <option value={18}>18% GST</option>
+                                          <option value={5}>5% GST</option>
+                                          <option value={0}>0% GST</option>
+                                        </select>
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                               </td>
@@ -3443,7 +3449,7 @@ interface GroupedSale {
                         ₹{(prod.sellingPrice || 0).toFixed(2)}
                       </td>
                       <td className="px-3 py-2 text-center font-mono text-zinc-850 text-xs">
-                        {(prod.gstRate || 18)}%
+                        {prod.productFrom === 'Expense' ? '-' : `${prod.gstRate ?? 18}%`}
                       </td>
                       <td className="px-3 py-2">
                         <span
@@ -3540,7 +3546,7 @@ interface GroupedSale {
                     serialNumber: productForm.serialNumber,
                     purchasePrice: pPrice,
                     sellingPrice: sPrice,
-                    gstRate: Number(productForm.gstRate) || 18,
+                    gstRate: productForm.productFrom === 'Expense' ? 0 : (Number(productForm.gstRate) || 18),
                     unit: productForm.unit || 'mtr',
                     productFrom: productForm.productFrom,
                     inventory: inv,
@@ -3551,7 +3557,7 @@ interface GroupedSale {
                     serialNumber: productForm.serialNumber,
                     purchasePrice: pPrice,
                     sellingPrice: sPrice,
-                    gstRate: Number(productForm.gstRate) || 18,
+                    gstRate: productForm.productFrom === 'Expense' ? 0 : (Number(productForm.gstRate) || 18),
                     unit: productForm.unit || 'mtr',
                     productFrom: productForm.productFrom,
                     inventory: inv,
@@ -3634,7 +3640,14 @@ interface GroupedSale {
                   </label>
                   <select
                     value={productForm.productFrom}
-                    onChange={(e) => setProductForm({ ...productForm, productFrom: e.target.value as 'GST' | 'Expense' })}
+                    onChange={(e) => {
+                      const dept = e.target.value as 'GST' | 'Expense';
+                      setProductForm({
+                        ...productForm,
+                        productFrom: dept,
+                        gstRate: dept === 'Expense' ? 0 : (productForm.gstRate || 18),
+                      });
+                    }}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
                     required
                   >
@@ -3663,7 +3676,7 @@ interface GroupedSale {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className={productForm.productFrom === 'Expense' ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-2 gap-4'}>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Selling Price (₹)
@@ -3683,20 +3696,22 @@ interface GroupedSale {
                     required
                   />
                 </div>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    GST Percentage
-                  </label>
-                  <select
-                    value={productForm.gstRate}
-                    onChange={(e) => setProductForm({ ...productForm, gstRate: Number(e.target.value) })}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
-                    required
-                  >
-                    <option value={5}>5%</option>
-                    <option value={18}>18%</option>
-                  </select>
-                </div>
+                {productForm.productFrom !== 'Expense' && (
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                      GST Percentage
+                    </label>
+                    <select
+                      value={productForm.gstRate}
+                      onChange={(e) => setProductForm({ ...productForm, gstRate: Number(e.target.value) })}
+                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
+                      required
+                    >
+                      <option value={5}>5%</option>
+                      <option value={18}>18%</option>
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="pt-4 flex space-x-3 justify-end">

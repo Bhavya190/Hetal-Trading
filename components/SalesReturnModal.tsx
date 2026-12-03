@@ -427,7 +427,7 @@ export default function SalesReturnModal({
                       const selectedProduct = products?.find((p) => p.id === Number(item.productId));
                       const serial = selectedProduct?.serialNumber || '-';
                       const unit = selectedProduct?.unit || 'mtr';
-                      const gstRate = selectedProduct?.gstRate || 18;
+                      const gstRate = (returnDept === 'Expense' || selectedProduct?.productFrom === 'Expense') ? 0 : (selectedProduct?.gstRate ?? 18);
                       const defaultPrice = selectedProduct
                         ? selectedProduct.sellingPrice || selectedProduct.purchasePrice || 0
                         : 0;

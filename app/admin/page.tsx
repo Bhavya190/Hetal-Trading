@@ -657,14 +657,14 @@ function AdminDashboard() {
       const prod = products?.find((p) => p.id === Number(curr.productId));
       const price = curr.sellingPrice !== undefined ? Number(curr.sellingPrice) : (prod ? (prod.sellingPrice || prod.purchasePrice || 0) : 0);
       const baseAmount = price * curr.quantity;
-      const gstRate = prod ? (prod.gstRate || 18) : 18;
+      const gstRate = (billingDept === 'Expense' || prod?.productFrom === 'Expense') ? 0 : (prod ? (prod.gstRate ?? 18) : 18);
       const raw = baseAmount + baseAmount * (gstRate / 100);
       const discPercent = curr.discountPercent !== undefined ? Number(curr.discountPercent) : (curr.discount ? (raw > 0 ? (curr.discount / raw) * 100 : 0) : 0);
       const discAmount = raw * (discPercent / 100);
       return acc + Math.max(0, raw - discAmount);
     }, 0);
     const extraBase = Number(billExtraCharges) || 0;
-    const extraGstRate = Number(billExtraGstRate) || 0;
+    const extraGstRate = billingDept === 'Expense' ? 0 : (Number(billExtraGstRate) || 0);
     const extraGstAmount = extraBase * (extraGstRate / 100);
     const extraTotal = extraBase + extraGstAmount;
     return {
@@ -1249,7 +1249,7 @@ function AdminDashboard() {
     const formattedItems = itemsList.map((s: any, idx: number) => {
       const prod = s.product || products?.find((p) => p.id === s.productId);
       const isBulkProd = s.billNumber?.startsWith('BULK') || (prod?.name || '').toLowerCase().includes('bulk');
-      const gstRate = prod ? (prod.gstRate || 18) : 18;
+      const gstRate = prod?.productFrom === 'Expense' ? 0 : (prod ? (prod.gstRate ?? 18) : 18);
       let sellingPrice = prod ? (prod.sellingPrice || prod.purchasePrice || 0) : 0;
 
       if ((isBulkProd || sellingPrice === 0) && s.amount > 0) {
@@ -1362,7 +1362,7 @@ function AdminDashboard() {
         serialNumber: productForm.serialNumber,
         purchasePrice: pPrice,
         sellingPrice: sPrice,
-        gstRate: Number(productForm.gstRate) || 18,
+        gstRate: productForm.productFrom === 'Expense' ? 0 : (Number(productForm.gstRate) || 18),
         unit: productForm.unit || 'mtr',
         productFrom: productForm.productFrom,
         inventory: inv,
@@ -1373,7 +1373,7 @@ function AdminDashboard() {
         serialNumber: productForm.serialNumber,
         purchasePrice: pPrice,
         sellingPrice: sPrice,
-        gstRate: Number(productForm.gstRate) || 18,
+        gstRate: productForm.productFrom === 'Expense' ? 0 : (Number(productForm.gstRate) || 18),
         unit: productForm.unit || 'mtr',
         productFrom: productForm.productFrom,
         inventory: inv,
@@ -1389,12 +1389,13 @@ function AdminDashboard() {
     });
     setPurchaseItems(
       group.items.map((item, index) => {
+        const isExpense = item.product?.productFrom === 'Expense';
         const totalExtraWithGst = item.extraCharges || 0;
-        const extraBase = totalExtraWithGst > 0 ? Math.round(totalExtraWithGst / 1.18) : 0;
+        const extraBase = isExpense ? totalExtraWithGst : (totalExtraWithGst > 0 ? Math.round(totalExtraWithGst / 1.18) : 0);
         const prodSubtotal = Math.max(0, item.totalAmount - totalExtraWithGst);
         const qty = item.quantity || 0;
         const disc = item.discountPercent || 0;
-        const gstRate = (item.product && item.product.gstRate !== undefined) ? Number(item.product.gstRate) : 18;
+        const gstRate = isExpense ? 0 : ((item.product && item.product.gstRate !== undefined) ? Number(item.product.gstRate) : 18);
 
         let effectiveUnitPrice = '';
         if (item.unitPrice !== undefined && item.unitPrice !== null && !isNaN(Number(item.unitPrice))) {
@@ -1417,7 +1418,7 @@ function AdminDashboard() {
           discountPercent: (item.discountPercent || 0).toString(),
           totalAmount: prodSubtotal.toString(),
           extraCharges: extraBase > 0 ? extraBase.toString() : '',
-          extraGstRate: 18,
+          extraGstRate: isExpense ? 0 : 18,
         };
       })
     );
@@ -1476,7 +1477,7 @@ function AdminDashboard() {
     const formattedItems = purchaseItems.map((item) => {
       const baseAmt = Number(item.totalAmount) || 0;
       const extraBase = Number(item.extraCharges) || 0;
-      const extraGstRate = Number(item.extraGstRate) || 0;
+      const extraGstRate = purchaseDept === 'Expense' ? 0 : (Number(item.extraGstRate) || 0);
       const extraGstAmount = extraBase * (extraGstRate / 100);
       const totalExtraWithGst = extraBase + extraGstAmount;
       const finalNetTotal = baseAmt + totalExtraWithGst;
@@ -1581,7 +1582,7 @@ function AdminDashboard() {
       return;
     }
     const extraBase = Number(billExtraCharges) || 0;
-    const extraGstRate = Number(billExtraGstRate) || 0;
+    const extraGstRate = billingDept === 'Expense' ? 0 : (Number(billExtraGstRate) || 0);
     const extraGstAmount = extraBase * (extraGstRate / 100);
     const totalExtraWithGst = extraBase + extraGstAmount;
 
@@ -1593,7 +1594,7 @@ function AdminDashboard() {
         const prod = products?.find((p) => p.id === Number(item.productId));
         const price = item.sellingPrice !== undefined ? Number(item.sellingPrice) : (prod ? (prod.sellingPrice || prod.purchasePrice || 0) : 0);
         const baseAmount = price * item.quantity;
-        const gstRate = prod ? (prod.gstRate || 18) : 18;
+        const gstRate = (billingDept === 'Expense' || prod?.productFrom === 'Expense') ? 0 : (prod ? (prod.gstRate ?? 18) : 18);
         const raw = baseAmount + baseAmount * (gstRate / 100);
         const discPercent = item.discountPercent !== undefined ? Number(item.discountPercent) : (item.discount ? (raw > 0 ? (item.discount / raw) * 100 : 0) : 0);
         const discAmount = raw * (discPercent / 100);
@@ -4401,7 +4402,7 @@ function AdminDashboard() {
                           <td className="px-3 py-2 font-bold text-zinc-900">{prod.name}</td>
                           <td className="px-3 py-2 text-right font-mono text-zinc-800 text-xs">₹{prod.purchasePrice.toFixed(2)}</td>
                           <td className="px-3 py-2 text-right font-mono text-zinc-800 text-xs">₹{(prod.sellingPrice || 0).toFixed(2)}</td>
-                          <td className="px-3 py-2 text-center font-mono text-zinc-800 text-xs">{(prod.gstRate || 18)}%</td>
+                          <td className="px-3 py-2 text-center font-mono text-zinc-800 text-xs">{prod.productFrom === 'Expense' ? '-' : `${prod.gstRate ?? 18}%`}</td>
                           <td className="px-3 py-2">
                             <span
                               className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
@@ -4426,7 +4427,7 @@ function AdminDashboard() {
                                     serialNumber: prod.serialNumber,
                                     purchasePrice: prod.purchasePrice === 0 ? '' : prod.purchasePrice.toString(),
                                     sellingPrice: prod.sellingPrice === 0 ? '' : prod.sellingPrice.toString(),
-                                    gstRate: prod.gstRate || 18,
+                                    gstRate: prod.productFrom === 'Expense' ? 0 : (prod.gstRate ?? 18),
                                     unit: prod.unit || 'mtr',
                                     productFrom: prod.productFrom || 'GST',
                                     inventory: prod.inventory === 0 ? '' : prod.inventory.toString(),
@@ -4815,7 +4816,7 @@ function AdminDashboard() {
                                       key={p.id}
                                       type="button"
                                       onClick={() => {
-                                        const selGstRate = (p.gstRate !== undefined) ? Number(p.gstRate) : 18;
+                                        const selGstRate = (purchaseDept === 'Expense' || p.productFrom === 'Expense') ? 0 : (p.gstRate !== undefined ? Number(p.gstRate) : 18);
                                         const qtyNum = Number(item.quantity) || 1;
                                         const baseCost = qtyNum * p.purchasePrice;
                                         const gstCost = baseCost * (selGstRate / 100);
@@ -4865,7 +4866,7 @@ function AdminDashboard() {
 
                         {/* Selected Product Details Badge */}
                         {selProd && (() => {
-                          const gstRate = (selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                          const gstRate = (purchaseDept === 'Expense' || selProd.productFrom === 'Expense') ? 0 : (selProd.gstRate !== undefined ? Number(selProd.gstRate) : 18);
                           const unitWithGst = selProd.purchasePrice * (1 + (gstRate / 100));
                           return (
                             <div className="bg-white border border-zinc-200/80 rounded-xl p-2.5 text-[11px] space-y-1 font-semibold text-zinc-700">
@@ -4904,7 +4905,7 @@ function AdminDashboard() {
                                 const effectiveUnitPrice = item.unitPrice !== '' ? item.unitPrice : (prod ? prod.purchasePrice.toString() : '');
                                 let amt = '';
                                 if (qty && effectiveUnitPrice !== '') {
-                                  const selGstRate = (prod && prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
+                                  const selGstRate = (purchaseDept === 'Expense' || prod?.productFrom === 'Expense') ? 0 : ((prod && prod.gstRate !== undefined) ? Number(prod.gstRate) : 18);
                                   const baseCost = Number(qty) * Number(effectiveUnitPrice);
                                   const discPercent = Number(item.discountPercent) || 0;
                                   const discAmt = baseCost * (discPercent / 100);
@@ -4940,7 +4941,7 @@ function AdminDashboard() {
                                 const qty = Number(item.quantity) || 0;
                                 let amt = '';
                                 if (qty > 0 && uPrice !== '') {
-                                  const selGstRate = (prod && prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
+                                  const selGstRate = (purchaseDept === 'Expense' || prod?.productFrom === 'Expense') ? 0 : ((prod && prod.gstRate !== undefined) ? Number(prod.gstRate) : 18);
                                   const baseCost = qty * Number(uPrice);
                                   const discPercent = Number(item.discountPercent) || 0;
                                   const discAmt = baseCost * (discPercent / 100);
@@ -4976,7 +4977,7 @@ function AdminDashboard() {
                                 const effectiveUnitPrice = item.unitPrice !== '' ? item.unitPrice : (prod ? prod.purchasePrice.toString() : '');
                                 let amt = '';
                                 if (qty > 0 && effectiveUnitPrice !== '') {
-                                  const selGstRate = (prod && prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
+                                  const selGstRate = (purchaseDept === 'Expense' || prod?.productFrom === 'Expense') ? 0 : ((prod && prod.gstRate !== undefined) ? Number(prod.gstRate) : 18);
                                   const baseCost = qty * Number(effectiveUnitPrice);
                                   const discPercent = Number(disc) || 0;
                                   const discAmt = baseCost * (discPercent / 100);
@@ -5010,7 +5011,7 @@ function AdminDashboard() {
                                 const prod = products.find(p => p.id === Number(item.productId));
                                 const qty = Number(item.quantity) || 0;
                                 const discPercent = Number(item.discountPercent) || 0;
-                                const gstRate = (prod && prod.gstRate !== undefined) ? Number(prod.gstRate) : 18;
+                                const gstRate = (purchaseDept === 'Expense' || prod?.productFrom === 'Expense') ? 0 : ((prod && prod.gstRate !== undefined) ? Number(prod.gstRate) : 18);
                                 let computedUnit = item.unitPrice;
                                 if (qty > 0 && Number(tot) > 0) {
                                   const netBase = Number(tot) / (1 + gstRate / 100);
@@ -5029,7 +5030,7 @@ function AdminDashboard() {
                         </div>
 
                         {/* Extra Charges & GST */}
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div className={purchaseDept === 'Expense' ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-2 gap-2.5'}>
                           <div>
                             <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-600 mb-1">
                               Extra Charges (₹)
@@ -5047,20 +5048,22 @@ function AdminDashboard() {
                               className="w-full px-3 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
                             />
                           </div>
-                          <div>
-                            <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-600 mb-1">
-                              Extra GST
-                            </label>
-                            <select
-                              value={item.extraGstRate}
-                              onChange={(e) => updatePurchaseItem(item.id, { extraGstRate: Number(e.target.value) })}
-                              className="w-full px-3 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-bold text-zinc-800 bg-white cursor-pointer"
-                            >
-                              <option value={0}>0% GST</option>
-                              <option value={5}>5% GST</option>
-                              <option value={18}>18% GST</option>
-                            </select>
-                          </div>
+                          {purchaseDept !== 'Expense' && (
+                            <div>
+                              <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-600 mb-1">
+                                Extra GST
+                              </label>
+                              <select
+                                value={item.extraGstRate}
+                                onChange={(e) => updatePurchaseItem(item.id, { extraGstRate: Number(e.target.value) })}
+                                className="w-full px-3 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-bold text-zinc-800 bg-white cursor-pointer"
+                              >
+                                <option value={0}>0% GST</option>
+                                <option value={5}>5% GST</option>
+                                <option value={18}>18% GST</option>
+                              </select>
+                            </div>
+                          )}
                         </div>
 
                         {/* Live Item Calculation Summary */}
@@ -5069,14 +5072,14 @@ function AdminDashboard() {
                           const totalPaidInput = Number(item.totalAmount) || 0;
                           const discPercent = Number(item.discountPercent) || 0;
                           const extraBase = Number(item.extraCharges) || 0;
-                          const extraGstRate = Number(item.extraGstRate) || 0;
+                          const extraGstRate = purchaseDept === 'Expense' ? 0 : (Number(item.extraGstRate) || 0);
                           const extraGstAmount = extraBase * (extraGstRate / 100);
                           const totalExtraWithGst = extraBase + extraGstAmount;
                           const itemTotalWithExtra = totalPaidInput + totalExtraWithGst;
 
                           if (totalPaidInput <= 0 && extraBase <= 0) return null;
 
-                          const gstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                          const gstRate = (purchaseDept === 'Expense' || selProd?.productFrom === 'Expense') ? 0 : ((selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18);
                           const effectiveUnitNum = (item.unitPrice !== undefined && item.unitPrice !== null && item.unitPrice !== '' && !isNaN(Number(item.unitPrice)))
                             ? Number(item.unitPrice)
                             : (selProd ? selProd.purchasePrice : 0);
@@ -5090,7 +5093,7 @@ function AdminDashboard() {
                           return (
                             <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-2.5 text-[11px] space-y-1 font-semibold text-zinc-800">
                               <div className="flex justify-between text-zinc-600">
-                                <span>Item Base (excl. GST):</span>
+                                <span>{purchaseDept === 'Expense' ? 'Item Base:' : 'Item Base (excl. GST):'}</span>
                                 <span className="font-mono font-bold text-zinc-900">₹{rawBase.toFixed(2)}</span>
                               </div>
                               {discPercent > 0 && (
@@ -5099,13 +5102,15 @@ function AdminDashboard() {
                                   <span className="font-mono">- ₹{discAmount.toFixed(2)}</span>
                                 </div>
                               )}
-                              <div className="flex justify-between text-emerald-700">
-                                <span>Item GST ({gstRate}%):</span>
-                                <span className="font-mono font-bold">+ ₹{productGstAmount.toFixed(2)}</span>
-                              </div>
+                              {purchaseDept !== 'Expense' && (
+                                <div className="flex justify-between text-emerald-700">
+                                  <span>Item GST ({gstRate}%):</span>
+                                  <span className="font-mono font-bold">+ ₹{productGstAmount.toFixed(2)}</span>
+                                </div>
+                              )}
                               {extraBase > 0 && (
                                 <div className="flex justify-between text-amber-700">
-                                  <span>Extra (inc. GST):</span>
+                                  <span>{purchaseDept === 'Expense' ? 'Extra Charges:' : 'Extra (inc. GST):'}</span>
                                   <span className="font-mono font-bold">+ ₹{totalExtraWithGst.toFixed(2)}</span>
                                 </div>
                               )}
@@ -5135,7 +5140,7 @@ function AdminDashboard() {
                   const grandTotal = purchaseItems.reduce((acc, item) => {
                     const baseAmt = Number(item.totalAmount) || 0;
                     const extraBase = Number(item.extraCharges) || 0;
-                    const extraGstRate = Number(item.extraGstRate) || 0;
+                    const extraGstRate = purchaseDept === 'Expense' ? 0 : (Number(item.extraGstRate) || 0);
                     const totalExtraWithGst = extraBase * (1 + extraGstRate / 100);
                     return acc + baseAmt + totalExtraWithGst;
                   }, 0);
@@ -6319,7 +6324,14 @@ function AdminDashboard() {
                   </label>
                   <select
                     value={productForm.productFrom}
-                    onChange={(e) => setProductForm({ ...productForm, productFrom: e.target.value as 'GST' | 'Expense' })}
+                    onChange={(e) => {
+                      const dept = e.target.value as 'GST' | 'Expense';
+                      setProductForm({
+                        ...productForm,
+                        productFrom: dept,
+                        gstRate: dept === 'Expense' ? 0 : (productForm.gstRate || 18),
+                      });
+                    }}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
                     required
                   >
@@ -6413,7 +6425,7 @@ function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className={productForm.productFrom === 'Expense' ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-2 gap-4'}>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Selling Price (₹)
@@ -6433,20 +6445,22 @@ function AdminDashboard() {
                     required
                   />
                 </div>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    GST Percentage
-                  </label>
-                  <select
-                    value={productForm.gstRate}
-                    onChange={(e) => setProductForm({ ...productForm, gstRate: Number(e.target.value) })}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
-                    required
-                  >
-                    <option value={5}>5%</option>
-                    <option value={18}>18%</option>
-                  </select>
-                </div>
+                {productForm.productFrom !== 'Expense' && (
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                      GST Percentage
+                    </label>
+                    <select
+                      value={productForm.gstRate}
+                      onChange={(e) => setProductForm({ ...productForm, gstRate: Number(e.target.value) })}
+                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
+                      required
+                    >
+                      <option value={5}>5%</option>
+                      <option value={18}>18%</option>
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="pt-4 flex space-x-3 justify-end">
@@ -6961,7 +6975,9 @@ function AdminDashboard() {
                           <th className="px-4 py-3 w-[16%]">Product Specifications</th>
                           <th className="px-4 py-3 w-[8%]">Serial / SKU</th>
                           {/* <th className="px-5 py-3 w-[8%] text-right font-semibold">Purchase Price</th> */}
-                          <th className="px-4 py-3 w-[6%] text-center font-semibold">GST %</th>
+                          {billingDept !== 'Expense' && (
+                            <th className="px-4 py-3 w-[6%] text-center font-semibold">GST %</th>
+                          )}
                           <th className="px-4 py-3 w-[9%] text-center font-semibold">Qty</th>
                           <th className="px-4 py-3 w-[11%] text-center font-semibold">Selling Price (₹)</th>
                           <th className="px-4 py-3 w-[10%] text-right font-semibold">Amount (₹)</th>
@@ -6978,7 +6994,7 @@ function AdminDashboard() {
                           const serial = selectedProduct?.serialNumber || '-';
                           const unit = selectedProduct?.unit || 'mtr';
                           const purchasePrice = selectedProduct?.purchasePrice || 0;
-                          const gstRate = selectedProduct?.gstRate || 18;
+                          const gstRate = (billingDept === 'Expense' || selectedProduct?.productFrom === 'Expense') ? 0 : (selectedProduct?.gstRate ?? 18);
                           const defaultPrice = selectedProduct ? (selectedProduct.sellingPrice || selectedProduct.purchasePrice || 0) : 0;
                           const sellingPrice = item.sellingPrice !== undefined ? item.sellingPrice : defaultPrice;
                           const baseAmount = sellingPrice * item.quantity;
@@ -7077,9 +7093,11 @@ function AdminDashboard() {
                               {/* <td className="px-5 py-3 text-right font-semibold text-zinc-500 font-mono text-xs">
                                 ₹{purchasePrice.toFixed(2)}
                               </td> */}
-                              <td className="px-4 py-3 text-center font-semibold text-zinc-500 font-mono text-xs">
-                                {gstRate}%
-                              </td>
+                              {billingDept !== 'Expense' && (
+                                <td className="px-4 py-3 text-center font-semibold text-zinc-500 font-mono text-xs">
+                                  {gstRate}%
+                                </td>
+                              )}
                               <td className="px-4 py-3">
                                 <div className="flex items-center justify-center space-x-1.5">
                                   <input
@@ -7157,7 +7175,7 @@ function AdminDashboard() {
                       </tbody>
                       <tfoot>
                         <tr>
-                          <td colSpan={10} className="px-5 py-3">
+                          <td colSpan={billingDept === 'Expense' ? 9 : 10} className="px-5 py-3">
                             <div className="flex flex-wrap justify-between items-center gap-3">
                               <button
                                 type="button"
@@ -7181,18 +7199,20 @@ function AdminDashboard() {
                                   />
                                 </div>
 
-                                <div className="flex items-center space-x-2">
-                                  <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Extra GST:</span>
-                                  <select
-                                    value={billExtraGstRate}
-                                    onChange={(e) => setBillExtraGstRate(Number(e.target.value))}
-                                    className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500 transition-colors shadow-2xs cursor-pointer font-mono"
-                                  >
-                                    <option value={18}>18% GST</option>
-                                    <option value={5}>5% GST</option>
-                                    <option value={0}>0% GST</option>
-                                  </select>
-                                </div>
+                                {billingDept !== 'Expense' && (
+                                  <div className="flex items-center space-x-2">
+                                    <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Extra GST:</span>
+                                    <select
+                                      value={billExtraGstRate}
+                                      onChange={(e) => setBillExtraGstRate(Number(e.target.value))}
+                                      className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500 transition-colors shadow-2xs cursor-pointer font-mono"
+                                    >
+                                      <option value={18}>18% GST</option>
+                                      <option value={5}>5% GST</option>
+                                      <option value={0}>0% GST</option>
+                                    </select>
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </td>
@@ -7992,7 +8012,7 @@ function AdminDashboard() {
                               const effectiveUnitPrice = item.unitPrice !== '' ? item.unitPrice : (selProd ? selProd.purchasePrice.toString() : '');
                               let tot = item.totalAmount;
                               if (q !== '' && effectiveUnitPrice !== '') {
-                                const selGstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                                const selGstRate = (purchaseDept === 'Expense' || selProd?.productFrom === 'Expense') ? 0 : ((selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18);
                                 const baseCost = Number(q) * Number(effectiveUnitPrice);
                                 const discPercent = Number(item.discountPercent) || 0;
                                 const discAmt = baseCost * (discPercent / 100);
@@ -8022,7 +8042,7 @@ function AdminDashboard() {
                               const q = Number(item.quantity) || 0;
                               let tot = item.totalAmount;
                               if (q > 0 && uPrice !== '') {
-                                const selGstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                                const selGstRate = (purchaseDept === 'Expense' || selProd?.productFrom === 'Expense') ? 0 : ((selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18);
                                 const baseCost = q * Number(uPrice);
                                 const discPercent = Number(item.discountPercent) || 0;
                                 const discAmt = baseCost * (discPercent / 100);
@@ -8050,7 +8070,7 @@ function AdminDashboard() {
                               const effectiveUnitPrice = item.unitPrice !== '' ? item.unitPrice : (selProd ? selProd.purchasePrice.toString() : '');
                               let tot = item.totalAmount;
                               if (q > 0 && effectiveUnitPrice !== '') {
-                                const selGstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                                const selGstRate = (purchaseDept === 'Expense' || selProd?.productFrom === 'Expense') ? 0 : ((selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18);
                                 const baseCost = q * Number(effectiveUnitPrice);
                                 const discPercent = Number(disc) || 0;
                                 const discAmt = baseCost * (discPercent / 100);
@@ -8077,7 +8097,7 @@ function AdminDashboard() {
                               const tot = e.target.value;
                               const q = Number(item.quantity) || 0;
                               const discPercent = Number(item.discountPercent) || 0;
-                              const gstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                              const gstRate = (purchaseDept === 'Expense' || selProd?.productFrom === 'Expense') ? 0 : ((selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18);
                               let computedUnit = item.unitPrice;
                               if (q > 0 && Number(tot) > 0) {
                                 const netBase = Number(tot) / (1 + gstRate / 100);
@@ -8092,7 +8112,7 @@ function AdminDashboard() {
                       </div>
 
                       {/* Extra Charges (₹) & Extra GST */}
-                      <div className="grid grid-cols-2 gap-3 mt-3">
+                      <div className={purchaseDept === 'Expense' ? 'grid grid-cols-1 gap-3 mt-3' : 'grid grid-cols-2 gap-3 mt-3'}>
                         <div>
                           <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">
                             Extra Charges (₹) <span className="text-zinc-400 font-normal lowercase">(freight/packing)</span>
@@ -8107,20 +8127,22 @@ function AdminDashboard() {
                           />
                         </div>
 
-                        <div>
-                          <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">
-                            Extra GST
-                          </label>
-                          <select
-                            value={item.extraGstRate}
-                            onChange={(e) => updatePurchaseItem(item.id, { extraGstRate: Number(e.target.value) })}
-                            className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs font-bold text-zinc-800 bg-white cursor-pointer"
-                          >
-                            <option value={0}>0% GST</option>
-                            <option value={5}>5% GST</option>
-                            <option value={18}>18% GST</option>
-                          </select>
-                        </div>
+                        {purchaseDept !== 'Expense' && (
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">
+                              Extra GST
+                            </label>
+                            <select
+                              value={item.extraGstRate}
+                              onChange={(e) => updatePurchaseItem(item.id, { extraGstRate: Number(e.target.value) })}
+                              className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs font-bold text-zinc-800 bg-white cursor-pointer"
+                            >
+                              <option value={0}>0% GST</option>
+                              <option value={5}>5% GST</option>
+                              <option value={18}>18% GST</option>
+                            </select>
+                          </div>
+                        )}
                       </div>
 
                       {/* Live Item Calculation Summary */}
@@ -8129,14 +8151,14 @@ function AdminDashboard() {
                         const totalPaidInput = Number(item.totalAmount) || 0;
                         const discPercent = Number(item.discountPercent) || 0;
                         const extraBase = Number(item.extraCharges) || 0;
-                        const extraGstRate = Number(item.extraGstRate) || 0;
+                        const extraGstRate = purchaseDept === 'Expense' ? 0 : (Number(item.extraGstRate) || 0);
                         const extraGstAmount = extraBase * (extraGstRate / 100);
                         const totalExtraWithGst = extraBase + extraGstAmount;
                         const itemTotalWithExtra = totalPaidInput + totalExtraWithGst;
 
                         if (totalPaidInput <= 0 && extraBase <= 0) return null;
 
-                        const gstRate = (selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18;
+                        const gstRate = (purchaseDept === 'Expense' || selProd?.productFrom === 'Expense') ? 0 : ((selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18);
                         const effectiveUnitNum = (item.unitPrice !== undefined && item.unitPrice !== null && item.unitPrice !== '' && !isNaN(Number(item.unitPrice)))
                           ? Number(item.unitPrice)
                           : (selProd ? selProd.purchasePrice : 0);
@@ -8150,7 +8172,7 @@ function AdminDashboard() {
                         return (
                           <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-2.5 text-[11px] space-y-1 font-semibold text-zinc-800 mt-3">
                             <div className="flex justify-between text-zinc-600">
-                              <span>Item Base (excl. GST):</span>
+                              <span>{purchaseDept === 'Expense' ? 'Item Base:' : 'Item Base (excl. GST):'}</span>
                               <span className="font-mono font-bold text-zinc-900">₹{rawBase.toFixed(2)}</span>
                             </div>
                             {discPercent > 0 && (
@@ -8159,13 +8181,15 @@ function AdminDashboard() {
                                 <span className="font-mono">- ₹{discAmount.toFixed(2)}</span>
                               </div>
                             )}
-                            <div className="flex justify-between text-emerald-700">
-                              <span>Item GST ({gstRate}%):</span>
-                              <span className="font-mono font-bold">+ ₹{productGstAmount.toFixed(2)}</span>
-                            </div>
+                            {purchaseDept !== 'Expense' && (
+                              <div className="flex justify-between text-emerald-700">
+                                <span>Item GST ({gstRate}%):</span>
+                                <span className="font-mono font-bold">+ ₹{productGstAmount.toFixed(2)}</span>
+                              </div>
+                            )}
                             {extraBase > 0 && (
                               <div className="flex justify-between text-amber-700">
-                                <span>Extra (inc. GST):</span>
+                                <span>{purchaseDept === 'Expense' ? 'Extra Charges:' : 'Extra (inc. GST):'}</span>
                                 <span className="font-mono font-bold">+ ₹{totalExtraWithGst.toFixed(2)}</span>
                               </div>
                             )}
@@ -8189,7 +8213,7 @@ function AdminDashboard() {
                     ₹ {Math.round(purchaseItems.reduce((acc, curr) => {
                       const baseAmt = Number(curr.totalAmount) || 0;
                       const extraBase = Number(curr.extraCharges) || 0;
-                      const extraGstRate = Number(curr.extraGstRate) || 0;
+                      const extraGstRate = purchaseDept === 'Expense' ? 0 : (Number(curr.extraGstRate) || 0);
                       const totalExtraWithGst = extraBase * (1 + extraGstRate / 100);
                       return acc + baseAmt + totalExtraWithGst;
                     }, 0)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
