@@ -5,7 +5,7 @@
 - **Project Purpose:** Enterprise resource planning (ERP), sales/purchase ledger, quotation generator, and role-based management system.
 - **Main Functionality:**
   - Role-based workspaces: Admin Console and Accountant Board.
-  - Sales & Purchase tracking across departments (RE - Patel Home Decore / PHD - Hetal Trading Co).
+  - Sales & Purchase tracking across departments (`GST` and `Expense`).
   - Client & Vendor management with Credit/Debit ledgers and payment synchronization.
   - Quotation generation with customizable item lines, taxes, and bank details.
   - Sales Returns & Purchase Returns (Credit Notes) with automatic stock and ledger adjustments.
@@ -123,7 +123,7 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
 - **Database Provider:** PostgreSQL via Prisma.
 - **Core Models:**
   - `User`: Accounts with roles (`ADMIN`, `ACCOUNTANT`). Public `/register` is disabled; admins create accounts from Admin Console.
-  - `Product`: Catalog items with serial numbers, purchase/selling price, GST rate, department (`RE`, `PHD`), and inventory.
+  - `Product`: Catalog items with serial numbers, purchase/selling price, GST rate, department (`GST`, `Expense`), and inventory.
   - `Client`: Customer profiles with address, GST details, payment terms (`maxDueDays`).
   - `Sales`: Invoiced sales records linking Client, Product, User, and paid status.
   - `Ledger`: Financial transaction history (CREDIT/DEBIT) per client and department.
@@ -131,7 +131,7 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
   - `VendorPayment`: Payment logs to vendors.
   - `Purchase`: Procurement transactions updating product inventory.
   - `Quotation` & `QuotationItem`: Multi-line quotation bills.
-  - `BankDetails`: Configurable bank account and UPI details for departments (`RE`, `PHD`).
+  - `BankDetails`: Configurable bank account and UPI details for departments (`GST`, `Expense`).
   - `SalesReturn` & `SalesReturnItem`: Credit note records for items returned by clients.
   - `PurchaseReturn` & `PurchaseReturnItem`: Debit note records for items returned to suppliers.
   - `AuditLog`: Security audit events (logins, sales bookings, mutations).
@@ -160,4 +160,4 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
 
 ## 10. Documentation Maintenance
 - **Last Verified Date:** 2026-12-03
-- **Status:** Removed the Marketing module (`app/marketing/`), removed `MARKETING` from `Role` enum and all route/component guards, and disabled public `/register` (Admin Console creates `ADMIN` and `ACCOUNTANT` accounts).
+- **Status:** Replaced `RE` and `PHD` departments with `GST` and `Expense` across Prisma `Department` enum, `BankDetails`, API routes, modals, Excel exports, and admin/accountant UI pages.

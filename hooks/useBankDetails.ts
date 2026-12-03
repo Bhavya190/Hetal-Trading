@@ -11,26 +11,26 @@ export interface BankDepartmentDetails {
 }
 
 export interface UniversalBankDetails {
-  re: BankDepartmentDetails;
-  phd: BankDepartmentDetails;
+  gst: BankDepartmentDetails;
+  expense: BankDepartmentDetails;
 }
 
 export const DEFAULT_BANK_DETAILS: UniversalBankDetails = {
-  re: {
+  gst: {
     bankName: 'HDFC Bank',
     accountNumber: '50200012345678',
     ifscCode: 'HDFC0001234',
-    accountName: 'Patel Home Decore (RE Dept)',
-    upiId: 'patelhomedecore.re@hdfcbank',
-    qrPath: '/qr-re.svg',
+    accountName: 'Hetal Trading Co. (GST)',
+    upiId: 'hetaltrading.gst@hdfcbank',
+    qrPath: '/qr-gst.svg',
   },
-  phd: {
+  expense: {
     bankName: 'ICICI Bank',
     accountNumber: '001105987654',
     ifscCode: 'ICIC0000011',
-    accountName: 'Patel Home Decore (PHD Dept)',
-    upiId: 'patelhomedecore.phd@icici',
-    qrPath: '/qr-phd.svg',
+    accountName: 'Hetal Trading Co. (Expense)',
+    upiId: 'hetaltrading.expense@icici',
+    qrPath: '/qr-expense.svg',
   },
 };
 

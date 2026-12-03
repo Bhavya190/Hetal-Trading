@@ -29,7 +29,7 @@ interface Product {
   sellingPrice: number;
   gstRate: number;
   unit: string;
-  productFrom: 'RE' | 'PHD';
+  productFrom: 'GST' | 'Expense';
   inventory: number;
 }
 
@@ -51,7 +51,7 @@ interface SavedQuotation {
   customerName: string;
   mobileNumber: string;
   address: string;
-  department: 'RE' | 'PHD';
+  department: 'GST' | 'Expense';
   subtotal: number;
   totalDiscount: number;
   extraCharges?: number;
@@ -75,7 +75,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
   });
 
   // Company Selection (Branding & Logo header)
-  const [companyDept, setCompanyDept] = useState<'RE' | 'PHD'>('RE');
+  const [companyDept, setCompanyDept] = useState<'GST' | 'Expense'>('GST');
 
   // Quotation items state
   const [items, setItems] = useState<QuotationItem[]>([
@@ -261,7 +261,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
 
   // Load quotation from history for editing or copying
   const loadQuotation = (quote: SavedQuotation, copyAsNew: boolean = false) => {
-    setCompanyDept(quote.department || 'RE');
+    setCompanyDept(quote.department || 'GST');
     setExtraCharges(Number(quote.extraCharges) || 0);
     setCustomer({
       name: quote.customerName || '',
@@ -317,14 +317,14 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
   };
 
   // Helper to export PDF window
-  const exportPDFHelper = (custData: any, dept: 'RE' | 'PHD', itemsList: QuotationItem[], extraChargesVal: number = 0, quoteNum?: string) => {
+  const exportPDFHelper = (custData: any, dept: 'GST' | 'Expense', itemsList: QuotationItem[], extraChargesVal: number = 0, quoteNum?: string) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
       alert('Pop-up blocker is preventing PDF export. Please allow popups for this site.');
       return;
     }
 
-    const deptName = dept === 'RE' ? 'Raksha Enterprise (RE)' : 'Patel Home Decore (PHD)';
+    const deptName = dept === 'GST' ? 'Hetal Trading Co. (GST)' : 'Hetal Trading Co. (Expense)';
     const quoteNo = quoteNum || `Q-${custData.date.replace(/-/g, '')}-${new Date().toLocaleTimeString('en-US', { hour12: false }).replace(/:/g, '').substring(0, 4)}`;
 
     // Build row elements
@@ -581,7 +581,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
             </div>
           </div>
         ${(() => {
-          const deptBank = dept === 'RE' ? bankDetails.re : bankDetails.phd;
+          const deptBank = dept === 'GST' ? bankDetails.gst : bankDetails.expense;
           return `
           <div style="margin-top: 30px; border-top: 2px dashed #cbd5e1; padding-top: 16px; page-break-inside: avoid;">
             <div style="font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #1e293b; margin-bottom: 8px;">
@@ -589,7 +589,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
             </div>
             <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; background: #f8fafc; display: flex; gap: 14px; align-items: center;">
               <div style="width: 110px; height: 110px; flex-shrink: 0; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 4px;">
-                <img src="${window.location.origin}${deptBank.qrPath}" style="width: 100%; height: 100%; object-fit: contain;" alt="QR Code" onerror="this.onerror=null;this.src='${window.location.origin}/qr-re.svg';" />
+                <img src="${window.location.origin}${deptBank.qrPath}" style="width: 100%; height: 100%; object-fit: contain;" alt="QR Code" onerror="this.onerror=null;this.src='${window.location.origin}/qr-gst.svg';" />
               </div>
               <div style="flex: 1; font-size: 11px; line-height: 1.5; color: #1e293b;">
                 <div><strong>Bank Name:</strong> ${deptBank.bankName}</div>
@@ -625,7 +625,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
       address: quote.address,
       date: quote.date ? new Date(quote.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
     };
-    const tempDept = quote.department || 'RE';
+    const tempDept = quote.department || 'GST';
     const tempItems = (quote.items || []).map((it, idx) => ({
       id: (idx + 1).toString(),
       productName: it.productName,
@@ -720,30 +720,30 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
               <button
                 type="button"
                 onClick={() => {
-                  setCompanyDept('RE');
+                  setCompanyDept('GST');
                   setItems(items.map(item => ({ ...item, productName: '', mrp: 0 })));
                 }}
                 className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  companyDept === 'RE'
+                  companyDept === 'GST'
                     ? 'bg-white text-zinc-900 shadow-sm border-b border-zinc-200'
                     : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
                 }`}
               >
-                Raksha Enterprise (RE)
+                Hetal Trading Co. (GST)
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  setCompanyDept('PHD');
+                  setCompanyDept('Expense');
                   setItems(items.map(item => ({ ...item, productName: '', mrp: 0 })));
                 }}
                 className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  companyDept === 'PHD'
+                  companyDept === 'Expense'
                     ? 'bg-white text-zinc-900 shadow-sm border-b border-zinc-200'
                     : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
                 }`}
               >
-                Patel Home Decore (PHD)
+                Hetal Trading Co. (Expense)
               </button>
             </div>
           </div>
@@ -1205,9 +1205,9 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                       </td>
                       <td className="px-4 py-3.5 text-center">
                         <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                          quote.department === 'PHD' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-indigo-50 text-indigo-800 border border-indigo-200'
+                          quote.department === 'Expense' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-indigo-50 text-indigo-800 border border-indigo-200'
                         }`}>
-                          {quote.department || 'RE'}
+                          {quote.department || 'GST'}
                         </span>
                       </td>
 

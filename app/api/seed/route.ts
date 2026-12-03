@@ -132,39 +132,39 @@ export async function POST(req: NextRequest) {
     console.log('API Seeding products...');
     const product1 = await prisma.product.create({
       data: {
-        name: 'RE Copper Wire 10mm',
-        serialNumber: 'RE-COP-10',
+        name: 'GST Copper Wire 10mm',
+        serialNumber: 'GST-COP-10',
         purchasePrice: 45.50,
         sellingPrice: 55.00,
         gstRate: 18,
         unit: 'mtr',
-        productFrom: Department.RE,
+        productFrom: Department.GST,
         inventory: 500,
       },
     });
 
     const product2 = await prisma.product.create({
       data: {
-        name: 'RE PVC Conduit pipe',
-        serialNumber: 'RE-PVC-PIPE',
+        name: 'GST PVC Conduit pipe',
+        serialNumber: 'GST-PVC-PIPE',
         purchasePrice: 12.00,
         sellingPrice: 15.00,
         gstRate: 18,
         unit: 'mtr',
-        productFrom: Department.RE,
+        productFrom: Department.GST,
         inventory: 1000,
       },
     });
 
     const product3 = await prisma.product.create({
       data: {
-        name: 'PHD Seamless Steel Pipe',
-        serialNumber: 'PHD-STL-01',
+        name: 'Expense Seamless Steel Pipe',
+        serialNumber: 'EXP-STL-01',
         purchasePrice: 150.00,
         sellingPrice: 180.00,
         gstRate: 18,
         unit: 'mtr',
-        productFrom: Department.PHD,
+        productFrom: Department.Expense,
         inventory: 250,
       },
     });

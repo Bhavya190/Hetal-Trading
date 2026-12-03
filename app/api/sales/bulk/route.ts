@@ -38,8 +38,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Total amount of month sale must be greater than 0' }, { status: 400 });
     }
 
-    if (!department || (department !== 'RE' && department !== 'PHD')) {
-      return NextResponse.json({ error: 'Company/Department must be RE or PHD' }, { status: 400 });
+    if (!department || (department !== 'GST' && department !== 'Expense')) {
+      return NextResponse.json({ error: 'Company/Department must be GST or Expense' }, { status: 400 });
     }
 
     // Check client exists
@@ -192,8 +192,8 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Total amount of month sale must be greater than 0' }, { status: 400 });
     }
 
-    if (!department || (department !== 'RE' && department !== 'PHD')) {
-      return NextResponse.json({ error: 'Company/Department must be RE or PHD' }, { status: 400 });
+    if (!department || (department !== 'GST' && department !== 'Expense')) {
+      return NextResponse.json({ error: 'Company/Department must be GST or Expense' }, { status: 400 });
     }
 
     // Check client exists

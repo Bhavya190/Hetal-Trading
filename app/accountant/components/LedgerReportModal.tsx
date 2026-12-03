@@ -27,21 +27,21 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
   onClose,
 }) => {
   const { bankDetails, updateBankDetails, isUpdating } = useBankDetails();
-  const [reDetails, setReDetails] = useState<BankDepartmentDetails>(bankDetails.re);
-  const [phdDetails, setPhdDetails] = useState<BankDepartmentDetails>(bankDetails.phd);
+  const [gstDetails, setGstDetails] = useState<BankDepartmentDetails>(bankDetails.gst);
+  const [expenseDetails, setExpenseDetails] = useState<BankDepartmentDetails>(bankDetails.expense);
   const [isEditingBank, setIsEditingBank] = useState(false);
 
   useEffect(() => {
     if (bankDetails) {
-      setReDetails(bankDetails.re);
-      setPhdDetails(bankDetails.phd);
+      setGstDetails(bankDetails.gst);
+      setExpenseDetails(bankDetails.expense);
     }
   }, [bankDetails]);
 
   const handleToggleSaveBank = async () => {
     if (isEditingBank) {
       try {
-        await updateBankDetails({ re: reDetails, phd: phdDetails });
+        await updateBankDetails({ gst: gstDetails, expense: expenseDetails });
       } catch (err: any) {
         alert(err.message || 'Failed to save bank details');
       }
@@ -87,12 +87,12 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
       '</tr>'
     )).join('') : '<tr><td colSpan="4" style="text-align:center;color:#888;font-style:italic;">No payments recorded</td></tr>';
 
-    const renderPaymentCardHtml = (title: string, details: typeof reDetails, themeColor: string) => {
+    const renderPaymentCardHtml = (title: string, details: typeof gstDetails, themeColor: string) => {
       const qrUrl = window.location.origin + details.qrPath;
       return (
         '<div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px;background:#f8fafc;display:flex;gap:14px;align-items:center;">' +
         '<div style="width:110px;height:110px;flex-shrink:0;border:1px solid #e2e8f0;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">' +
-        '<img src="' + qrUrl + '" style="width:100%;height:100%;object-fit:contain;" alt="' + title + ' QR Code" onerror="this.onerror=null;this.src=\'' + window.location.origin + '/qr-re.svg\';" />' +
+        '<img src="' + qrUrl + '" style="width:100%;height:100%;object-fit:contain;" alt="' + title + ' QR Code" onerror="this.onerror=null;this.src=\'' + window.location.origin + '/qr-gst.svg\';" />' +
         '</div>' +
         '<div style="flex:1;font-size:10.5px;line-height:1.45;color:#1e293b;">' +
         '<div style="font-weight:800;font-size:11.5px;color:' + themeColor + ';text-transform:uppercase;margin-bottom:6px;letter-spacing:0.5px;border-bottom:1.5px solid #e2e8f0;padding-bottom:3px;">' + title + ' Payment Details</div>' +
@@ -107,19 +107,19 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
     };
 
     const activeDept = (department || '').trim().toUpperCase();
-    const isRE = activeDept.includes('RE');
-    const isPHD = activeDept.includes('PHD');
+    const isGST = activeDept === 'GST';
+    const isExpense = activeDept === 'EXPENSE';
 
     let paymentCardsHtml = '';
-    if (isRE && !isPHD) {
-      paymentCardsHtml = renderPaymentCardHtml('RE Company', reDetails, '#4f46e5');
-    } else if (isPHD && !isRE) {
-      paymentCardsHtml = renderPaymentCardHtml('PHD Company', phdDetails, '#0d9488');
+    if (isGST && !isExpense) {
+      paymentCardsHtml = renderPaymentCardHtml('GST', gstDetails, '#4f46e5');
+    } else if (isExpense && !isGST) {
+      paymentCardsHtml = renderPaymentCardHtml('Expense', expenseDetails, '#0d9488');
     } else {
       paymentCardsHtml =
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
-        renderPaymentCardHtml('RE Company', reDetails, '#4f46e5') +
-        renderPaymentCardHtml('PHD Company', phdDetails, '#0d9488') +
+        renderPaymentCardHtml('GST', gstDetails, '#4f46e5') +
+        renderPaymentCardHtml('Expense', expenseDetails, '#0d9488') +
         '</div>';
     }
 
@@ -177,16 +177,16 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
     printWindow.document.close();
   };
 
-  const renderModalBankCard = (title: string, details: typeof reDetails, setDetails: React.Dispatch<React.SetStateAction<typeof reDetails>>, accentColor: string, deptKey: 'RE' | 'PHD') => {
+  const renderModalBankCard = (title: string, details: typeof gstDetails, setDetails: React.Dispatch<React.SetStateAction<typeof gstDetails>>, accentColor: string, deptKey: 'GST' | 'Expense') => {
     return (
-      <div className={`p-4 rounded-xl border ${deptKey === 'RE' ? 'border-indigo-200 bg-indigo-50/40' : 'border-teal-200 bg-teal-50/40'} flex flex-col sm:flex-row gap-4 items-center`}>
+      <div className={`p-4 rounded-xl border ${deptKey === 'GST' ? 'border-indigo-200 bg-indigo-50/40' : 'border-teal-200 bg-teal-50/40'} flex flex-col sm:flex-row gap-4 items-center`}>
         <div className="w-24 h-24 flex-shrink-0 bg-white border border-zinc-200 rounded-xl p-2 flex items-center justify-center shadow-xs overflow-hidden">
           <img
             src={details.qrPath}
             alt={`${title} QR Code`}
             className="w-full h-full object-contain"
             onError={(e) => {
-              (e.target as HTMLElement).setAttribute('src', deptKey === 'RE' ? '/qr-re.svg' : '/qr-phd.svg');
+              (e.target as HTMLElement).setAttribute('src', deptKey === 'GST' ? '/qr-gst.svg' : '/qr-expense.svg');
             }}
           />
         </div>
@@ -239,7 +239,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
               />
               <input
                 type="text"
-                placeholder="QR Image Path (e.g. /qr-re.png)"
+                placeholder="QR Image Path (e.g. /qr-gst.png)"
                 value={details.qrPath}
                 onChange={(e) => setDetails({ ...details, qrPath: e.target.value })}
                 className="w-full px-2 py-1 border border-zinc-300 rounded text-[11px] font-mono text-zinc-500"
@@ -260,8 +260,8 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
   };
 
   const activeDept = (department || '').trim().toUpperCase();
-  const isRE = activeDept.includes('RE');
-  const isPHD = activeDept.includes('PHD');
+  const isGST = activeDept === 'GST';
+  const isExpense = activeDept === 'EXPENSE';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-in fade-in duration-200">
@@ -435,14 +435,14 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
                 </span>
               )}
             </h3>
-            {isRE && !isPHD ? (
-              renderModalBankCard('RE Company', reDetails, setReDetails, 'text-indigo-600', 'RE')
-            ) : isPHD && !isRE ? (
-              renderModalBankCard('PHD Company', phdDetails, setPhdDetails, 'text-teal-600', 'PHD')
+            {isGST && !isExpense ? (
+              renderModalBankCard('GST', gstDetails, setGstDetails, 'text-indigo-600', 'GST')
+            ) : isExpense && !isGST ? (
+              renderModalBankCard('Expense', expenseDetails, setExpenseDetails, 'text-teal-600', 'Expense')
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {renderModalBankCard('RE Company', reDetails, setReDetails, 'text-indigo-600', 'RE')}
-                {renderModalBankCard('PHD Company', phdDetails, setPhdDetails, 'text-teal-600', 'PHD')}
+                {renderModalBankCard('GST', gstDetails, setGstDetails, 'text-indigo-600', 'GST')}
+                {renderModalBankCard('Expense', expenseDetails, setExpenseDetails, 'text-teal-600', 'Expense')}
               </div>
             )}
           </div>

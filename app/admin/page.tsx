@@ -75,7 +75,7 @@ interface Product {
   sellingPrice: number;
   gstRate: number;
   unit: string;
-  productFrom: 'RE' | 'PHD';
+  productFrom: 'GST' | 'Expense';
   inventory: number;
 }
 
@@ -171,10 +171,10 @@ function AdminDashboard() {
   // Search & Filter States
   const [billSearchQuery, setBillSearchQuery] = useState('');
   const [billStatusFilter, setBillStatusFilter] = useState('ALL');
-  const [dashboardDeptTab, setDashboardDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
-  const [ledgerDeptTab, setLedgerDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+  const [dashboardDeptTab, setDashboardDeptTab] = useState<'ALL' | 'GST' | 'Expense'>('ALL');
+  const [ledgerDeptTab, setLedgerDeptTab] = useState<'ALL' | 'GST' | 'Expense'>('ALL');
   const [salesSearchQuery, setSalesSearchQuery] = useState('');
-  const [salesDeptTab, setSalesDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+  const [salesDeptTab, setSalesDeptTab] = useState<'ALL' | 'GST' | 'Expense'>('ALL');
   const [salesTypeFilter, setSalesTypeFilter] = useState<'ALL' | 'SALES' | 'RETURNS'>('ALL');
   const [isSalesReturnModalOpen, setIsSalesReturnModalOpen] = useState(false);
   const [isPurchaseReturnModalOpen, setIsPurchaseReturnModalOpen] = useState(false);
@@ -187,7 +187,7 @@ function AdminDashboard() {
   const [purchaseSearchQuery, setPurchaseSearchQuery] = useState('');
   const [clientSearchQuery, setClientSearchQuery] = useState('');
   const [productSearchQuery, setProductSearchQuery] = useState('');
-  const [productDeptTab, setProductDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+  const [productDeptTab, setProductDeptTab] = useState<'ALL' | 'GST' | 'Expense'>('ALL');
   const [selectedClientForBills, setSelectedClientForBills] = useState<ClientData | null>(null);
   const [checkedInvoices, setCheckedInvoices] = useState<Record<string, boolean>>({});
 
@@ -211,7 +211,7 @@ function AdminDashboard() {
     month: new Date().toISOString().slice(0, 7),
     totalAmount: '',
     receivedAmount: '',
-    department: 'RE' as 'RE' | 'PHD',
+    department: 'GST' as 'GST' | 'Expense',
   });
   const [bulkClientSearch, setBulkClientSearch] = useState('');
   const [isBulkClientDropdownOpen, setIsBulkClientDropdownOpen] = useState(false);
@@ -252,7 +252,7 @@ function AdminDashboard() {
   // Searchable Client dropdown
   const [clientSearchTerm, setClientSearchTerm] = useState('');
   const [isClientDropdownOpen, setIsClientDropdownOpen] = useState(false);
-  const [billingDept, setBillingDept] = useState<'RE' | 'PHD'>('RE');
+  const [billingDept, setBillingDept] = useState<'GST' | 'Expense'>('GST');
 
   // Forms States
   const [clientForm, setClientForm] = useState({
@@ -273,7 +273,7 @@ function AdminDashboard() {
     sellingPrice: number | string;
     gstRate: number;
     unit: string;
-    productFrom: 'RE' | 'PHD';
+    productFrom: 'GST' | 'Expense';
     inventory: number | string;
   }>({
     name: '',
@@ -282,7 +282,7 @@ function AdminDashboard() {
     sellingPrice: '',
     gstRate: 18,
     unit: 'mtr',
-    productFrom: 'RE',
+    productFrom: 'GST',
     inventory: '',
   });
   const [productError, setProductError] = useState('');
@@ -298,7 +298,7 @@ function AdminDashboard() {
   const [paymentForm, setPaymentForm] = useState({
     amount: '',
     paymentType: 'Cash' as 'Cash' | 'Bank Transfer' | 'UPI',
-    department: 'RE' as 'RE' | 'PHD',
+    department: 'GST' as 'GST' | 'Expense',
     date: getTodayDateString(),
     summary: '',
     targetBillNumber: '',
@@ -313,7 +313,7 @@ function AdminDashboard() {
     amount: '',
     date: '',
     summary: '',
-    department: 'RE' as 'RE' | 'PHD',
+    department: 'GST' as 'GST' | 'Expense',
   });
   const [isSubmittingEditPayment, setIsSubmittingEditPayment] = useState(false);
 
@@ -455,8 +455,8 @@ function AdminDashboard() {
   const [purchaseVendorSearch, setPurchaseVendorSearch] = useState('');
   const [isPurchaseVendorDropdownOpen, setIsPurchaseVendorDropdownOpen] = useState(false);
   const [vendorSearchQuery, setVendorSearchQuery] = useState('');
-  const [purchaseDept, setPurchaseDept] = useState<'RE' | 'PHD'>('RE');
-  const [purchaseTableDept, setPurchaseTableDept] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+  const [purchaseDept, setPurchaseDept] = useState<'GST' | 'Expense'>('GST');
+  const [purchaseTableDept, setPurchaseTableDept] = useState<'ALL' | 'GST' | 'Expense'>('ALL');
 
   const addPurchaseItem = () => {
     setPurchaseItems(prev => [...prev, createEmptyPurchaseItem()]);
@@ -788,7 +788,7 @@ function AdminDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       setIsProductModalOpen(false);
-      setProductForm({ name: '', serialNumber: '', purchasePrice: 0, sellingPrice: 0, gstRate: 18, unit: 'mtr', productFrom: 'RE', inventory: 0 });
+      setProductForm({ name: '', serialNumber: '', purchasePrice: 0, sellingPrice: 0, gstRate: 18, unit: 'mtr', productFrom: 'GST', inventory: 0 });
       setProductError('');
     },
     onError: (err: any) => {
@@ -847,7 +847,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
       queryClient.invalidateQueries({ queryKey: ['ledgers'] });
       setPaymentSuccess('Payment recorded and allocated successfully!');
-      setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE', date: getTodayDateString(), summary: '', targetBillNumber: '' });
+      setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'GST' | 'Expense') : 'GST', date: getTodayDateString(), summary: '', targetBillNumber: '' });
       setPaymentError('');
       setTimeout(() => {
         setPaymentSuccess('');
@@ -887,7 +887,7 @@ function AdminDashboard() {
         month: new Date().toISOString().slice(0, 7),
         totalAmount: '',
         receivedAmount: '',
-        department: 'RE',
+        department: 'GST',
       });
       setBulkClientSearch('');
       setBulkFormError('');
@@ -1182,13 +1182,13 @@ function AdminDashboard() {
         }
       }
 
-      let dept: 'RE' | 'PHD' = 'RE';
+      let dept: 'GST' | 'Expense' = 'GST';
       if (mainSale.product?.productFrom) {
-        dept = mainSale.product.productFrom as 'RE' | 'PHD';
-      } else if (targetBillNumber?.includes('PHD')) {
-        dept = 'PHD';
-      } else if (targetBillNumber?.includes('RE')) {
-        dept = 'RE';
+        dept = mainSale.product.productFrom as 'GST' | 'Expense';
+      } else if (targetBillNumber?.includes('Expense')) {
+        dept = 'Expense';
+      } else if (targetBillNumber?.includes('GST')) {
+        dept = 'GST';
       }
 
       let totAmount = 0;
@@ -1243,7 +1243,7 @@ function AdminDashboard() {
       setSelectedDate(toYYYYMMDD(mainSale.date));
     }
     if (mainSale.product?.productFrom) {
-      setBillingDept(mainSale.product.productFrom as 'RE' | 'PHD');
+      setBillingDept(mainSale.product.productFrom as 'GST' | 'Expense');
     }
 
     const formattedItems = itemsList.map((s: any, idx: number) => {
@@ -1879,20 +1879,20 @@ function AdminDashboard() {
   // 1. Total inventory purchase price (Current available stock valuation at purchase price per department)
   const inventoryValuation = useMemo(() => {
     const rePrice = products
-      .filter((p) => p.productFrom === 'RE')
+      .filter((p) => p.productFrom === 'GST')
       .reduce((sum, p) => sum + ((p.inventory || 0) * (p.purchasePrice || 0)), 0);
 
     const phdPrice = products
-      .filter((p) => p.productFrom === 'PHD')
+      .filter((p) => p.productFrom === 'Expense')
       .reduce((sum, p) => sum + ((p.inventory || 0) * (p.purchasePrice || 0)), 0);
 
     const total = rePrice + phdPrice;
-    const activeVal = dashboardDeptTab === 'RE' ? rePrice : dashboardDeptTab === 'PHD' ? phdPrice : total;
+    const activeVal = dashboardDeptTab === 'GST' ? rePrice : dashboardDeptTab === 'Expense' ? phdPrice : total;
 
     return { total, rePrice, phdPrice, activeVal };
   }, [products, dashboardDeptTab]);
 
-  // Monthly aggregated financial logs calculation with RE / PHD department breakdowns
+  // Monthly aggregated financial logs calculation with GST / Expense department breakdowns
   const monthlyLogs = useMemo(() => {
     const monthsMap: Record<string, {
       key: string;
@@ -1903,18 +1903,18 @@ function AdminDashboard() {
       outstandingDues: number;
       monthRevenue: number;
       salesCount: number;
-      reSales: number;
-      phdSales: number;
+      gstSales: number;
+      expenseSales: number;
       reStockCost: number;
       phdStockCost: number;
       reProfit: number;
       phdProfit: number;
-      reDues: number;
-      phdDues: number;
+      gstDues: number;
+      expenseDues: number;
       reRevenue: number;
       phdRevenue: number;
-      reSalesCount: number;
-      phdSalesCount: number;
+      gstSalesCount: number;
+      expenseSalesCount: number;
     }> = {};
 
     const now = new Date();
@@ -1930,18 +1930,18 @@ function AdminDashboard() {
       outstandingDues: 0,
       monthRevenue: 0,
       salesCount: 0,
-      reSales: 0,
-      phdSales: 0,
+      gstSales: 0,
+      expenseSales: 0,
       reStockCost: 0,
       phdStockCost: 0,
       reProfit: 0,
       phdProfit: 0,
-      reDues: 0,
-      phdDues: 0,
+      gstDues: 0,
+      expenseDues: 0,
       reRevenue: 0,
       phdRevenue: 0,
-      reSalesCount: 0,
-      phdSalesCount: 0,
+      gstSalesCount: 0,
+      expenseSalesCount: 0,
     };
 
     salesHistoryList.forEach((s) => {
@@ -1960,18 +1960,18 @@ function AdminDashboard() {
           outstandingDues: 0,
           monthRevenue: 0,
           salesCount: 0,
-          reSales: 0,
-          phdSales: 0,
+          gstSales: 0,
+          expenseSales: 0,
           reStockCost: 0,
           phdStockCost: 0,
           reProfit: 0,
           phdProfit: 0,
-          reDues: 0,
-          phdDues: 0,
+          gstDues: 0,
+          expenseDues: 0,
           reRevenue: 0,
           phdRevenue: 0,
-          reSalesCount: 0,
-          phdSalesCount: 0,
+          gstSalesCount: 0,
+          expenseSalesCount: 0,
         };
       }
 
@@ -1982,8 +1982,8 @@ function AdminDashboard() {
       const uncollected = !s.isPaid ? Math.max(0, saleTotal - (s.receivedAmount || 0)) : 0;
       const received = s.isPaid ? saleTotal : (s.receivedAmount || 0);
 
-      const isRE = s.product?.productFrom === 'RE';
-      const isPHD = s.product?.productFrom === 'PHD';
+      const isGST = s.product?.productFrom === 'GST';
+      const isExpense = s.product?.productFrom === 'Expense';
 
       monthsMap[key].totalSales += saleTotal;
       monthsMap[key].soldStockCost += stockCost;
@@ -1992,20 +1992,20 @@ function AdminDashboard() {
       monthsMap[key].monthRevenue += received;
       monthsMap[key].salesCount += 1;
 
-      if (isRE) {
-        monthsMap[key].reSales += saleTotal;
+      if (isGST) {
+        monthsMap[key].gstSales += saleTotal;
         monthsMap[key].reStockCost += stockCost;
         monthsMap[key].reProfit += profit;
-        monthsMap[key].reDues += uncollected;
+        monthsMap[key].gstDues += uncollected;
         monthsMap[key].reRevenue += received;
-        monthsMap[key].reSalesCount += 1;
-      } else if (isPHD) {
-        monthsMap[key].phdSales += saleTotal;
+        monthsMap[key].gstSalesCount += 1;
+      } else if (isExpense) {
+        monthsMap[key].expenseSales += saleTotal;
         monthsMap[key].phdStockCost += stockCost;
         monthsMap[key].phdProfit += profit;
-        monthsMap[key].phdDues += uncollected;
+        monthsMap[key].expenseDues += uncollected;
         monthsMap[key].phdRevenue += received;
-        monthsMap[key].phdSalesCount += 1;
+        monthsMap[key].expenseSalesCount += 1;
       }
     });
 
@@ -2024,40 +2024,40 @@ function AdminDashboard() {
       outstandingDues: 0,
       monthRevenue: 0,
       salesCount: 0,
-      reSales: 0,
-      phdSales: 0,
+      gstSales: 0,
+      expenseSales: 0,
       reStockCost: 0,
       phdStockCost: 0,
       reProfit: 0,
       phdProfit: 0,
-      reDues: 0,
-      phdDues: 0,
+      gstDues: 0,
+      expenseDues: 0,
       reRevenue: 0,
       phdRevenue: 0,
-      reSalesCount: 0,
-      phdSalesCount: 0,
+      gstSalesCount: 0,
+      expenseSalesCount: 0,
     };
 
-    if (dashboardDeptTab === 'RE') {
+    if (dashboardDeptTab === 'GST') {
       return {
         ...baseLog,
-        totalSales: baseLog.reSales,
+        totalSales: baseLog.gstSales,
         soldStockCost: baseLog.reStockCost,
         monthProfit: baseLog.reProfit,
-        outstandingDues: baseLog.reDues,
+        outstandingDues: baseLog.gstDues,
         monthRevenue: baseLog.reRevenue,
-        salesCount: baseLog.reSalesCount,
+        salesCount: baseLog.gstSalesCount,
       };
     }
-    if (dashboardDeptTab === 'PHD') {
+    if (dashboardDeptTab === 'Expense') {
       return {
         ...baseLog,
-        totalSales: baseLog.phdSales,
+        totalSales: baseLog.expenseSales,
         soldStockCost: baseLog.phdStockCost,
         monthProfit: baseLog.phdProfit,
-        outstandingDues: baseLog.phdDues,
+        outstandingDues: baseLog.expenseDues,
         monthRevenue: baseLog.phdRevenue,
-        salesCount: baseLog.phdSalesCount,
+        salesCount: baseLog.expenseSalesCount,
       };
     }
 
@@ -2625,25 +2625,25 @@ function AdminDashboard() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDashboardDeptTab('RE')}
+                  onClick={() => setDashboardDeptTab('GST')}
                   className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    dashboardDeptTab === 'RE'
+                    dashboardDeptTab === 'GST'
                       ? 'bg-indigo-600 text-white shadow-sm'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
-                  RE Dept
+                  GST
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDashboardDeptTab('PHD')}
+                  onClick={() => setDashboardDeptTab('Expense')}
                   className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    dashboardDeptTab === 'PHD'
+                    dashboardDeptTab === 'Expense'
                       ? 'bg-amber-600 text-white shadow-sm'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
-                  PHD Dept
+                  Expense
                 </button>
               </div>
 
@@ -2657,7 +2657,7 @@ function AdminDashboard() {
                 >
                   {monthlyLogs.map((log) => (
                     <option key={log.key} value={log.key}>
-                      {log.label} ({dashboardDeptTab === 'RE' ? log.reSalesCount : dashboardDeptTab === 'PHD' ? log.phdSalesCount : log.salesCount} bills)
+                      {log.label} ({dashboardDeptTab === 'GST' ? log.gstSalesCount : dashboardDeptTab === 'Expense' ? log.expenseSalesCount : log.salesCount} bills)
                     </option>
                   ))}
                 </select>
@@ -2667,14 +2667,14 @@ function AdminDashboard() {
 
           {/* Department Performance Overview Banner */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* RE Dept Card */}
-            <div className={`p-4 rounded-2xl border transition-all ${dashboardDeptTab === 'RE' ? 'bg-indigo-50/60 border-indigo-300 shadow-sm' : 'bg-white border-zinc-200/80'}`}>
+            {/* GST Card */}
+            <div className={`p-4 rounded-2xl border transition-all ${dashboardDeptTab === 'GST' ? 'bg-indigo-50/60 border-indigo-300 shadow-sm' : 'bg-white border-zinc-200/80'}`}>
               <div className="flex justify-between items-center mb-3">
                 <div className="flex items-center space-x-2">
                   <span className="w-3 h-3 rounded-full bg-indigo-600"></span>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-indigo-950">RE Department Financials</h4>
+                  <h4 className="text-xs font-black uppercase tracking-wider text-indigo-950">GST Department Financials</h4>
                 </div>
-                <span className="text-[10px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-md">RE</span>
+                <span className="text-[10px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-md">GST</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
@@ -2683,7 +2683,7 @@ function AdminDashboard() {
                 </div>
                 <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
                   <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Sales</span>
-                  <span className="font-mono font-bold text-sky-700">₹{selectedMonthData.reSales.toFixed(2)}</span>
+                  <span className="font-mono font-bold text-sky-700">₹{selectedMonthData.gstSales.toFixed(2)}</span>
                 </div>
                 <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
                   <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Profit</span>
@@ -2691,19 +2691,19 @@ function AdminDashboard() {
                 </div>
                 <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
                   <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Dues</span>
-                  <span className="font-mono font-bold text-rose-700">₹{selectedMonthData.reDues.toFixed(2)}</span>
+                  <span className="font-mono font-bold text-rose-700">₹{selectedMonthData.gstDues.toFixed(2)}</span>
                 </div>
               </div>
             </div>
 
-            {/* PHD Dept Card */}
-            <div className={`p-4 rounded-2xl border transition-all ${dashboardDeptTab === 'PHD' ? 'bg-amber-50/60 border-amber-300 shadow-sm' : 'bg-white border-zinc-200/80'}`}>
+            {/* Expense Card */}
+            <div className={`p-4 rounded-2xl border transition-all ${dashboardDeptTab === 'Expense' ? 'bg-amber-50/60 border-amber-300 shadow-sm' : 'bg-white border-zinc-200/80'}`}>
               <div className="flex justify-between items-center mb-3">
                 <div className="flex items-center space-x-2">
                   <span className="w-3 h-3 rounded-full bg-amber-500"></span>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-amber-950">PHD Department Financials</h4>
+                  <h4 className="text-xs font-black uppercase tracking-wider text-amber-950">Expense Department Financials</h4>
                 </div>
-                <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">PHD</span>
+                <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">Expense</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
@@ -2712,7 +2712,7 @@ function AdminDashboard() {
                 </div>
                 <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
                   <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Sales</span>
-                  <span className="font-mono font-bold text-sky-700">₹{selectedMonthData.phdSales.toFixed(2)}</span>
+                  <span className="font-mono font-bold text-sky-700">₹{selectedMonthData.expenseSales.toFixed(2)}</span>
                 </div>
                 <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
                   <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Profit</span>
@@ -2720,7 +2720,7 @@ function AdminDashboard() {
                 </div>
                 <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
                   <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Dues</span>
-                  <span className="font-mono font-bold text-rose-700">₹{selectedMonthData.phdDues.toFixed(2)}</span>
+                  <span className="font-mono font-bold text-rose-700">₹{selectedMonthData.expenseDues.toFixed(2)}</span>
                 </div>
               </div>
             </div>
@@ -2733,8 +2733,8 @@ function AdminDashboard() {
               <span className="text-xl font-black text-blue-600 font-mono block">₹{inventoryValuation.activeVal.toFixed(2)}</span>
               {dashboardDeptTab === 'ALL' && (
                 <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-indigo-600">RE: ₹{inventoryValuation.rePrice.toFixed(0)}</span>
-                  <span className="text-amber-600">PHD: ₹{inventoryValuation.phdPrice.toFixed(0)}</span>
+                  <span className="text-indigo-600">GST: ₹{inventoryValuation.rePrice.toFixed(0)}</span>
+                  <span className="text-amber-600">Expense: ₹{inventoryValuation.phdPrice.toFixed(0)}</span>
                 </div>
               )}
             </div>
@@ -2743,8 +2743,8 @@ function AdminDashboard() {
               <span className="text-xl font-black text-sky-600 font-mono block">₹{selectedMonthData.totalSales.toFixed(2)}</span>
               {dashboardDeptTab === 'ALL' && (
                 <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-indigo-600">RE: ₹{selectedMonthData.reSales.toFixed(0)}</span>
-                  <span className="text-amber-600">PHD: ₹{selectedMonthData.phdSales.toFixed(0)}</span>
+                  <span className="text-indigo-600">GST: ₹{selectedMonthData.gstSales.toFixed(0)}</span>
+                  <span className="text-amber-600">Expense: ₹{selectedMonthData.expenseSales.toFixed(0)}</span>
                 </div>
               )}
             </div>
@@ -2753,8 +2753,8 @@ function AdminDashboard() {
               <span className="text-xl font-black text-amber-600 font-mono block">₹{selectedMonthData.soldStockCost.toFixed(2)}</span>
               {dashboardDeptTab === 'ALL' && (
                 <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-indigo-600">RE: ₹{selectedMonthData.reStockCost.toFixed(0)}</span>
-                  <span className="text-amber-600">PHD: ₹{selectedMonthData.phdStockCost.toFixed(0)}</span>
+                  <span className="text-indigo-600">GST: ₹{selectedMonthData.reStockCost.toFixed(0)}</span>
+                  <span className="text-amber-600">Expense: ₹{selectedMonthData.phdStockCost.toFixed(0)}</span>
                 </div>
               )}
             </div>
@@ -2763,8 +2763,8 @@ function AdminDashboard() {
               <span className="text-xl font-black text-indigo-600 font-mono block">₹{selectedMonthData.monthProfit.toFixed(2)}</span>
               {dashboardDeptTab === 'ALL' && (
                 <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-indigo-600">RE: ₹{selectedMonthData.reProfit.toFixed(0)}</span>
-                  <span className="text-amber-600">PHD: ₹{selectedMonthData.phdProfit.toFixed(0)}</span>
+                  <span className="text-indigo-600">GST: ₹{selectedMonthData.reProfit.toFixed(0)}</span>
+                  <span className="text-amber-600">Expense: ₹{selectedMonthData.phdProfit.toFixed(0)}</span>
                 </div>
               )}
             </div>
@@ -2773,8 +2773,8 @@ function AdminDashboard() {
               <span className="text-xl font-black text-rose-600 font-mono block">₹{selectedMonthData.outstandingDues.toFixed(2)}</span>
               {dashboardDeptTab === 'ALL' && (
                 <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-indigo-600">RE: ₹{selectedMonthData.reDues.toFixed(0)}</span>
-                  <span className="text-amber-600">PHD: ₹{selectedMonthData.phdDues.toFixed(0)}</span>
+                  <span className="text-indigo-600">GST: ₹{selectedMonthData.gstDues.toFixed(0)}</span>
+                  <span className="text-amber-600">Expense: ₹{selectedMonthData.expenseDues.toFixed(0)}</span>
                 </div>
               )}
             </div>
@@ -2783,8 +2783,8 @@ function AdminDashboard() {
               <span className="text-xl font-black text-emerald-600 font-mono block">₹{selectedMonthData.monthRevenue.toFixed(2)}</span>
               {dashboardDeptTab === 'ALL' && (
                 <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-indigo-600">RE: ₹{selectedMonthData.reRevenue.toFixed(0)}</span>
-                  <span className="text-amber-600">PHD: ₹{selectedMonthData.phdRevenue.toFixed(0)}</span>
+                  <span className="text-indigo-600">GST: ₹{selectedMonthData.reRevenue.toFixed(0)}</span>
+                  <span className="text-amber-600">Expense: ₹{selectedMonthData.phdRevenue.toFixed(0)}</span>
                 </div>
               )}
             </div>
@@ -2799,7 +2799,7 @@ function AdminDashboard() {
                   <p className="text-xs text-zinc-400 mt-1">Largest pending receivables and debt accounts currently open.</p>
                 </div>
                 {dashboardDeptTab !== 'ALL' && (
-                  <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase ${dashboardDeptTab === 'RE' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+                  <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase ${dashboardDeptTab === 'GST' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
                     {dashboardDeptTab} Dept
                   </span>
                 )}
@@ -2812,15 +2812,15 @@ function AdminDashboard() {
                       .filter((s) => s.clientId === c.id && !s.isPaid && (dashboardDeptTab === 'ALL' || s.product?.productFrom === dashboardDeptTab))
                       .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0);
 
-                    const reDue = salesHistoryList
-                      .filter((s) => s.clientId === c.id && !s.isPaid && s.product?.productFrom === 'RE')
+                    const gstDue = salesHistoryList
+                      .filter((s) => s.clientId === c.id && !s.isPaid && s.product?.productFrom === 'GST')
                       .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0);
 
-                    const phdDue = salesHistoryList
-                      .filter((s) => s.clientId === c.id && !s.isPaid && s.product?.productFrom === 'PHD')
+                    const expenseDue = salesHistoryList
+                      .filter((s) => s.clientId === c.id && !s.isPaid && s.product?.productFrom === 'Expense')
                       .reduce((sum, s) => sum + (s.amount + s.extraCharges - (s.receivedAmount || 0)), 0);
 
-                    return { name: c.name, due, reDue, phdDue };
+                    return { name: c.name, due, gstDue, expenseDue };
                   })
                   .filter((c) => c.due > 0)
                   .sort((a, b) => b.due - a.due)
@@ -2841,8 +2841,8 @@ function AdminDashboard() {
                           <div className="flex items-center space-x-2">
                             {dashboardDeptTab === 'ALL' && (
                               <div className="flex space-x-1.5 text-[9px] font-mono">
-                                {c.reDue > 0 && <span className="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded">RE: ₹{c.reDue.toFixed(0)}</span>}
-                                {c.phdDue > 0 && <span className="bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded">PHD: ₹{c.phdDue.toFixed(0)}</span>}
+                                {c.gstDue > 0 && <span className="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded">GST: ₹{c.gstDue.toFixed(0)}</span>}
+                                {c.expenseDue > 0 && <span className="bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded">Expense: ₹{c.expenseDue.toFixed(0)}</span>}
                               </div>
                             )}
                             <span className="text-rose-600 font-mono">₹{c.due.toFixed(2)}</span>
@@ -2866,7 +2866,7 @@ function AdminDashboard() {
                   <p className="text-xs text-zinc-400 mt-1">Pending payments logs exceeding credit limits or standard terms.</p>
                 </div>
                 {dashboardDeptTab !== 'ALL' && (
-                  <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase ${dashboardDeptTab === 'RE' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+                  <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase ${dashboardDeptTab === 'GST' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
                     {dashboardDeptTab} Dept
                   </span>
                 )}
@@ -2887,12 +2887,12 @@ function AdminDashboard() {
                     const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
                     const limitDays = sale.client?.maxDueDays || 30;
                     const days = Math.max(0, totalDays - limitDays);
-                    const dept = sale.product?.productFrom || 'RE';
+                    const dept = sale.product?.productFrom || 'GST';
                     return (
                       <div key={sale.id} className="flex justify-between items-center p-3.5 border border-zinc-150 rounded-xl">
                         <div>
                           <div className="text-xs font-bold text-zinc-800 flex items-center space-x-1.5">
-                            <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${dept === 'RE' ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' : 'bg-amber-50 text-amber-700 border border-amber-100'}`}>
+                            <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${dept === 'GST' ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' : 'bg-amber-50 text-amber-700 border border-amber-100'}`}>
                               {dept}
                             </span>
                             <span>#{sale.billNumber} &bull; {sale.client.name}</span>
@@ -2921,7 +2921,7 @@ function AdminDashboard() {
                 <p className="text-xs text-zinc-400 mt-0.5">Historical monthly breakdown of sales, inventory costs, profits, dues, and collected revenue.</p>
               </div>
               {dashboardDeptTab !== 'ALL' && (
-                <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-lg uppercase ${dashboardDeptTab === 'RE' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+                <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-lg uppercase ${dashboardDeptTab === 'GST' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
                   Filtered: {dashboardDeptTab} Department Only
                 </span>
               )}
@@ -2949,12 +2949,12 @@ function AdminDashboard() {
                   ) : (
                     monthlyLogs.map((log) => {
                       const isSelected = log.key === selectedMonthFilter;
-                      const displaySales = dashboardDeptTab === 'RE' ? log.reSales : dashboardDeptTab === 'PHD' ? log.phdSales : log.totalSales;
-                      const displayStockCost = dashboardDeptTab === 'RE' ? log.reStockCost : dashboardDeptTab === 'PHD' ? log.phdStockCost : log.soldStockCost;
-                      const displayProfit = dashboardDeptTab === 'RE' ? log.reProfit : dashboardDeptTab === 'PHD' ? log.phdProfit : log.monthProfit;
-                      const displayDues = dashboardDeptTab === 'RE' ? log.reDues : dashboardDeptTab === 'PHD' ? log.phdDues : log.outstandingDues;
-                      const displayRevenue = dashboardDeptTab === 'RE' ? log.reRevenue : dashboardDeptTab === 'PHD' ? log.phdRevenue : log.monthRevenue;
-                      const displayCount = dashboardDeptTab === 'RE' ? log.reSalesCount : dashboardDeptTab === 'PHD' ? log.phdSalesCount : log.salesCount;
+                      const displaySales = dashboardDeptTab === 'GST' ? log.gstSales : dashboardDeptTab === 'Expense' ? log.expenseSales : log.totalSales;
+                      const displayStockCost = dashboardDeptTab === 'GST' ? log.reStockCost : dashboardDeptTab === 'Expense' ? log.phdStockCost : log.soldStockCost;
+                      const displayProfit = dashboardDeptTab === 'GST' ? log.reProfit : dashboardDeptTab === 'Expense' ? log.phdProfit : log.monthProfit;
+                      const displayDues = dashboardDeptTab === 'GST' ? log.gstDues : dashboardDeptTab === 'Expense' ? log.expenseDues : log.outstandingDues;
+                      const displayRevenue = dashboardDeptTab === 'GST' ? log.reRevenue : dashboardDeptTab === 'Expense' ? log.phdRevenue : log.monthRevenue;
+                      const displayCount = dashboardDeptTab === 'GST' ? log.gstSalesCount : dashboardDeptTab === 'Expense' ? log.expenseSalesCount : log.salesCount;
 
                       return (
                         <tr
@@ -2972,11 +2972,11 @@ function AdminDashboard() {
                           <td className="py-3.5 px-4 text-zinc-600 font-mono">{displayCount} bills</td>
                           <td className="py-3.5 px-4 text-sky-600 font-bold font-mono">
                             <div>₹{displaySales.toFixed(2)}</div>
-                            {dashboardDeptTab === 'ALL' && (log.reSales > 0 || log.phdSales > 0) && (
+                            {dashboardDeptTab === 'ALL' && (log.gstSales > 0 || log.expenseSales > 0) && (
                               <div className="text-[9px] font-normal text-zinc-400 space-x-1 font-sans">
-                                <span>RE: ₹{log.reSales.toFixed(0)}</span>
+                                <span>GST: ₹{log.gstSales.toFixed(0)}</span>
                                 <span>&bull;</span>
-                                <span>PHD: ₹{log.phdSales.toFixed(0)}</span>
+                                <span>Expense: ₹{log.expenseSales.toFixed(0)}</span>
                               </div>
                             )}
                           </td>
@@ -3050,25 +3050,25 @@ function AdminDashboard() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSalesDeptTab('RE')}
+                  onClick={() => setSalesDeptTab('GST')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                    salesDeptTab === 'RE'
+                    salesDeptTab === 'GST'
                       ? 'bg-zinc-950 text-white shadow-xs'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
-                  RE
+                  GST
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSalesDeptTab('PHD')}
+                  onClick={() => setSalesDeptTab('Expense')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                    salesDeptTab === 'PHD'
+                    salesDeptTab === 'Expense'
                       ? 'bg-zinc-950 text-white shadow-xs'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
-                  PHD
+                  Expense
                 </button>
               </div>
 
@@ -3147,7 +3147,7 @@ function AdminDashboard() {
                     setBillNumber('');
                     setBillExtraCharges(0);
                     setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
-                    setBillingDept('RE');
+                    setBillingDept('GST');
                     setBillingError('');
                     setIsDailyEntryModalOpen(true);
                   }}
@@ -3401,11 +3401,11 @@ function AdminDashboard() {
                         const dueSales = clientSales.filter(
                           (s) => !s.isPaid && Math.round((s.amount + s.extraCharges) - (s.receivedAmount || 0)) > 0
                         );
-                        const reDue = dueSales.filter((s) => s.product?.productFrom === 'RE').reduce(
+                        const gstDue = dueSales.filter((s) => s.product?.productFrom === 'GST').reduce(
                           (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
                           0
                         );
-                        const phdDue = dueSales.filter((s) => s.product?.productFrom === 'PHD').reduce(
+                        const expenseDue = dueSales.filter((s) => s.product?.productFrom === 'Expense').reduce(
                           (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
                           0
                         );
@@ -3419,7 +3419,7 @@ function AdminDashboard() {
                           const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
                           return totalDays > limitDays;
                         });
-                        return { client, pendingCount, reDue, phdDue, totalDue, hasOverdue };
+                        return { client, pendingCount, gstDue, expenseDue, totalDue, hasOverdue };
                       }).filter((cs) => cs.client.name.toLowerCase().includes(billSearchQuery.toLowerCase()))
                         .sort((a, b) => b.totalDue - a.totalDue);
 
@@ -3464,8 +3464,8 @@ function AdminDashboard() {
                         <tr>
                           <th className="px-3 py-2 text-left">Customer Name</th>
                           <th className="px-3 py-2 text-center">Outstanding Bills</th>
-                          <th className="px-3 py-2 text-right">RE Dept Due</th>
-                          <th className="px-3 py-2 text-right">PHD Dept Due</th>
+                          <th className="px-3 py-2 text-right">GST Due</th>
+                          <th className="px-3 py-2 text-right">Expense Due</th>
                           <th className="px-3 py-2 text-right">Total Due Payment</th>
                           <th className="px-3 py-2 text-center">Allowed Terms Limit</th>
                           <th className="px-3 py-2 text-center">Credit Status</th>
@@ -3483,11 +3483,11 @@ function AdminDashboard() {
                             const dueSales = clientSales.filter(
                               (s) => !s.isPaid && Math.round((s.amount + s.extraCharges) - (s.receivedAmount || 0)) > 0
                             );
-                            const reDue = dueSales.filter((s) => s.product?.productFrom === 'RE').reduce(
+                            const gstDue = dueSales.filter((s) => s.product?.productFrom === 'GST').reduce(
                               (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
                               0
                             );
-                            const phdDue = dueSales.filter((s) => s.product?.productFrom === 'PHD').reduce(
+                            const expenseDue = dueSales.filter((s) => s.product?.productFrom === 'Expense').reduce(
                               (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
                               0
                             );
@@ -3503,7 +3503,7 @@ function AdminDashboard() {
                               return totalDays > limitDays;
                             });
 
-                            return { client, pendingCount, reDue, phdDue, totalDue, hasOverdue };
+                            return { client, pendingCount, gstDue, expenseDue, totalDue, hasOverdue };
                           });
 
                           const filteredSummary = clientBillsSummary.filter((cs) =>
@@ -3522,7 +3522,7 @@ function AdminDashboard() {
                             );
                           }
 
-                          return sortedSummary.map(({ client, pendingCount, reDue, phdDue, totalDue, hasOverdue }) => (
+                          return sortedSummary.map(({ client, pendingCount, gstDue, expenseDue, totalDue, hasOverdue }) => (
                             <tr key={client.id} className="hover:bg-zinc-50/10 transition-colors">
                               <td className="px-3 py-2 text-left">
                                 <button
@@ -3544,10 +3544,10 @@ function AdminDashboard() {
                                 </span>
                               </td>
                               <td className="px-3 py-2 text-right font-mono text-xs text-indigo-700 font-bold">
-                                {formatCurrency(reDue)}
+                                {formatCurrency(gstDue)}
                               </td>
                               <td className="px-3 py-2 text-right font-mono text-xs text-teal-700 font-bold">
-                                {formatCurrency(phdDue)}
+                                {formatCurrency(expenseDue)}
                               </td>
                               <td className="px-3 py-2 text-right font-bold font-mono text-xs text-zinc-900 font-bold">
                                 {formatCurrency(totalDue)}
@@ -3661,7 +3661,7 @@ function AdminDashboard() {
                             month: new Date().toISOString().slice(0, 7),
                             totalAmount: '',
                             receivedAmount: '',
-                            department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE',
+                            department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'GST' | 'Expense') : 'GST',
                           });
                           setBulkClientSearch(selectedClientForBills.name);
                         }
@@ -3675,7 +3675,7 @@ function AdminDashboard() {
 
                     <button
                       onClick={() => {
-                        setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE', date: getTodayDateString(), summary: '', targetBillNumber: '' });
+                        setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'GST' | 'Expense') : 'GST', date: getTodayDateString(), summary: '', targetBillNumber: '' });
                         setPaymentError('');
                         setPaymentSuccess('');
                         setIsPaymentModalOpen(true);
@@ -3703,7 +3703,7 @@ function AdminDashboard() {
                     
                     {/* Department Tabs */}
                     <div className="flex bg-zinc-100 p-1 rounded-xl items-center border border-zinc-200 shadow-inner">
-                      {['ALL', 'RE', 'PHD'].map((tab) => (
+                      {['ALL', 'GST', 'Expense'].map((tab) => (
                         <button
                           key={tab}
                           onClick={() => setLedgerDeptTab(tab as any)}
@@ -4082,7 +4082,7 @@ function AdminDashboard() {
                                         amount: String(item.amount),
                                         date: item.date ? toYYYYMMDD(item.date) : '',
                                         summary: item.summary || '',
-                                        department: item.department || 'RE',
+                                        department: item.department || 'GST',
                                       });
                                     }}
                                     className="p-1 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
@@ -4263,10 +4263,10 @@ function AdminDashboard() {
             <div className="p-6 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4 bg-zinc-50/20">
               <div>
                 <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Product specs catalog</h3>
-                <p className="text-xs text-zinc-400 mt-1">Manage price specs, shops (RE/PHD), and stock levels.</p>
+                <p className="text-xs text-zinc-400 mt-1">Manage price specs, shops (GST/Expense), and stock levels.</p>
               </div>
               <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-                {/* RE / PHD Product Catalog Tab Selector */}
+                {/* GST / Expense Product Catalog Tab Selector */}
                 <div className="flex bg-zinc-100 p-1 rounded-xl">
                   <button
                     type="button"
@@ -4281,25 +4281,25 @@ function AdminDashboard() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setProductDeptTab('RE')}
+                    onClick={() => setProductDeptTab('GST')}
                     className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      productDeptTab === 'RE'
+                      productDeptTab === 'GST'
                         ? 'bg-zinc-950 text-white shadow-sm'
                         : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                     }`}
                   >
-                    RE
+                    GST
                   </button>
                   <button
                     type="button"
-                    onClick={() => setProductDeptTab('PHD')}
+                    onClick={() => setProductDeptTab('Expense')}
                     className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      productDeptTab === 'PHD'
+                      productDeptTab === 'Expense'
                         ? 'bg-zinc-950 text-white shadow-sm'
                         : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                     }`}
                   >
-                    PHD
+                    Expense
                   </button>
                 </div>
 
@@ -4341,7 +4341,7 @@ function AdminDashboard() {
                 <button
                   onClick={() => {
                     setEditingProduct(null);
-                    setProductForm({ name: '', serialNumber: '', purchasePrice: '', sellingPrice: '', gstRate: 18, unit: 'mtr', productFrom: 'RE', inventory: '' });
+                    setProductForm({ name: '', serialNumber: '', purchasePrice: '', sellingPrice: '', gstRate: 18, unit: 'mtr', productFrom: 'GST', inventory: '' });
                     setProductError('');
                     setIsProductModalOpen(true);
                   }}
@@ -4405,7 +4405,7 @@ function AdminDashboard() {
                           <td className="px-3 py-2">
                             <span
                               className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
-                                prod.productFrom === 'RE'
+                                prod.productFrom === 'GST'
                                   ? 'bg-blue-100 text-blue-800 border-blue-200'
                                   : 'bg-emerald-100 text-emerald-800 border-emerald-200'
                               }`}
@@ -4428,7 +4428,7 @@ function AdminDashboard() {
                                     sellingPrice: prod.sellingPrice === 0 ? '' : prod.sellingPrice.toString(),
                                     gstRate: prod.gstRate || 18,
                                     unit: prod.unit || 'mtr',
-                                    productFrom: prod.productFrom || 'RE',
+                                    productFrom: prod.productFrom || 'GST',
                                     inventory: prod.inventory === 0 ? '' : prod.inventory.toString(),
                                   });
                                   setProductError('');
@@ -4597,35 +4597,35 @@ function AdminDashboard() {
                 </p>
               </div>
 
-              {/* RE / PHD Form Tab Selector */}
+              {/* GST / Expense Form Tab Selector */}
               <div className="flex bg-zinc-100 p-1 rounded-xl">
                 <button
                   type="button"
                   onClick={() => {
-                    setPurchaseDept('RE');
+                    setPurchaseDept('GST');
                     setPurchaseItems(prev => prev.map(item => ({ ...item, productId: '', productSearch: '' })));
                   }}
                   className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    purchaseDept === 'RE'
+                    purchaseDept === 'GST'
                       ? 'bg-zinc-950 text-white shadow-sm'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
-                  RE
+                  GST
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    setPurchaseDept('PHD');
+                    setPurchaseDept('Expense');
                     setPurchaseItems(prev => prev.map(item => ({ ...item, productId: '', productSearch: '' })));
                   }}
                   className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    purchaseDept === 'PHD'
+                    purchaseDept === 'Expense'
                       ? 'bg-zinc-950 text-white shadow-sm'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
-                  PHD
+                  Expense
                 </button>
               </div>
 
@@ -5212,7 +5212,7 @@ function AdminDashboard() {
                     />
                   </div>
 
-                  {/* RE / PHD Table Tab Selector */}
+                  {/* GST / Expense Table Tab Selector */}
                   <div className="flex bg-zinc-100 p-0.5 rounded-xl border border-zinc-200/60">
                     <button
                       type="button"
@@ -5227,25 +5227,25 @@ function AdminDashboard() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setPurchaseTableDept('RE')}
+                      onClick={() => setPurchaseTableDept('GST')}
                       className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                        purchaseTableDept === 'RE'
+                        purchaseTableDept === 'GST'
                           ? 'bg-zinc-950 text-white shadow-xs'
                           : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                       }`}
                     >
-                      RE
+                      GST
                     </button>
                     <button
                       type="button"
-                      onClick={() => setPurchaseTableDept('PHD')}
+                      onClick={() => setPurchaseTableDept('Expense')}
                       className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                        purchaseTableDept === 'PHD'
+                        purchaseTableDept === 'Expense'
                           ? 'bg-zinc-950 text-white shadow-xs'
                           : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                       }`}
                     >
-                      PHD
+                      Expense
                     </button>
                   </div>
 
@@ -6319,12 +6319,12 @@ function AdminDashboard() {
                   </label>
                   <select
                     value={productForm.productFrom}
-                    onChange={(e) => setProductForm({ ...productForm, productFrom: e.target.value as 'RE' | 'PHD' })}
+                    onChange={(e) => setProductForm({ ...productForm, productFrom: e.target.value as 'GST' | 'Expense' })}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
                     required
                   >
-                    <option value="RE">RE</option>
-                    <option value="PHD">PHD</option>
+                    <option value="GST">GST</option>
+                    <option value="Expense">Expense</option>
                   </select>
                 </div>
 
@@ -6352,7 +6352,7 @@ function AdminDashboard() {
                   type="text"
                   value={productForm.name}
                   onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
-                  placeholder="e.g. Copper Wire RE-80"
+                  placeholder="e.g. Copper Wire GST-80"
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
@@ -6615,25 +6615,25 @@ function AdminDashboard() {
                 <div className="flex bg-zinc-100 p-1 rounded-xl flex-1">
                   <button
                     type="button"
-                    onClick={() => setPaymentForm({ ...paymentForm, department: 'RE' })}
+                    onClick={() => setPaymentForm({ ...paymentForm, department: 'GST' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      paymentForm.department === 'RE'
+                      paymentForm.department === 'GST'
                         ? 'bg-zinc-900 text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
-                    RE
+                    GST
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPaymentForm({ ...paymentForm, department: 'PHD' })}
+                    onClick={() => setPaymentForm({ ...paymentForm, department: 'Expense' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      paymentForm.department === 'PHD'
+                      paymentForm.department === 'Expense'
                         ? 'bg-zinc-900 text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
-                    PHD
+                    Expense
                   </button>
                 </div>
               </div>
@@ -6828,30 +6828,30 @@ function AdminDashboard() {
                         <button
                           type="button"
                           onClick={() => {
-                            setBillingDept('RE');
+                            setBillingDept('GST');
                             setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
                           }}
                           className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                            billingDept === 'RE'
+                            billingDept === 'GST'
                               ? 'bg-zinc-900 text-white shadow-sm'
                               : 'text-zinc-700 hover:text-zinc-900'
                           }`}
                         >
-                          RE
+                          GST
                         </button>
                         <button
                           type="button"
                           onClick={() => {
-                            setBillingDept('PHD');
+                            setBillingDept('Expense');
                             setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
                           }}
                           className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                            billingDept === 'PHD'
+                            billingDept === 'Expense'
                               ? 'bg-zinc-900 text-white shadow-sm'
                               : 'text-zinc-700 hover:text-zinc-900'
                           }`}
                         >
-                          PHD
+                          Expense
                         </button>
                       </div>
                     </div>
@@ -7812,21 +7812,21 @@ function AdminDashboard() {
               <div className="flex bg-zinc-100 p-1 rounded-xl">
                 <button
                   type="button"
-                  onClick={() => setPurchaseDept('RE')}
+                  onClick={() => setPurchaseDept('GST')}
                   className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    purchaseDept === 'RE' ? 'bg-zinc-950 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+                    purchaseDept === 'GST' ? 'bg-zinc-950 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
-                  RE Department
+                  GST Department
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPurchaseDept('PHD')}
+                  onClick={() => setPurchaseDept('Expense')}
                   className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    purchaseDept === 'PHD' ? 'bg-zinc-950 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+                    purchaseDept === 'Expense' ? 'bg-zinc-950 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
-                  PHD Department
+                  Expense Department
                 </button>
               </div>
 
@@ -8246,7 +8246,7 @@ function AdminDashboard() {
                     month: new Date().toISOString().slice(0, 7),
                     totalAmount: '',
                     receivedAmount: '',
-                    department: 'RE',
+                    department: 'GST',
                   });
                   setBulkClientSearch('');
                   setBulkFormError('');
@@ -8309,7 +8309,7 @@ function AdminDashboard() {
                 )}
               </div>
 
-              {/* Month of Sale & RE/PHD Company */}
+              {/* Month of Sale & GST/Expense */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
@@ -8326,16 +8326,16 @@ function AdminDashboard() {
 
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Company (RE / PHD)
+                    Company (GST / Expense)
                   </label>
                   <select
                     value={bulkForm.department}
-                    onChange={(e) => setBulkForm({ ...bulkForm, department: e.target.value as 'RE' | 'PHD' })}
+                    onChange={(e) => setBulkForm({ ...bulkForm, department: e.target.value as 'GST' | 'Expense' })}
                     className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors cursor-pointer"
                     required
                   >
-                    <option value="RE">RE Company</option>
-                    <option value="PHD">PHD Company</option>
+                    <option value="GST">GST</option>
+                    <option value="Expense">Expense</option>
                   </select>
                 </div>
               </div>
@@ -8385,7 +8385,7 @@ function AdminDashboard() {
                       month: new Date().toISOString().slice(0, 7),
                       totalAmount: '',
                       receivedAmount: '',
-                      department: 'RE',
+                      department: 'GST',
                     });
                     setBulkClientSearch('');
                     setBulkFormError('');
@@ -8464,25 +8464,25 @@ function AdminDashboard() {
                 <div className="flex bg-zinc-100 p-1 rounded-xl">
                   <button
                     type="button"
-                    onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'RE' })}
+                    onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'GST' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      editPaymentForm.department === 'RE'
+                      editPaymentForm.department === 'GST'
                         ? 'bg-zinc-900 text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
-                    RE
+                    GST
                   </button>
                   <button
                     type="button"
-                    onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'PHD' })}
+                    onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'Expense' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      editPaymentForm.department === 'PHD'
+                      editPaymentForm.department === 'Expense'
                         ? 'bg-zinc-900 text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
-                    PHD
+                    Expense
                   </button>
                 </div>
               </div>
@@ -8536,7 +8536,7 @@ function AdminDashboard() {
         }}
         clients={clients || []}
         products={products || []}
-        defaultDept={salesDeptTab !== 'ALL' ? salesDeptTab : 'RE'}
+        defaultDept={salesDeptTab !== 'ALL' ? salesDeptTab : 'GST'}
       />
 
       {/* Purchase Return (Credit Note) Modal */}
@@ -8553,7 +8553,7 @@ function AdminDashboard() {
         products={products || []}
         initialVendorId={selectedVendorForDetail?.id}
         purchases={purchases || []}
-        defaultDept={purchaseDept || 'RE'}
+        defaultDept={purchaseDept || 'GST'}
       />
     </DashboardShell>
   );

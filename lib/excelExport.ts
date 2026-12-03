@@ -93,8 +93,8 @@ export async function exportOverallDuesReportExcel(
     'Mobile Number': string;
     'Address': string;
     'Outstanding Bills': number | string;
-    'RE Dept. Due (₹)': number | string;
-    'PHD Dept. Due (₹)': number | string;
+    'GST Dept. Due (₹)': number | string;
+    'Expense Dept. Due (₹)': number | string;
     'Total Due Payment (₹)': number | string;
     'Allowed Terms Limit': string;
     'Credit Status': string;
@@ -130,8 +130,8 @@ export async function exportOverallDuesReportExcel(
     'Mobile Number',
     'Address',
     'Outstanding Bills',
-    'RE Dept. Due (₹)',
-    'PHD Dept. Due (₹)',
+    'GST Dept. Due (₹)',
+    'Expense Dept. Due (₹)',
     'Total Due Payment (₹)',
     'Allowed Terms Limit',
     'Credit Status',
@@ -155,8 +155,8 @@ export async function exportOverallDuesReportExcel(
       row['Mobile Number'],
       row['Address'],
       row['Outstanding Bills'],
-      row['RE Dept. Due (₹)'],
-      row['PHD Dept. Due (₹)'],
+      row['GST Dept. Due (₹)'],
+      row['Expense Dept. Due (₹)'],
       row['Total Due Payment (₹)'],
       row['Allowed Terms Limit'],
       row['Credit Status'],
@@ -217,8 +217,8 @@ export async function exportOverallDuesReportExcel(
       2: 16, // Mobile
       3: 28, // Address
       4: 16, // Outstanding Bills
-      5: 18, // RE Due
-      6: 18, // PHD Due
+      5: 18, // GST Due
+      6: 18, // Expense Due
       7: 20, // Total Due
       8: 18, // Terms Limit
       9: 14, // Status
@@ -788,8 +788,8 @@ export async function exportCustomerDuesToExcel(
   summaryList: Array<{
     client: any;
     pendingCount: number;
-    reDue: number;
-    phdDue: number;
+    gstDue: number;
+    expenseDue: number;
     totalDue: number;
     hasOverdue: boolean;
   }>,
@@ -836,8 +836,8 @@ export async function exportCustomerDuesToExcel(
     'Customer Name',
     'Mobile Number',
     'Outstanding Bills',
-    'RE Dept Due (₹)',
-    'PHD Dept Due (₹)',
+    'GST Dept Due (₹)',
+    'Expense Dept Due (₹)',
     'Total Due Payment (₹)',
     'Allowed Terms Limit',
     'Credit Status',
@@ -857,15 +857,15 @@ export async function exportCustomerDuesToExcel(
   headerRow.getCell(6).alignment = { vertical: 'middle', horizontal: 'right' };
   headerRow.getCell(7).alignment = { vertical: 'middle', horizontal: 'right' };
 
-  let totalReDueSum = 0;
-  let totalPhdDueSum = 0;
+  let totalGstDueSum = 0;
+  let totalExpenseDueSum = 0;
   let totalOverallDueSum = 0;
   let totalBillsCountSum = 0;
 
   // Data Rows
   summaryList.forEach((item, index) => {
-    totalReDueSum += item.reDue;
-    totalPhdDueSum += item.phdDue;
+    totalGstDueSum += item.gstDue;
+    totalExpenseDueSum += item.expenseDue;
     totalOverallDueSum += item.totalDue;
     totalBillsCountSum += item.pendingCount;
 
@@ -876,8 +876,8 @@ export async function exportCustomerDuesToExcel(
       item.client.name,
       item.client.mobileNumber || '-',
       item.pendingCount,
-      item.reDue,
-      item.phdDue,
+      item.gstDue,
+      item.expenseDue,
       item.totalDue,
       `${item.client.maxDueDays || 30} Days`,
       statusStr,
@@ -926,8 +926,8 @@ export async function exportCustomerDuesToExcel(
     'TOTAL OVERALL DUES',
     '',
     totalBillsCountSum,
-    totalReDueSum,
-    totalPhdDueSum,
+    totalGstDueSum,
+    totalExpenseDueSum,
     totalOverallDueSum,
     '',
     '',
@@ -1013,7 +1013,7 @@ export async function exportProductsToExcel(
   titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
 
   // Subtitle Metadata
-  const shopStr = departmentFilter === 'ALL' ? 'ALL SHOPS (RE & PHD)' : `${departmentFilter} SHOP`;
+  const shopStr = departmentFilter === 'ALL' ? 'ALL SHOPS (GST & Expense)' : `${departmentFilter} SHOP`;
   const subRow = worksheet.addRow([
     `SHOP / DEPARTMENT: ${shopStr}  |  Total Products: ${products.length}  |  Generated On: ${new Date().toLocaleString('en-IN')}`,
   ]);

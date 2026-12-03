@@ -19,7 +19,7 @@ interface PurchaseReturnModalProps {
   vendors: any[];
   products: any[];
   initialVendorId?: string | number | null;
-  defaultDept?: 'RE' | 'PHD';
+  defaultDept?: 'GST' | 'Expense';
   purchases?: any[];
 }
 
@@ -30,10 +30,10 @@ export default function PurchaseReturnModal({
   vendors = [],
   products = [],
   initialVendorId = null,
-  defaultDept = 'RE',
+  defaultDept = 'GST',
   purchases = [],
 }: PurchaseReturnModalProps) {
-  const [returnDept, setReturnDept] = useState<'RE' | 'PHD'>(defaultDept);
+  const [returnDept, setReturnDept] = useState<'GST' | 'Expense'>(defaultDept);
   const [selectedDate, setSelectedDate] = useState<string>(getTodayDateString());
   const [vendorId, setVendorId] = useState<string>('');
   const [vendorSearchTerm, setVendorSearchTerm] = useState<string>('');
@@ -300,26 +300,26 @@ export default function PurchaseReturnModal({
                 <button
                   type="button"
                   onClick={() => {
-                    setReturnDept('RE');
+                    setReturnDept('GST');
                     setReturnItems((prev) => prev.map((item) => ({ ...item, productId: '' })));
                   }}
                   className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    returnDept === 'RE' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
+                    returnDept === 'GST' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
-                  RE
+                  GST
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    setReturnDept('PHD');
+                    setReturnDept('Expense');
                     setReturnItems((prev) => prev.map((item) => ({ ...item, productId: '' })));
                   }}
                   className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    returnDept === 'PHD' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
+                    returnDept === 'Expense' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
-                  PHD
+                  Expense
                 </button>
               </div>
             </div>

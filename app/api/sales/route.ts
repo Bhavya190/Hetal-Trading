@@ -24,12 +24,12 @@ export async function GET(req: NextRequest) {
     }
     const startDateParam = searchParams.get('startDate');
     const endDateParam = searchParams.get('endDate');
-    const departmentParam = searchParams.get('department'); // RE or PHD
+    const departmentParam = searchParams.get('department'); // GST or Expense
 
     const filter: any = {};
 
     // Filter by department (matches product source)
-    if (departmentParam === 'RE' || departmentParam === 'PHD') {
+    if (departmentParam === 'GST' || departmentParam === 'Expense') {
       filter.product = {
         productFrom: departmentParam,
       };

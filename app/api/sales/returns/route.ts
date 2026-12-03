@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
 
     const filter: any = {};
 
-    if (departmentParam === 'RE' || departmentParam === 'PHD') {
+    if (departmentParam === 'GST' || departmentParam === 'Expense') {
       filter.department = departmentParam as Department;
     }
 
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
       returnBillNumber,
       originalBillNumber,
       clientId,
-      department = 'RE',
+      department = 'GST',
       date,
       items,
       extraCharges = 0,
@@ -236,7 +236,7 @@ export async function POST(req: NextRequest) {
           data: {
             type: 'CREDIT',
             clientId: Number(clientId),
-            department: (department === 'PHD' ? 'PHD' : 'RE') as Department,
+            department: (department === 'Expense' ? 'Expense' : 'GST') as Department,
             amount: grandTotal,
             date: returnDate,
             summary: ledgerSummary,
@@ -251,7 +251,7 @@ export async function POST(req: NextRequest) {
             originalBillNumber: originalBillNumber?.trim() || null,
             date: returnDate,
             clientId: Number(clientId),
-            department: (department === 'PHD' ? 'PHD' : 'RE') as Department,
+            department: (department === 'Expense' ? 'Expense' : 'GST') as Department,
             subtotal: Number(subtotal.toFixed(2)),
             extraCharges: Number(totalExtra.toFixed(2)),
             extraGstRate: Number(extraGstRate) || 18,

@@ -48,7 +48,7 @@ interface Product {
   sellingPrice: number;
   gstRate: number;
   unit: string;
-  productFrom: 'RE' | 'PHD';
+  productFrom: 'GST' | 'Expense';
   inventory: number;
 }
 
@@ -84,7 +84,7 @@ function AccountantDashboard() {
     return (parts[1] as 'dashboard' | 'daily-entry' | 'bills' | 'clients' | 'products' | 'ledgers') || 'dashboard';
   }, [pathname]);
   
-  const [billingDept, setBillingDept] = useState<'RE' | 'PHD'>('RE');
+  const [billingDept, setBillingDept] = useState<'GST' | 'Expense'>('GST');
   const [selectedDate, setSelectedDate] = useState(() => getTodayDateString());
   
   // Daily Entry & Edit Sale States
@@ -98,7 +98,7 @@ function AccountantDashboard() {
     month: new Date().toISOString().slice(0, 7),
     totalAmount: '',
     receivedAmount: '',
-    department: 'RE' as 'RE' | 'PHD',
+    department: 'GST' as 'GST' | 'Expense',
   });
   const [bulkClientSearch, setBulkClientSearch] = useState('');
   const [isBulkClientDropdownOpen, setIsBulkClientDropdownOpen] = useState(false);
@@ -186,9 +186,9 @@ interface GroupedSale {
   const [billSearchQuery, setBillSearchQuery] = useState('');
   const [billClientFilter, setBillClientFilter] = useState('');
   const [billStatusFilter, setBillStatusFilter] = useState('ALL'); // ALL, PAID, DUE
-  const [ledgerDeptTab, setLedgerDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+  const [ledgerDeptTab, setLedgerDeptTab] = useState<'ALL' | 'GST' | 'Expense'>('ALL');
   const [salesSearchQuery, setSalesSearchQuery] = useState('');
-  const [salesDeptTab, setSalesDeptTab] = useState<'ALL' | 'RE' | 'PHD'>('ALL');
+  const [salesDeptTab, setSalesDeptTab] = useState<'ALL' | 'GST' | 'Expense'>('ALL');
   const [salesTypeFilter, setSalesTypeFilter] = useState<'ALL' | 'SALES' | 'RETURNS'>('ALL');
   const [isSalesReturnModalOpen, setIsSalesReturnModalOpen] = useState(false);
   const [salesMonthFilter, setSalesMonthFilter] = useState<string>(() => {
@@ -208,7 +208,7 @@ interface GroupedSale {
     sellingPrice: number | string;
     gstRate: number;
     unit: string;
-    productFrom: 'RE' | 'PHD';
+    productFrom: 'GST' | 'Expense';
     inventory: number | string;
   }>({
     name: '',
@@ -217,7 +217,7 @@ interface GroupedSale {
     sellingPrice: '',
     gstRate: 18,
     unit: 'mtr',
-    productFrom: 'RE',
+    productFrom: 'GST',
     inventory: ''
   });
   const [productError, setProductError] = useState('');
@@ -239,7 +239,7 @@ interface GroupedSale {
   const [paymentForm, setPaymentForm] = useState({
     amount: '',
     paymentType: 'Cash' as 'Cash' | 'Bank Transfer' | 'UPI',
-    department: 'RE' as 'RE' | 'PHD',
+    department: 'GST' as 'GST' | 'Expense',
     date: getTodayDateString(),
     summary: '',
     targetBillNumber: '',
@@ -254,7 +254,7 @@ interface GroupedSale {
     amount: '',
     date: '',
     summary: '',
-    department: 'RE' as 'RE' | 'PHD',
+    department: 'GST' as 'GST' | 'Expense',
   });
   const [isSubmittingEditPayment, setIsSubmittingEditPayment] = useState(false);
 
@@ -455,7 +455,7 @@ interface GroupedSale {
         sellingPrice: 0,
         gstRate: 18,
         unit: 'mtr',
-        productFrom: 'RE',
+        productFrom: 'GST',
         inventory: 0
       });
       setProductError('');
@@ -533,7 +533,7 @@ interface GroupedSale {
       setPaymentForm({
         amount: '',
         paymentType: 'Cash',
-        department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE',
+        department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'GST' | 'Expense') : 'GST',
         date: getTodayDateString(),
         summary: '',
         targetBillNumber: '',
@@ -599,7 +599,7 @@ interface GroupedSale {
         month: new Date().toISOString().slice(0, 7),
         totalAmount: '',
         receivedAmount: '',
-        department: 'RE',
+        department: 'GST',
       });
       setBulkClientSearch('');
       setBulkFormError('');
@@ -728,13 +728,13 @@ interface GroupedSale {
         }
       }
 
-      let dept: 'RE' | 'PHD' = 'RE';
+      let dept: 'GST' | 'Expense' = 'GST';
       if (mainSale.product?.productFrom) {
-        dept = mainSale.product.productFrom as 'RE' | 'PHD';
-      } else if (targetBillNumber?.includes('PHD')) {
-        dept = 'PHD';
-      } else if (targetBillNumber?.includes('RE')) {
-        dept = 'RE';
+        dept = mainSale.product.productFrom as 'GST' | 'Expense';
+      } else if (targetBillNumber?.includes('Expense')) {
+        dept = 'Expense';
+      } else if (targetBillNumber?.includes('GST')) {
+        dept = 'GST';
       }
 
       let totAmount = 0;
@@ -789,7 +789,7 @@ interface GroupedSale {
       setSelectedDate(toYYYYMMDD(mainSale.date));
     }
     if (mainSale.product?.productFrom) {
-      setBillingDept(mainSale.product.productFrom as 'RE' | 'PHD');
+      setBillingDept(mainSale.product.productFrom as 'GST' | 'Expense');
     }
 
     const formattedItems = itemsList.map((s: any, idx: number) => {
@@ -1621,7 +1621,7 @@ interface GroupedSale {
       sellingPrice: prod.sellingPrice === 0 ? '' : prod.sellingPrice.toString(),
       gstRate: prod.gstRate || 18,
       unit: prod.unit || 'mtr',
-      productFrom: prod.productFrom || 'RE',
+      productFrom: prod.productFrom || 'GST',
       inventory: prod.inventory === 0 ? '' : prod.inventory.toString(),
     });
     setProductError('');
@@ -1732,19 +1732,19 @@ interface GroupedSale {
                 <div className="flex justify-between items-center border-b border-zinc-100 pb-3">
                   <div className="flex items-center space-x-2">
                     <span className="h-2 w-2 rounded-full bg-blue-500"></span>
-                    <span className="text-xs font-semibold text-zinc-700">RE Dept Sales logged</span>
+                    <span className="text-xs font-semibold text-zinc-700">GST Sales logged</span>
                   </div>
                   <span className="text-sm font-bold text-zinc-900 font-mono">
-                    {formatCurrency(salesHistoryList.filter(s => s.product?.productFrom === 'RE').reduce((sum, s) => sum + s.amount + s.extraCharges, 0))}
+                    {formatCurrency(salesHistoryList.filter(s => s.product?.productFrom === 'GST').reduce((sum, s) => sum + s.amount + s.extraCharges, 0))}
                   </span>
                 </div>
                 <div className="flex justify-between items-center pb-1">
                   <div className="flex items-center space-x-2">
                     <span className="h-2 w-2 rounded-full bg-violet-500"></span>
-                    <span className="text-xs font-semibold text-zinc-700">PHD Dept Sales logged</span>
+                    <span className="text-xs font-semibold text-zinc-700">Expense Sales logged</span>
                   </div>
                   <span className="text-sm font-bold text-zinc-900 font-mono">
-                    ₹{salesHistoryList.filter(s => s.product?.productFrom === 'PHD').reduce((sum, s) => sum + s.amount + s.extraCharges, 0).toFixed(2)}
+                    ₹{salesHistoryList.filter(s => s.product?.productFrom === 'Expense').reduce((sum, s) => sum + s.amount + s.extraCharges, 0).toFixed(2)}
                   </span>
                 </div>
               </div>
@@ -1817,25 +1817,25 @@ interface GroupedSale {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSalesDeptTab('RE')}
+                  onClick={() => setSalesDeptTab('GST')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                    salesDeptTab === 'RE'
+                    salesDeptTab === 'GST'
                       ? 'bg-zinc-950 text-white shadow-xs'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
-                  RE
+                  GST
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSalesDeptTab('PHD')}
+                  onClick={() => setSalesDeptTab('Expense')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                    salesDeptTab === 'PHD'
+                    salesDeptTab === 'Expense'
                       ? 'bg-zinc-950 text-white shadow-xs'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
-                  PHD
+                  Expense
                 </button>
               </div>
 
@@ -2172,30 +2172,30 @@ interface GroupedSale {
                             <button
                               type="button"
                               onClick={() => {
-                                setBillingDept('RE');
+                                setBillingDept('GST');
                                 setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
                               }}
                               className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                                billingDept === 'RE'
+                                billingDept === 'GST'
                                   ? 'bg-zinc-900 text-white shadow-sm'
                                   : 'text-zinc-700 hover:text-zinc-900'
                               }`}
                             >
-                              RE
+                              GST
                             </button>
                             <button
                               type="button"
                               onClick={() => {
-                                setBillingDept('PHD');
+                                setBillingDept('Expense');
                                 setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
                               }}
                               className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                                billingDept === 'PHD'
+                                billingDept === 'Expense'
                                   ? 'bg-zinc-900 text-white shadow-sm'
                                   : 'text-zinc-700 hover:text-zinc-900'
                               }`}
                             >
-                              PHD
+                              Expense
                             </button>
                           </div>
                         </div>
@@ -2628,11 +2628,11 @@ interface GroupedSale {
                         const dueSales = clientSales.filter(
                           (s) => !s.isPaid && Math.round((s.amount + s.extraCharges) - (s.receivedAmount || 0)) > 0
                         );
-                        const reDue = dueSales.filter((s) => s.product?.productFrom === 'RE').reduce(
+                        const gstDue = dueSales.filter((s) => s.product?.productFrom === 'GST').reduce(
                           (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
                           0
                         );
-                        const phdDue = dueSales.filter((s) => s.product?.productFrom === 'PHD').reduce(
+                        const expenseDue = dueSales.filter((s) => s.product?.productFrom === 'Expense').reduce(
                           (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
                           0
                         );
@@ -2646,7 +2646,7 @@ interface GroupedSale {
                           const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
                           return totalDays > limitDays;
                         });
-                        return { client, pendingCount, reDue, phdDue, totalDue, hasOverdue };
+                        return { client, pendingCount, gstDue, expenseDue, totalDue, hasOverdue };
                       }).filter((cs) => cs.client.name.toLowerCase().includes(billSearchQuery.toLowerCase()))
                         .sort((a, b) => b.totalDue - a.totalDue);
 
@@ -2670,8 +2670,8 @@ interface GroupedSale {
                         <tr>
                           <th className="px-3 py-2 text-left">Customer Name</th>
                           <th className="px-3 py-2 text-center">Outstanding Bills</th>
-                          <th className="px-3 py-2 text-right">RE Dept Due</th>
-                          <th className="px-3 py-2 text-right">PHD Dept Due</th>
+                          <th className="px-3 py-2 text-right">GST Due</th>
+                          <th className="px-3 py-2 text-right">Expense Due</th>
                           <th className="px-3 py-2 text-right">Total Due Payment</th>
                           <th className="px-3 py-2 text-center">Allowed Terms Limit</th>
                           <th className="px-3 py-2 text-center">Credit Status</th>
@@ -2689,11 +2689,11 @@ interface GroupedSale {
                             const dueSales = clientSales.filter(
                               (s) => !s.isPaid && Math.round((s.amount + s.extraCharges) - (s.receivedAmount || 0)) > 0
                             );
-                            const reDue = dueSales.filter((s) => s.product?.productFrom === 'RE').reduce(
+                            const gstDue = dueSales.filter((s) => s.product?.productFrom === 'GST').reduce(
                               (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
                               0
                             );
-                            const phdDue = dueSales.filter((s) => s.product?.productFrom === 'PHD').reduce(
+                            const expenseDue = dueSales.filter((s) => s.product?.productFrom === 'Expense').reduce(
                               (acc, curr) => acc + Math.max(0, (curr.amount + curr.extraCharges) - (curr.receivedAmount || 0)),
                               0
                             );
@@ -2710,7 +2710,7 @@ interface GroupedSale {
                               return totalDays > limitDays;
                             });
 
-                            return { client, pendingCount, reDue, phdDue, totalDue, hasOverdue };
+                            return { client, pendingCount, gstDue, expenseDue, totalDue, hasOverdue };
                           });
 
                           const filteredSummary = clientBillsSummary.filter((cs) =>
@@ -2729,7 +2729,7 @@ interface GroupedSale {
                             );
                           }
 
-                          return sortedSummary.map(({ client, pendingCount, reDue, phdDue, totalDue, hasOverdue }) => (
+                          return sortedSummary.map(({ client, pendingCount, gstDue, expenseDue, totalDue, hasOverdue }) => (
                             <tr key={client.id} className="hover:bg-zinc-50/10 transition-colors">
                               <td className="px-3 py-2 text-left">
                                 <button
@@ -2751,10 +2751,10 @@ interface GroupedSale {
                                 </span>
                               </td>
                               <td className="px-3 py-2 text-right font-mono text-xs text-indigo-700 font-bold">
-                                {formatCurrency(reDue)}
+                                {formatCurrency(gstDue)}
                               </td>
                               <td className="px-3 py-2 text-right font-mono text-xs text-teal-700 font-bold">
-                                {formatCurrency(phdDue)}
+                                {formatCurrency(expenseDue)}
                               </td>
                               <td className="px-3 py-2 text-right font-bold font-mono text-xs text-zinc-900">
                                 {formatCurrency(totalDue)}
@@ -2868,7 +2868,7 @@ interface GroupedSale {
                             month: new Date().toISOString().slice(0, 7),
                             totalAmount: '',
                             receivedAmount: '',
-                            department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE',
+                            department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'GST' | 'Expense') : 'GST',
                           });
                           setBulkClientSearch(selectedClientForBills.name);
                         }
@@ -2882,7 +2882,7 @@ interface GroupedSale {
 
                     <button
                       onClick={() => {
-                        setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'RE' | 'PHD') : 'RE', date: getTodayDateString(), summary: '', targetBillNumber: '' });
+                        setPaymentForm({ amount: '', paymentType: 'Cash', department: ledgerDeptTab !== 'ALL' ? (ledgerDeptTab as 'GST' | 'Expense') : 'GST', date: getTodayDateString(), summary: '', targetBillNumber: '' });
                         setPaymentError('');
                         setPaymentSuccess('');
                         setIsPaymentModalOpen(true);
@@ -2910,7 +2910,7 @@ interface GroupedSale {
                     
                     {/* Department Tabs */}
                     <div className="flex bg-zinc-100 p-1 rounded-xl items-center border border-zinc-200 shadow-inner">
-                      {['ALL', 'RE', 'PHD'].map((tab) => (
+                      {['ALL', 'GST', 'Expense'].map((tab) => (
                         <button
                           key={tab}
                           onClick={() => setLedgerDeptTab(tab as any)}
@@ -3283,7 +3283,7 @@ interface GroupedSale {
                                         amount: String(item.amount),
                                         date: item.date ? toYYYYMMDD(item.date) : '',
                                         summary: item.summary || '',
-                                        department: item.department || 'RE',
+                                        department: item.department || 'GST',
                                       });
                                     }}
                                     className="p-1 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
@@ -3399,7 +3399,7 @@ interface GroupedSale {
                   sellingPrice: '',
                   gstRate: 18,
                   unit: 'mtr',
-                  productFrom: 'RE',
+                  productFrom: 'GST',
                   inventory: ''
                 });
                 setIsProductModalOpen(true);
@@ -3448,7 +3448,7 @@ interface GroupedSale {
                       <td className="px-3 py-2">
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
-                            prod.productFrom === 'RE'
+                            prod.productFrom === 'GST'
                               ? 'bg-blue-100 text-blue-800 border-blue-200'
                               : 'bg-emerald-100 text-emerald-800 border-emerald-200'
                           }`}
@@ -3634,12 +3634,12 @@ interface GroupedSale {
                   </label>
                   <select
                     value={productForm.productFrom}
-                    onChange={(e) => setProductForm({ ...productForm, productFrom: e.target.value as 'RE' | 'PHD' })}
+                    onChange={(e) => setProductForm({ ...productForm, productFrom: e.target.value as 'GST' | 'Expense' })}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
                     required
                   >
-                    <option value="RE">RE</option>
-                    <option value="PHD">PHD</option>
+                    <option value="GST">GST</option>
+                    <option value="Expense">Expense</option>
                   </select>
                 </div>
                 <div>
@@ -4139,7 +4139,7 @@ interface GroupedSale {
                     month: new Date().toISOString().slice(0, 7),
                     totalAmount: '',
                     receivedAmount: '',
-                    department: 'RE',
+                    department: 'GST',
                   });
                   setBulkClientSearch('');
                   setBulkFormError('');
@@ -4202,7 +4202,7 @@ interface GroupedSale {
                 )}
               </div>
 
-              {/* Month of Sale & RE/PHD Company */}
+              {/* Month of Sale & GST/Expense */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
@@ -4219,16 +4219,16 @@ interface GroupedSale {
 
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Company (RE / PHD)
+                    Company (GST / Expense)
                   </label>
                   <select
                     value={bulkForm.department}
-                    onChange={(e) => setBulkForm({ ...bulkForm, department: e.target.value as 'RE' | 'PHD' })}
+                    onChange={(e) => setBulkForm({ ...bulkForm, department: e.target.value as 'GST' | 'Expense' })}
                     className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors cursor-pointer"
                     required
                   >
-                    <option value="RE">RE Company</option>
-                    <option value="PHD">PHD Company</option>
+                    <option value="GST">GST</option>
+                    <option value="Expense">Expense</option>
                   </select>
                 </div>
               </div>
@@ -4278,7 +4278,7 @@ interface GroupedSale {
                       month: new Date().toISOString().slice(0, 7),
                       totalAmount: '',
                       receivedAmount: '',
-                      department: 'RE',
+                      department: 'GST',
                     });
                     setBulkClientSearch('');
                     setBulkFormError('');
@@ -4337,25 +4337,25 @@ interface GroupedSale {
                 <div className="flex bg-zinc-100 p-1 rounded-xl flex-1">
                   <button
                     type="button"
-                    onClick={() => setPaymentForm({ ...paymentForm, department: 'RE' })}
+                    onClick={() => setPaymentForm({ ...paymentForm, department: 'GST' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      paymentForm.department === 'RE'
+                      paymentForm.department === 'GST'
                         ? 'bg-zinc-900 text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
-                    RE
+                    GST
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPaymentForm({ ...paymentForm, department: 'PHD' })}
+                    onClick={() => setPaymentForm({ ...paymentForm, department: 'Expense' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      paymentForm.department === 'PHD'
+                      paymentForm.department === 'Expense'
                         ? 'bg-zinc-900 text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
-                    PHD
+                    Expense
                   </button>
                 </div>
               </div>
@@ -4549,25 +4549,25 @@ interface GroupedSale {
                 <div className="flex bg-zinc-100 p-1 rounded-xl">
                   <button
                     type="button"
-                    onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'RE' })}
+                    onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'GST' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      editPaymentForm.department === 'RE'
+                      editPaymentForm.department === 'GST'
                         ? 'bg-zinc-900 text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
-                    RE
+                    GST
                   </button>
                   <button
                     type="button"
-                    onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'PHD' })}
+                    onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'Expense' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      editPaymentForm.department === 'PHD'
+                      editPaymentForm.department === 'Expense'
                         ? 'bg-zinc-900 text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
-                    PHD
+                    Expense
                   </button>
                 </div>
               </div>
@@ -4621,7 +4621,7 @@ interface GroupedSale {
         }}
         clients={clients || []}
         products={products || []}
-        defaultDept={salesDeptTab !== 'ALL' ? salesDeptTab : 'RE'}
+        defaultDept={salesDeptTab !== 'ALL' ? salesDeptTab : 'GST'}
       />
     </DashboardShell>
   );

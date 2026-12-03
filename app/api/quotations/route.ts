@@ -17,7 +17,7 @@ async function ensureTablesExist() {
         "customer_name" TEXT NOT NULL,
         "mobile_number" TEXT DEFAULT '',
         "address" TEXT DEFAULT '',
-        "department" TEXT DEFAULT 'RE',
+        "department" TEXT DEFAULT 'GST',
         "subtotal" DOUBLE PRECISION DEFAULT 0,
         "total_discount" DOUBLE PRECISION DEFAULT 0,
         "extra_charges" DOUBLE PRECISION DEFAULT 0,
@@ -195,7 +195,7 @@ export async function POST(req: NextRequest) {
 
     const grandTotal = Math.max(0, subtotal - totalDiscount + extraCharges);
     const finalQuoteNumber = quoteNumber || `QT-${Date.now().toString().slice(-6)}`;
-    const finalDepartment = department === 'PHD' ? 'PHD' : 'RE';
+    const finalDepartment = department === 'Expense' ? 'Expense' : 'GST';
 
     const db = prisma as any;
     let resultQuotation: any = null;

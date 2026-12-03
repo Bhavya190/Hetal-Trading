@@ -51,7 +51,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
   // Form states
   const [type, setType] = useState<'CREDIT' | 'DEBIT'>('CREDIT');
   const [paymentType, setPaymentType] = useState<'Cash' | 'Bank Transfer' | 'UPI'>('Cash');
-  const [department, setDepartment] = useState<'RE' | 'PHD'>('RE');
+  const [department, setDepartment] = useState<'GST' | 'Expense'>('GST');
   const [clientId, setClientId] = useState<string>('');
   const [amount, setAmount] = useState<string>('');
   const [date, setDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
@@ -328,25 +328,25 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
-                    onClick={() => setDepartment('RE')}
+                    onClick={() => setDepartment('GST')}
                     className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
-                      department === 'RE'
+                      department === 'GST'
                         ? 'bg-zinc-900 text-white border-zinc-900 ring-2 ring-zinc-500/10'
                         : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50'
                     }`}
                   >
-                    <span>RE</span>
+                    <span>GST</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => setDepartment('PHD')}
+                    onClick={() => setDepartment('Expense')}
                     className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
-                      department === 'PHD'
+                      department === 'Expense'
                         ? 'bg-zinc-900 text-white border-zinc-900 ring-2 ring-zinc-500/10'
                         : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50'
                     }`}
                   >
-                    <span>PHD</span>
+                    <span>Expense</span>
                   </button>
                 </div>
               </div>

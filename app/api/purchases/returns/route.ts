@@ -18,7 +18,7 @@ async function ensurePurchaseReturnTableExist() {
         "original_bill_number" TEXT,
         "date" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
         "vendor_id" INTEGER NOT NULL REFERENCES "Vendor"("id") ON DELETE CASCADE,
-        "department" "Department" NOT NULL DEFAULT 'RE',
+        "department" "Department" NOT NULL DEFAULT 'GST',
         "subtotal" DOUBLE PRECISION NOT NULL DEFAULT 0,
         "extra_charges" DOUBLE PRECISION NOT NULL DEFAULT 0,
         "extra_gst_rate" DOUBLE PRECISION NOT NULL DEFAULT 18,
@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
 
     const filter: any = {};
 
-    if (departmentParam === 'RE' || departmentParam === 'PHD') {
+    if (departmentParam === 'GST' || departmentParam === 'Expense') {
       filter.department = departmentParam as Department;
     }
 
@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
       creditNoteNumber,
       originalBillNumber,
       vendorId,
-      department = 'RE',
+      department = 'GST',
       date,
       items,
       extraCharges = 0,
@@ -283,7 +283,7 @@ export async function POST(req: NextRequest) {
             originalBillNumber: originalBillNumber?.trim() || null,
             date: returnDate,
             vendorId: Number(vendorId),
-            department: (department === 'PHD' ? 'PHD' : 'RE') as Department,
+            department: (department === 'Expense' ? 'Expense' : 'GST') as Department,
             subtotal,
             extraCharges: extraBase,
             extraGstRate: Number(extraGstRate) || 18,

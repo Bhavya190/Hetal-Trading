@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
 
     if (!name || !serialNumber || purchasePrice === undefined || !productFrom) {
       return NextResponse.json(
-        { error: 'Name, serial number, purchase price, and department (RE/PHD) are required' },
+        { error: 'Name, serial number, purchase price, and department (GST/Expense) are required' },
         { status: 400 }
       );
     }
@@ -59,8 +59,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Validate productFrom
-    if (productFrom !== 'RE' && productFrom !== 'PHD') {
-      return NextResponse.json({ error: 'Invalid department. Must be RE or PHD' }, { status: 400 });
+    if (productFrom !== 'GST' && productFrom !== 'Expense') {
+      return NextResponse.json({ error: 'Invalid department. Must be GST or Expense' }, { status: 400 });
     }
 
 

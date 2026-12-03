@@ -31,7 +31,7 @@ interface SaleItem {
     sellingPrice?: number;
     gstRate?: number;
     unit: string;
-    productFrom: 'RE' | 'PHD';
+    productFrom: 'GST' | 'Expense';
   };
 }
 
@@ -53,7 +53,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
     day: 'numeric',
   });
   const department = firstSale.product.productFrom;
-  const deptBankDetails = department === 'RE' ? bankDetails.re : bankDetails.phd;
+  const deptBankDetails = department === 'GST' ? bankDetails.gst : bankDetails.expense;
 
   const isFirstBulk = firstSale.billNumber.startsWith('BULK') || (firstSale.product?.name || '').toLowerCase().includes('bulk');
   const displayBillNumber = isFirstBulk ? 'Bulk Monthly Entry' : `#${firstSale.billNumber}`;
@@ -167,7 +167,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '<div style="font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#1e293b;margin-bottom:8px;">Payment / Bank Transfer Details (' + department + ' Department)</div>' +
       '<div class="payment-card">' +
       '<div style="width:110px;height:110px;flex-shrink:0;border:1px solid #e2e8f0;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px;">' +
-      '<img src="' + window.location.origin + deptBankDetails.qrPath + '" style="width:100%;height:100%;object-fit:contain;" alt="QR Code" onerror="this.onerror=null;this.src=\'' + window.location.origin + '/qr-re.svg\';" />' +
+      '<img src="' + window.location.origin + deptBankDetails.qrPath + '" style="width:100%;height:100%;object-fit:contain;" alt="QR Code" onerror="this.onerror=null;this.src=\'' + window.location.origin + '/qr-gst.svg\';" />' +
       '</div>' +
       '<div style="flex:1;font-size:11px;line-height:1.5;color:#1e293b;">' +
       '<div><strong>Bank Name:</strong> ' + deptBankDetails.bankName + '</div>' +

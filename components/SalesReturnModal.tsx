@@ -18,7 +18,7 @@ interface SalesReturnModalProps {
   onSuccess: () => void;
   clients: any[];
   products: any[];
-  defaultDept?: 'RE' | 'PHD';
+  defaultDept?: 'GST' | 'Expense';
 }
 
 export default function SalesReturnModal({
@@ -27,9 +27,9 @@ export default function SalesReturnModal({
   onSuccess,
   clients = [],
   products = [],
-  defaultDept = 'RE',
+  defaultDept = 'GST',
 }: SalesReturnModalProps) {
-  const [returnDept, setReturnDept] = useState<'RE' | 'PHD'>(defaultDept);
+  const [returnDept, setReturnDept] = useState<'GST' | 'Expense'>(defaultDept);
   const [selectedDate, setSelectedDate] = useState<string>(getTodayDateString());
   const [billingClientId, setBillingClientId] = useState<string>('');
   const [clientSearchTerm, setClientSearchTerm] = useState<string>('');
@@ -254,34 +254,34 @@ export default function SalesReturnModal({
                     <button
                       type="button"
                       onClick={() => {
-                        setReturnDept('RE');
+                        setReturnDept('GST');
                         setBillingItems([
                           { id: '1', productId: '', quantity: 1, sellingPrice: undefined, discountPercent: 0 },
                         ]);
                       }}
                       className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                        returnDept === 'RE'
+                        returnDept === 'GST'
                           ? 'bg-zinc-900 text-white shadow-sm'
                           : 'text-zinc-700 hover:text-zinc-900'
                       }`}
                     >
-                      RE
+                      GST
                     </button>
                     <button
                       type="button"
                       onClick={() => {
-                        setReturnDept('PHD');
+                        setReturnDept('Expense');
                         setBillingItems([
                           { id: '1', productId: '', quantity: 1, sellingPrice: undefined, discountPercent: 0 },
                         ]);
                       }}
                       className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                        returnDept === 'PHD'
+                        returnDept === 'Expense'
                           ? 'bg-zinc-900 text-white shadow-sm'
                           : 'text-zinc-700 hover:text-zinc-900'
                       }`}
                     >
-                      PHD
+                      Expense
                     </button>
                   </div>
                 </div>
