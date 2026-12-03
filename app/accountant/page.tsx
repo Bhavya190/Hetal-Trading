@@ -43,7 +43,7 @@ import {
 interface Product {
   id: number;
   name: string;
-  serialNumber: string;
+  hsnCode: string;
   purchasePrice: number;
   sellingPrice: number;
   gstRate: number;
@@ -203,7 +203,7 @@ interface GroupedSale {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [productForm, setProductForm] = useState<{
     name: string;
-    serialNumber: string;
+    hsnCode: string;
     purchasePrice: number | string;
     sellingPrice: number | string;
     gstRate: number;
@@ -212,7 +212,7 @@ interface GroupedSale {
     inventory: number | string;
   }>({
     name: '',
-    serialNumber: '',
+    hsnCode: '',
     purchasePrice: '',
     sellingPrice: '',
     gstRate: 18,
@@ -377,12 +377,12 @@ interface GroupedSale {
     },
   });
 
-  // Filter products by currently selected department and sort A-Z then serialNumber ascending
+  // Filter products by currently selected department and sort A-Z then hsnCode ascending
   const filteredProducts = useMemo(() => {
     return (products?.filter((p) => p.productFrom === billingDept) || []).sort((a, b) => {
       const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
       if (nameComp !== 0) return nameComp;
-      return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+      return a.hsnCode.localeCompare(b.hsnCode, undefined, { numeric: true, sensitivity: 'base' });
     });
   }, [products, billingDept]);
 
@@ -450,7 +450,7 @@ interface GroupedSale {
       setIsProductModalOpen(false);
       setProductForm({
         name: '',
-        serialNumber: '',
+        hsnCode: '',
         purchasePrice: 0,
         sellingPrice: 0,
         gstRate: 18,
@@ -1020,7 +1020,7 @@ interface GroupedSale {
         'Customer Name': s.client.name,
         'Mobile Number': s.client.mobileNumber,
         'Product': s.product.name,
-        'Serial No.': s.product.serial_number || '',
+        'HSN Code': s.product.hsn_code || '',
         'Company': s.product.productFrom,
         'Quantity': s.quantity,
         'Unit': s.product.unit,
@@ -1309,7 +1309,7 @@ interface GroupedSale {
         list = list.filter((s) => {
           const matchBill = s.billNumber?.toLowerCase().includes(q);
           const matchClient = s.client?.name?.toLowerCase().includes(q) || s.client?.mobileNumber?.includes(q);
-          const matchProduct = s.product?.name?.toLowerCase().includes(q) || s.product?.serialNumber?.toLowerCase().includes(q);
+          const matchProduct = s.product?.name?.toLowerCase().includes(q) || s.product?.hsnCode?.toLowerCase().includes(q);
           const matchDate = new Date(s.date).toLocaleDateString().toLowerCase().includes(q);
           const matchStatus = (s.isPaid ? 'paid' : 'due pending unpaid').includes(q);
           const matchAmount = (s.amount + (s.extraCharges || 0)).toString().includes(q);
@@ -1393,7 +1393,7 @@ interface GroupedSale {
           const matchProduct = r.items?.some(
             (it: any) =>
               it.product?.name?.toLowerCase().includes(q) ||
-              it.product?.serialNumber?.toLowerCase().includes(q)
+              it.product?.hsnCode?.toLowerCase().includes(q)
           );
           const matchDate = new Date(r.date).toLocaleDateString().toLowerCase().includes(q);
           const matchAmount = r.totalAmount?.toString().includes(q);
@@ -1616,7 +1616,7 @@ interface GroupedSale {
     setEditingProduct(prod);
     setProductForm({
       name: prod.name,
-      serialNumber: prod.serialNumber,
+      hsnCode: prod.hsnCode,
       purchasePrice: prod.purchasePrice === 0 ? '' : prod.purchasePrice.toString(),
       sellingPrice: prod.sellingPrice === 0 ? '' : prod.sellingPrice.toString(),
       gstRate: prod.gstRate || 18,
@@ -2274,7 +2274,7 @@ interface GroupedSale {
                           <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                             <tr>
                               <th className="px-4 py-3 w-[16%]">Product Specifications</th>
-                              <th className="px-4 py-3 w-[8%]">Serial / SKU</th>
+                              <th className="px-4 py-3 w-[8%]">HSN Code</th>
                               {/* <th className="px-5 py-3 w-[8%] text-right font-semibold">Purchase Price</th> */}
                               {billingDept !== 'Expense' && (
                                 <th className="px-4 py-3 w-[6%] text-center font-semibold">GST %</th>
@@ -2292,7 +2292,7 @@ interface GroupedSale {
                           <tbody className="divide-y divide-zinc-100 bg-white text-zinc-800">
                             {billingItems.map((item) => {
                               const selectedProduct = products?.find((p) => p.id === Number(item.productId));
-                              const serial = selectedProduct?.serialNumber || '-';
+                              const serial = selectedProduct?.hsnCode || '-';
                               const unit = selectedProduct?.unit || 'mtr';
                               const purchasePrice = selectedProduct?.purchasePrice || 0;
                               const gstRate = (billingDept === 'Expense' || selectedProduct?.productFrom === 'Expense') ? 0 : (selectedProduct?.gstRate ?? 18);
@@ -2352,7 +2352,7 @@ interface GroupedSale {
                                           {filteredProducts
                                             .filter((p) => {
                                               const query = (productSearchTerms[item.id] || '').toLowerCase();
-                                              return !query || p.name.toLowerCase().includes(query) || p.serialNumber.toLowerCase().includes(query);
+                                              return !query || p.name.toLowerCase().includes(query) || p.hsnCode.toLowerCase().includes(query);
                                             })
                                             .map((p) => (
                                               <button
@@ -2366,7 +2366,7 @@ interface GroupedSale {
                                               >
                                                 <div className="flex justify-between items-center">
                                                   <span className="font-bold text-zinc-900">{p.name}</span>
-                                                  <span className="font-mono text-[10px] text-zinc-400 font-bold uppercase">{p.serialNumber}</span>
+                                                  <span className="font-mono text-[10px] text-zinc-400 font-bold uppercase">{p.hsnCode}</span>
                                                 </div>
                                                 <div className="flex justify-between items-center text-[10px] text-zinc-500">
                                                   <span>₹{p.purchasePrice.toFixed(2)} / {p.unit}</span>
@@ -2378,7 +2378,7 @@ interface GroupedSale {
                                             ))}
                                           {filteredProducts.filter((p) => {
                                             const query = (productSearchTerms[item.id] || '').toLowerCase();
-                                            return !query || p.name.toLowerCase().includes(query) || p.serialNumber.toLowerCase().includes(query);
+                                            return !query || p.name.toLowerCase().includes(query) || p.hsnCode.toLowerCase().includes(query);
                                           }).length === 0 && (
                                             <div className="px-4 py-3 text-xs text-zinc-400 italic text-center font-medium">
                                               No matching products
@@ -3383,7 +3383,7 @@ interface GroupedSale {
                   const sortedProducts = [...(products || [])].sort((a, b) => {
                     const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
                     if (nameComp !== 0) return nameComp;
-                    return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+                    return a.hsnCode.localeCompare(b.hsnCode, undefined, { numeric: true, sensitivity: 'base' });
                   });
                   exportProductsToExcel(
                     sortedProducts,
@@ -3400,7 +3400,7 @@ interface GroupedSale {
                 setEditingProduct(null);
                 setProductForm({
                   name: '',
-                  serialNumber: '',
+                  hsnCode: '',
                   purchasePrice: '',
                   sellingPrice: '',
                   gstRate: 18,
@@ -3427,7 +3427,7 @@ interface GroupedSale {
               <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                 <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                   <tr>
-                    <th className="px-3 py-2">Serial / SKU</th>
+                    <th className="px-3 py-2">HSN Code</th>
                     <th className="px-3 py-2">Product Name</th>
                     <th className="px-3 py-2 text-right font-semibold">Purchase Price</th>
                     <th className="px-3 py-2 text-right font-semibold">Selling Price</th>
@@ -3440,7 +3440,7 @@ interface GroupedSale {
                 <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                   {products?.map((prod) => (
                     <tr key={prod.id} className="hover:bg-zinc-50/10 transition-colors">
-                      <td className="px-3 py-2 font-mono font-bold text-zinc-500 text-xs">{prod.serialNumber}</td>
+                      <td className="px-3 py-2 font-mono font-bold text-zinc-500 text-xs">{prod.hsnCode}</td>
                       <td className="px-3 py-2 font-bold text-zinc-900">{prod.name}</td>
                       <td className="px-3 py-2 text-right font-semibold text-zinc-800 font-mono">
                         ₹{prod.purchasePrice.toFixed(2)}
@@ -3534,8 +3534,8 @@ interface GroupedSale {
                 const sPrice = Number(productForm.sellingPrice) || 0;
                 const inv = Number(productForm.inventory) || 0;
 
-                if (!productForm.name || !productForm.serialNumber) {
-                  setProductError('Product name and serial number are required');
+                if (!productForm.name || !productForm.hsnCode) {
+                  setProductError('Product name and HSN code are required');
                   return;
                 }
 
@@ -3543,7 +3543,7 @@ interface GroupedSale {
                   updateProductMutation.mutate({
                     id: editingProduct.id,
                     name: productForm.name,
-                    serialNumber: productForm.serialNumber,
+                    hsnCode: productForm.hsnCode,
                     purchasePrice: pPrice,
                     sellingPrice: sPrice,
                     gstRate: productForm.productFrom === 'Expense' ? 0 : (Number(productForm.gstRate) || 18),
@@ -3554,7 +3554,7 @@ interface GroupedSale {
                 } else {
                   createProductMutation.mutate({
                     name: productForm.name,
-                    serialNumber: productForm.serialNumber,
+                    hsnCode: productForm.hsnCode,
                     purchasePrice: pPrice,
                     sellingPrice: sPrice,
                     gstRate: productForm.productFrom === 'Expense' ? 0 : (Number(productForm.gstRate) || 18),
@@ -3587,12 +3587,12 @@ interface GroupedSale {
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                  Serial Number (SKU)
+                  HSN Code
                 </label>
                 <input
                   type="text"
-                  value={productForm.serialNumber}
-                  onChange={(e) => setProductForm({ ...productForm, serialNumber: e.target.value })}
+                  value={productForm.hsnCode}
+                  onChange={(e) => setProductForm({ ...productForm, hsnCode: e.target.value })}
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-mono font-bold text-zinc-800"
                   required
                 />
@@ -4002,7 +4002,7 @@ interface GroupedSale {
                 {isEditSaleProductDropdownOpen && (
                   <div className="absolute left-0 mt-1.5 w-full bg-white border border-zinc-200 rounded-xl shadow-2xl z-[200] max-h-40 overflow-y-auto divide-y divide-zinc-100 py-1">
                     {(products || [])
-                      .filter((p) => p.name.toLowerCase().includes(editSaleProductSearch.toLowerCase()) || p.serialNumber.toLowerCase().includes(editSaleProductSearch.toLowerCase()))
+                      .filter((p) => p.name.toLowerCase().includes(editSaleProductSearch.toLowerCase()) || p.hsnCode.toLowerCase().includes(editSaleProductSearch.toLowerCase()))
                       .map((p) => (
                         <button
                           key={p.id}
@@ -4028,7 +4028,7 @@ interface GroupedSale {
                           </div>
                         </button>
                       ))}
-                    {(products || []).filter((p) => p.name.toLowerCase().includes(editSaleProductSearch.toLowerCase()) || p.serialNumber.toLowerCase().includes(editSaleProductSearch.toLowerCase())).length === 0 && (
+                    {(products || []).filter((p) => p.name.toLowerCase().includes(editSaleProductSearch.toLowerCase()) || p.hsnCode.toLowerCase().includes(editSaleProductSearch.toLowerCase())).length === 0 && (
                       <div className="px-4 py-3 text-xs text-zinc-400 italic text-center">No matching products</div>
                     )}
                   </div>

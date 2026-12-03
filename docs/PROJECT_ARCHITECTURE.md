@@ -160,4 +160,4 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
 
 ## 10. Documentation Maintenance
 - **Last Verified Date:** 2026-12-03
-- **Status:** Replaced `RE` and `PHD` departments with `GST` and `Expense` across Prisma `Department` enum, `BankDetails`, API routes, modals, Excel exports, and admin/accountant UI pages.
+- **Status:** Replaced `RE`/`PHD` with `GST`/`Expense`, hid and zeroed GST for `Expense` products/purchases/sales, and renamed `Product.serialNumber` (`serial_number`) to `Product.hsnCode` (`hsn_code`) in PostgreSQL, Prisma, APIs, and UI.

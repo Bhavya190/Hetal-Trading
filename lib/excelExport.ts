@@ -485,7 +485,7 @@ export async function exportStatementExcel(
     'Date': string;
     'Bill Number': string;
     'Product': string;
-    'Serial No.': string;
+    'HSN Code': string;
     'Company': string;
     'Quantity': number;
     'Unit': string;
@@ -517,7 +517,7 @@ export async function exportStatementExcel(
     'Date',
     'Bill Number',
     'Product',
-    'Serial No.',
+    'HSN Code',
     'Company',
     'Quantity',
     'Unit',
@@ -543,7 +543,7 @@ export async function exportStatementExcel(
       row['Date'],
       row['Bill Number'],
       row['Product'],
-      row['Serial No.'],
+      row['HSN Code'],
       row['Company'],
       row['Quantity'],
       row['Unit'],
@@ -661,7 +661,7 @@ export async function exportInvoiceModalExcel(
     'Address',
     'Department',
     'Product Name',
-    'Serial / SKU',
+    'HSN Code',
     'Quantity',
     'Unit',
     'Rate (₹)',
@@ -688,7 +688,7 @@ export async function exportInvoiceModalExcel(
       client.address || '-',
       item.product.productFrom,
       item.product.name,
-      item.product.serial_number || '-',
+      item.product.hsn_code || '-',
       item.quantity,
       item.product.unit,
       Math.round(item.product.purchasePrice),
@@ -980,7 +980,7 @@ export async function exportProductsToExcel(
   products: Array<{
     id: number;
     name: string;
-    serialNumber: string;
+    hsnCode: string;
     purchasePrice: number;
     sellingPrice?: number;
     gstRate?: number;
@@ -1028,7 +1028,7 @@ export async function exportProductsToExcel(
   // Column Headers
   const headers = [
     'S.No.',
-    'Serial / SKU',
+    'HSN Code',
     'Product Name',
     'Company Shop',
     'Purchase Price (₹)',
@@ -1071,7 +1071,7 @@ export async function exportProductsToExcel(
 
     const row = worksheet.addRow([
       index + 1,
-      p.serialNumber,
+      p.hsnCode,
       p.name,
       p.productFrom,
       pPrice,

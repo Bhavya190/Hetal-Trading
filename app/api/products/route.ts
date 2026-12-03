@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     const products = await prisma.product.findMany({
       orderBy: [
         { name: 'asc' },
-        { serialNumber: 'asc' },
+        { hsnCode: 'asc' },
       ],
     });
 
@@ -38,11 +38,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
     }
 
-    const { name, serialNumber, purchasePrice, sellingPrice, gstRate, unit, productFrom, inventory } = await req.json();
+    const { name, hsnCode, purchasePrice, sellingPrice, gstRate, unit, productFrom, inventory } = await req.json();
 
-    if (!name || !serialNumber || purchasePrice === undefined || !productFrom) {
+    if (!name || !hsnCode || purchasePrice === undefined || !productFrom) {
       return NextResponse.json(
-        { error: 'Name, serial number, purchase price, and department (GST/Expense) are required' },
+        { error: 'Name, HSN code, purchase price, and department (GST/Expense) are required' },
         { status: 400 }
       );
     }
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
     const product = await prisma.product.create({
       data: {
         name,
-        serialNumber,
+        hsnCode,
         purchasePrice: Number(purchasePrice),
         sellingPrice: sellingPrice !== undefined ? Number(sellingPrice) : 0,
         gstRate: productFrom === 'Expense' ? 0 : (gstRate !== undefined ? Number(gstRate) : 18),
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
       data: {
         userId: currentUser.id,
         action: 'CREATE_PRODUCT_SUCCESS',
-        meta: { productId: product.id, name, serialNumber },
+        meta: { productId: product.id, name, hsnCode },
       },
     });
 
@@ -104,7 +104,7 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
     }
 
-    const { id, name, serialNumber, purchasePrice, sellingPrice, gstRate, unit, productFrom, inventory } = await req.json();
+    const { id, name, hsnCode, purchasePrice, sellingPrice, gstRate, unit, productFrom, inventory } = await req.json();
 
     if (!id) {
       return NextResponse.json({ error: 'Product ID is required for updates' }, { status: 400 });
@@ -133,7 +133,7 @@ export async function PUT(req: NextRequest) {
       where: { id: Number(id) },
       data: {
         name: name || undefined,
-        serialNumber: serialNumber || undefined,
+        hsnCode: hsnCode || undefined,
         purchasePrice: purchasePrice !== undefined ? Number(purchasePrice) : undefined,
         sellingPrice: sellingPrice !== undefined ? Number(sellingPrice) : undefined,
         gstRate: (productFrom || existingProduct.productFrom) === 'Expense' ? 0 : (gstRate !== undefined ? Number(gstRate) : undefined),
@@ -148,7 +148,7 @@ export async function PUT(req: NextRequest) {
       data: {
         userId: currentUser.id,
         action: 'UPDATE_PRODUCT_SUCCESS',
-        meta: { productId: updated.id, name: updated.name, serialNumber: updated.serialNumber },
+        meta: { productId: updated.id, name: updated.name, hsnCode: updated.hsnCode },
       },
     });
 
@@ -202,7 +202,7 @@ export async function DELETE(req: NextRequest) {
       data: {
         userId: currentUser.id,
         action: 'DELETE_PRODUCT_SUCCESS',
-        meta: { productId: Number(productId), name: deletedProduct.name, serialNumber: deletedProduct.serialNumber },
+        meta: { productId: Number(productId), name: deletedProduct.name, hsnCode: deletedProduct.hsnCode },
       },
     });
 

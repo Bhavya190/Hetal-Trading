@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
     const product1 = await prisma.product.create({
       data: {
         name: 'GST Copper Wire 10mm',
-        serialNumber: 'GST-COP-10',
+        hsnCode: 'GST-COP-10',
         purchasePrice: 45.50,
         sellingPrice: 55.00,
         gstRate: 18,
@@ -146,7 +146,7 @@ export async function POST(req: NextRequest) {
     const product2 = await prisma.product.create({
       data: {
         name: 'GST PVC Conduit pipe',
-        serialNumber: 'GST-PVC-PIPE',
+        hsnCode: 'GST-PVC-PIPE',
         purchasePrice: 12.00,
         sellingPrice: 15.00,
         gstRate: 18,
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
     const product3 = await prisma.product.create({
       data: {
         name: 'Expense Seamless Steel Pipe',
-        serialNumber: 'EXP-STL-01',
+        hsnCode: 'EXP-STL-01',
         purchasePrice: 150.00,
         sellingPrice: 180.00,
         gstRate: 18,

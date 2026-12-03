@@ -26,7 +26,7 @@ interface SaleItem {
   };
   product: {
     name: string;
-    serialNumber: string;
+    hsnCode: string;
     purchasePrice: number;
     sellingPrice?: number;
     gstRate?: number;
@@ -97,7 +97,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
 
         return (
           '<tr>' +
-          '<td style="padding:10px 14px;"><div style="font-weight:700;color:#111;">' + item.product.name + '</div><div style="font-size:11px;color:#888;">SKU: ' + item.product.serialNumber + '</div></td>' +
+          '<td style="padding:10px 14px;"><div style="font-weight:700;color:#111;">' + item.product.name + '</div><div style="font-size:11px;color:#888;">HSN: ' + item.product.hsnCode + '</div></td>' +
           '<td style="padding:10px 14px;text-align:right;">' + gstRate + '%</td>' +
           '<td style="padding:10px 14px;text-align:right;font-weight:700;">' + item.quantity + ' ' + item.product.unit + 's</td>' +
           '<td style="padding:10px 14px;text-align:right;color:#555;">\u20b9' + Math.round(baseAmount) + '</td>' +
@@ -154,7 +154,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '<div class="meta-right"><span class="dept-badge">' + department + ' Company<\/span><div class="bill-no">Bill No: ' + billNumber + '<\/div><div class="bill-date">Date: ' + billDate + '<\/div><\/div><\/div>' +
       '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div><\/div>' +
       '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><p style="color:#dc2626;font-weight:700;"><strong>Days Elapsed:<\/strong> ' + daysElapsed + ' Days<\/p><\/div><\/div>' +
-      '<table><thead><tr><th>Product Name / SKU<\/th><th class="right">GST %<\/th><th class="right">Quantity<\/th><th class="right">Amount<\/th><th class="right">Raw Total<\/th><th class="right">Discount<\/th><th class="right">Discounted Total<\/th><th class="right">Extra Charges<\/th><th class="right">Row Total<\/th><\/tr><\/thead>' +
+      '<table><thead><tr><th>Product Name / HSN Code<\/th><th class="right">GST %<\/th><th class="right">Quantity<\/th><th class="right">Amount<\/th><th class="right">Raw Total<\/th><th class="right">Discount<\/th><th class="right">Discounted Total<\/th><th class="right">Extra Charges<\/th><th class="right">Row Total<\/th><\/tr><\/thead>' +
       '<tbody>' + itemRows + '<\/tbody><\/table>' +
       '<div class="totals"><div class="totals-box">' +
       '<div class="totals-row"><span>Subtotal:<\/span><span>\u20b9' + formatAmount(subtotal) + '<\/span><\/div>' +
@@ -265,7 +265,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
                     <tr key={item.id} className="hover:bg-zinc-50">
                       <td className="px-3 py-2 font-medium text-zinc-900">
                         {isItemBulk ? 'Bulk Monthly Sale' : item.product.name}
-                        {!isItemBulk && <div className="text-[10px] text-zinc-400 font-mono">SKU: {item.product.serialNumber}</div>}
+                        {!isItemBulk && <div className="text-[10px] text-zinc-400 font-mono">HSN: {item.product.hsnCode}</div>}
                       </td>
                       <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : `${gstRate}%`}</td>
                       <td className="px-3 py-2 text-right font-bold text-zinc-800 font-mono text-xs">{isItemBulk ? '-' : `${item.quantity} ${item.product.unit}s`}</td>

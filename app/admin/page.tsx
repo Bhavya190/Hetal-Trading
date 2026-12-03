@@ -69,7 +69,7 @@ interface ClientData {
 
 interface Product {
   id: number;
-  serialNumber: string;
+  hsnCode: string;
   name: string;
   purchasePrice: number;
   sellingPrice: number;
@@ -268,7 +268,7 @@ function AdminDashboard() {
 
   const [productForm, setProductForm] = useState<{
     name: string;
-    serialNumber: string;
+    hsnCode: string;
     purchasePrice: number | string;
     sellingPrice: number | string;
     gstRate: number;
@@ -277,7 +277,7 @@ function AdminDashboard() {
     inventory: number | string;
   }>({
     name: '',
-    serialNumber: '',
+    hsnCode: '',
     purchasePrice: '',
     sellingPrice: '',
     gstRate: 18,
@@ -647,7 +647,7 @@ function AdminDashboard() {
     return (products?.filter((p) => p.productFrom === billingDept) || []).sort((a, b) => {
       const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
       if (nameComp !== 0) return nameComp;
-      return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+      return a.hsnCode.localeCompare(b.hsnCode, undefined, { numeric: true, sensitivity: 'base' });
     });
   }, [products, billingDept]);
 
@@ -788,7 +788,7 @@ function AdminDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       setIsProductModalOpen(false);
-      setProductForm({ name: '', serialNumber: '', purchasePrice: 0, sellingPrice: 0, gstRate: 18, unit: 'mtr', productFrom: 'GST', inventory: 0 });
+      setProductForm({ name: '', hsnCode: '', purchasePrice: 0, sellingPrice: 0, gstRate: 18, unit: 'mtr', productFrom: 'GST', inventory: 0 });
       setProductError('');
     },
     onError: (err: any) => {
@@ -1350,8 +1350,8 @@ function AdminDashboard() {
     const sPrice = Number(productForm.sellingPrice) || 0;
     const inv = Number(productForm.inventory) || 0;
 
-    if (!productForm.name || !productForm.serialNumber) {
-      setProductError('Product name and serial number are required');
+    if (!productForm.name || !productForm.hsnCode) {
+      setProductError('Product name and HSN code are required');
       return;
     }
 
@@ -1359,7 +1359,7 @@ function AdminDashboard() {
       updateProductMutation.mutate({
         id: editingProduct.id,
         name: productForm.name,
-        serialNumber: productForm.serialNumber,
+        hsnCode: productForm.hsnCode,
         purchasePrice: pPrice,
         sellingPrice: sPrice,
         gstRate: productForm.productFrom === 'Expense' ? 0 : (Number(productForm.gstRate) || 18),
@@ -1370,7 +1370,7 @@ function AdminDashboard() {
     } else {
       createProductMutation.mutate({
         name: productForm.name,
-        serialNumber: productForm.serialNumber,
+        hsnCode: productForm.hsnCode,
         purchasePrice: pPrice,
         sellingPrice: sPrice,
         gstRate: productForm.productFrom === 'Expense' ? 0 : (Number(productForm.gstRate) || 18),
@@ -1411,7 +1411,7 @@ function AdminDashboard() {
         return {
           id: String(index + 1),
           productId: item.productId.toString(),
-          productSearch: item.product ? `${item.product.name} (#${item.product.serialNumber})` : '',
+          productSearch: item.product ? `${item.product.name} (#${item.product.hsnCode})` : '',
           isDropdownOpen: false,
           quantity: item.quantity.toString(),
           unitPrice: effectiveUnitPrice,
@@ -1850,7 +1850,7 @@ function AdminDashboard() {
         'Date': formatDate(s.date),
         'Customer Name': s.client.name,
         'Product': s.product.name,
-        'Serial No.': s.product.serial_number || '',
+        'HSN Code': s.product.hsn_code || '',
         'Quantity': s.quantity,
         'Unit': s.product.unit || '',
         'Amount (₹)': s.amount,
@@ -2349,7 +2349,7 @@ function AdminDashboard() {
         list = list.filter((s) => {
           const matchBill = s.billNumber?.toLowerCase().includes(q);
           const matchClient = s.client?.name?.toLowerCase().includes(q) || s.client?.mobileNumber?.includes(q);
-          const matchProduct = s.product?.name?.toLowerCase().includes(q) || s.product?.serialNumber?.toLowerCase().includes(q);
+          const matchProduct = s.product?.name?.toLowerCase().includes(q) || s.product?.hsnCode?.toLowerCase().includes(q);
           const matchDate = new Date(s.date).toLocaleDateString().toLowerCase().includes(q);
           const matchStatus = (s.isPaid ? 'paid' : 'due pending unpaid').includes(q);
           const matchAmount = (s.amount + (s.extraCharges || 0)).toString().includes(q);
@@ -2433,7 +2433,7 @@ function AdminDashboard() {
           const matchProduct = r.items?.some(
             (it: any) =>
               it.product?.name?.toLowerCase().includes(q) ||
-              it.product?.serialNumber?.toLowerCase().includes(q)
+              it.product?.hsnCode?.toLowerCase().includes(q)
           );
           const matchDate = new Date(r.date).toLocaleDateString().toLowerCase().includes(q);
           const matchAmount = r.totalAmount?.toString().includes(q);
@@ -2539,7 +2539,7 @@ function AdminDashboard() {
         const matchVendor = row.vendor?.name?.toLowerCase().includes(q) || row.vendor?.mobileNumber?.includes(q);
         const matchProduct = row.items?.some((i: any) =>
           i.product?.name?.toLowerCase().includes(q) ||
-          i.product?.serialNumber?.toLowerCase().includes(q)
+          i.product?.hsnCode?.toLowerCase().includes(q)
         );
         const matchDate = new Date(row.date).toLocaleDateString().toLowerCase().includes(q);
         const matchCost = row.totalAmount.toString().includes(q);
@@ -4322,12 +4322,12 @@ function AdminDashboard() {
                     const filteredToExport = products.filter((p) => {
                       const matchesDept = productDeptTab === 'ALL' || p.productFrom === productDeptTab;
                       const matchesSearch = p.name.toLowerCase().includes(productSearchQuery.toLowerCase()) ||
-                        p.serialNumber.toLowerCase().includes(productSearchQuery.toLowerCase());
+                        p.hsnCode.toLowerCase().includes(productSearchQuery.toLowerCase());
                       return matchesDept && matchesSearch;
                     }).sort((a, b) => {
                       const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
                       if (nameComp !== 0) return nameComp;
-                      return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+                      return a.hsnCode.localeCompare(b.hsnCode, undefined, { numeric: true, sensitivity: 'base' });
                     });
                     exportProductsToExcel(
                       filteredToExport,
@@ -4342,7 +4342,7 @@ function AdminDashboard() {
                 <button
                   onClick={() => {
                     setEditingProduct(null);
-                    setProductForm({ name: '', serialNumber: '', purchasePrice: '', sellingPrice: '', gstRate: 18, unit: 'mtr', productFrom: 'GST', inventory: '' });
+                    setProductForm({ name: '', hsnCode: '', purchasePrice: '', sellingPrice: '', gstRate: 18, unit: 'mtr', productFrom: 'GST', inventory: '' });
                     setProductError('');
                     setIsProductModalOpen(true);
                   }}
@@ -4363,7 +4363,7 @@ function AdminDashboard() {
                 <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                   <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                     <tr>
-                      <th className="px-3 py-2">Serial Number</th>
+                      <th className="px-3 py-2">HSN Code</th>
                       <th className="px-3 py-2">Product Name</th>
                       <th className="px-3 py-2 text-right">Purchase Price</th>
                       <th className="px-3 py-2 text-right">Selling Price</th>
@@ -4378,12 +4378,12 @@ function AdminDashboard() {
                       const filtered = products.filter((p) => {
                         const matchesDept = productDeptTab === 'ALL' || p.productFrom === productDeptTab;
                         const matchesSearch = p.name.toLowerCase().includes(productSearchQuery.toLowerCase()) ||
-                          p.serialNumber.toLowerCase().includes(productSearchQuery.toLowerCase());
+                          p.hsnCode.toLowerCase().includes(productSearchQuery.toLowerCase());
                         return matchesDept && matchesSearch;
                       }).sort((a, b) => {
                         const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
                         if (nameComp !== 0) return nameComp;
-                        return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+                        return a.hsnCode.localeCompare(b.hsnCode, undefined, { numeric: true, sensitivity: 'base' });
                       });
 
                       if (filtered.length === 0) {
@@ -4398,7 +4398,7 @@ function AdminDashboard() {
 
                       return filtered.map((prod) => (
                         <tr key={prod.id} className="hover:bg-zinc-50/10 transition-colors">
-                          <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">#{prod.serialNumber}</td>
+                          <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">#{prod.hsnCode}</td>
                           <td className="px-3 py-2 font-bold text-zinc-900">{prod.name}</td>
                           <td className="px-3 py-2 text-right font-mono text-zinc-800 text-xs">₹{prod.purchasePrice.toFixed(2)}</td>
                           <td className="px-3 py-2 text-right font-mono text-zinc-800 text-xs">₹{(prod.sellingPrice || 0).toFixed(2)}</td>
@@ -4424,7 +4424,7 @@ function AdminDashboard() {
                                   setEditingProduct(prod);
                                   setProductForm({
                                     name: prod.name,
-                                    serialNumber: prod.serialNumber,
+                                    hsnCode: prod.hsnCode,
                                     purchasePrice: prod.purchasePrice === 0 ? '' : prod.purchasePrice.toString(),
                                     sellingPrice: prod.sellingPrice === 0 ? '' : prod.sellingPrice.toString(),
                                     gstRate: prod.productFrom === 'Expense' ? 0 : (prod.gstRate ?? 18),
@@ -4758,7 +4758,7 @@ function AdminDashboard() {
                       .filter(p =>
                         !item.productSearch ||
                         p.name.toLowerCase().includes(item.productSearch.toLowerCase()) ||
-                        p.serialNumber.toLowerCase().includes(item.productSearch.toLowerCase())
+                        p.hsnCode.toLowerCase().includes(item.productSearch.toLowerCase())
                       );
                     const selProd = products.find(p => p.id === Number(item.productId));
 
@@ -4791,7 +4791,7 @@ function AdminDashboard() {
                           </label>
                           <input
                             type="text"
-                            placeholder="Search product name or serial number..."
+                            placeholder="Search product name or HSN code..."
                             value={item.productSearch ?? ''}
                             onChange={(e) => {
                               updatePurchaseItem(item.id, {
@@ -4824,7 +4824,7 @@ function AdminDashboard() {
 
                                         updatePurchaseItem(item.id, {
                                           productId: p.id.toString(),
-                                          productSearch: `${p.name} (#${p.serialNumber})`,
+                                          productSearch: `${p.name} (#${p.hsnCode})`,
                                           quantity: item.quantity || '1',
                                           totalAmount: totalPaidWithGst.toFixed(2),
                                           isDropdownOpen: false,
@@ -4832,7 +4832,7 @@ function AdminDashboard() {
                                       }}
                                       className="w-full text-left px-4 py-2 hover:bg-zinc-50 flex justify-between items-center text-xs font-semibold text-zinc-800"
                                     >
-                                      <span>{p.name} <span className="text-[10px] font-mono text-zinc-400">#{p.serialNumber}</span></span>
+                                      <span>{p.name} <span className="text-[10px] font-mono text-zinc-400">#{p.hsnCode}</span></span>
                                       <span className="text-[10px] text-indigo-650 bg-indigo-50/50 px-1.5 py-0.5 rounded-md">₹{p.purchasePrice.toFixed(2)} / {p.unit}</span>
                                     </button>
                                   ))
@@ -4842,7 +4842,7 @@ function AdminDashboard() {
                                   onClick={() => {
                                     setProductForm({
                                       name: item.productSearch,
-                                      serialNumber: '',
+                                      hsnCode: '',
                                       purchasePrice: '',
                                       sellingPrice: '',
                                       gstRate: 18,
@@ -4872,7 +4872,7 @@ function AdminDashboard() {
                             <div className="bg-white border border-zinc-200/80 rounded-xl p-2.5 text-[11px] space-y-1 font-semibold text-zinc-700">
                               <div className="flex justify-between">
                                 <span className="text-[10px] text-zinc-400 uppercase">Product:</span>
-                                <span className="text-zinc-900 font-bold">{selProd.name} (#{selProd.serialNumber})</span>
+                                <span className="text-zinc-900 font-bold">{selProd.name} (#{selProd.hsnCode})</span>
                               </div>
                               <div className="flex justify-between">
                                 <span className="text-[10px] text-zinc-400 uppercase">Current Stock:</span>
@@ -5345,7 +5345,7 @@ function AdminDashboard() {
                                       {row.items?.map((item: any, iIdx: number) => (
                                         <div key={iIdx} className="text-xs">
                                           <span className="font-bold text-zinc-800">{item.product?.name || 'Product'}</span>
-                                          <span className="text-[10px] font-mono font-semibold text-zinc-400 ml-1">#{item.product?.serialNumber}</span>
+                                          <span className="text-[10px] font-mono font-semibold text-zinc-400 ml-1">#{item.product?.hsnCode}</span>
                                           <span className="text-[11px] font-semibold text-amber-700 ml-2">({item.quantity} {item.product?.unit || 'mtr'}s returned)</span>
                                         </div>
                                       ))}
@@ -5390,7 +5390,7 @@ function AdminDashboard() {
                                 {group.items.length === 1 ? (
                                   <div>
                                     <div className="font-bold text-zinc-900">{group.items[0].product?.name || 'Unknown Product'}</div>
-                                    <div className="text-[10px] font-mono font-bold text-zinc-400 mt-0.5">#{group.items[0].product?.serialNumber || 'N/A'}</div>
+                                    <div className="text-[10px] font-mono font-bold text-zinc-400 mt-0.5">#{group.items[0].product?.hsnCode || 'N/A'}</div>
                                   </div>
                                 ) : (
                                   <div className="space-y-1.5">
@@ -5403,7 +5403,7 @@ function AdminDashboard() {
                                       {group.items.map((item: any) => (
                                         <div key={item.id} className="text-xs">
                                           <span className="font-bold text-zinc-800">{item.product?.name || 'Product'}</span>
-                                          <span className="text-[10px] font-mono font-semibold text-zinc-400 ml-1">#{item.product?.serialNumber}</span>
+                                          <span className="text-[10px] font-mono font-semibold text-zinc-400 ml-1">#{item.product?.hsnCode}</span>
                                           <span className="text-[11px] font-semibold text-zinc-500 ml-2">({item.quantity} {item.product?.unit || 'mtr'}s)</span>
                                         </div>
                                       ))}
@@ -5767,7 +5767,7 @@ function AdminDashboard() {
                           if (!vendorDetailSearch.trim()) return true;
                           const q = vendorDetailSearch.toLowerCase();
                           const matchDate = new Date(row.date).toLocaleDateString().toLowerCase().includes(q);
-                          const matchItem = row.items?.some((i: any) => i.product?.name?.toLowerCase().includes(q) || i.product?.serialNumber?.toLowerCase().includes(q));
+                          const matchItem = row.items?.some((i: any) => i.product?.name?.toLowerCase().includes(q) || i.product?.hsnCode?.toLowerCase().includes(q));
                           const matchCN = row.creditNoteNumber?.toLowerCase().includes(q);
                           return matchDate || matchItem || matchCN;
                         });
@@ -6342,13 +6342,13 @@ function AdminDashboard() {
 
 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Serial Code
+                    HSN Code
                   </label>
                   <input
                     type="text"
-                    value={productForm.serialNumber}
-                    onChange={(e) => setProductForm({ ...productForm, serialNumber: e.target.value })}
-                    placeholder="e.g. SER1001"
+                    value={productForm.hsnCode}
+                    onChange={(e) => setProductForm({ ...productForm, hsnCode: e.target.value })}
+                    placeholder="e.g. 3209"
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                     disabled={!!editingProduct}
@@ -6973,7 +6973,7 @@ function AdminDashboard() {
                       <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                         <tr>
                           <th className="px-4 py-3 w-[16%]">Product Specifications</th>
-                          <th className="px-4 py-3 w-[8%]">Serial / SKU</th>
+                          <th className="px-4 py-3 w-[8%]">HSN Code</th>
                           {/* <th className="px-5 py-3 w-[8%] text-right font-semibold">Purchase Price</th> */}
                           {billingDept !== 'Expense' && (
                             <th className="px-4 py-3 w-[6%] text-center font-semibold">GST %</th>
@@ -6991,7 +6991,7 @@ function AdminDashboard() {
                       <tbody className="divide-y divide-zinc-100 bg-white text-zinc-800">
                         {billingItems.map((item) => {
                           const selectedProduct = products?.find((p) => p.id === Number(item.productId));
-                          const serial = selectedProduct?.serialNumber || '-';
+                          const serial = selectedProduct?.hsnCode || '-';
                           const unit = selectedProduct?.unit || 'mtr';
                           const purchasePrice = selectedProduct?.purchasePrice || 0;
                           const gstRate = (billingDept === 'Expense' || selectedProduct?.productFrom === 'Expense') ? 0 : (selectedProduct?.gstRate ?? 18);
@@ -7051,7 +7051,7 @@ function AdminDashboard() {
                                       {filteredProducts
                                         .filter((p) => {
                                           const query = (productSearchTerms[item.id] || '').toLowerCase();
-                                          return !query || p.name.toLowerCase().includes(query) || p.serialNumber.toLowerCase().includes(query);
+                                          return !query || p.name.toLowerCase().includes(query) || p.hsnCode.toLowerCase().includes(query);
                                         })
                                         .map((p) => (
                                           <button
@@ -7065,7 +7065,7 @@ function AdminDashboard() {
                                           >
                                             <div className="flex justify-between items-center">
                                               <span className="font-bold text-zinc-900">{p.name}</span>
-                                              <span className="font-mono text-[10px] text-zinc-400 font-bold uppercase">{p.serialNumber}</span>
+                                              <span className="font-mono text-[10px] text-zinc-400 font-bold uppercase">{p.hsnCode}</span>
                                             </div>
                                             <div className="flex justify-between items-center text-[10px] text-zinc-500">
                                               <span>₹{p.purchasePrice.toFixed(2)} / {p.unit}</span>
@@ -7077,7 +7077,7 @@ function AdminDashboard() {
                                         ))}
                                       {filteredProducts.filter((p) => {
                                         const query = (productSearchTerms[item.id] || '').toLowerCase();
-                                        return !query || p.name.toLowerCase().includes(query) || p.serialNumber.toLowerCase().includes(query);
+                                        return !query || p.name.toLowerCase().includes(query) || p.hsnCode.toLowerCase().includes(query);
                                       }).length === 0 && (
                                         <div className="px-4 py-3 text-xs text-zinc-400 italic text-center font-medium">
                                           No matching products
@@ -7406,7 +7406,7 @@ function AdminDashboard() {
                 {isEditSaleProductDropdownOpen && (
                   <div className="absolute left-0 mt-1.5 w-full bg-white border border-zinc-200 rounded-xl shadow-2xl z-[200] max-h-40 overflow-y-auto divide-y divide-zinc-100 py-1">
                     {products
-                      .filter((p) => p.name.toLowerCase().includes(editSaleProductSearch.toLowerCase()) || p.serialNumber.toLowerCase().includes(editSaleProductSearch.toLowerCase()))
+                      .filter((p) => p.name.toLowerCase().includes(editSaleProductSearch.toLowerCase()) || p.hsnCode.toLowerCase().includes(editSaleProductSearch.toLowerCase()))
                       .map((p) => (
                         <button
                           key={p.id}
@@ -7432,7 +7432,7 @@ function AdminDashboard() {
                           </div>
                         </button>
                       ))}
-                    {products.filter((p) => p.name.toLowerCase().includes(editSaleProductSearch.toLowerCase()) || p.serialNumber.toLowerCase().includes(editSaleProductSearch.toLowerCase())).length === 0 && (
+                    {products.filter((p) => p.name.toLowerCase().includes(editSaleProductSearch.toLowerCase()) || p.hsnCode.toLowerCase().includes(editSaleProductSearch.toLowerCase())).length === 0 && (
                       <div className="px-4 py-3 text-xs text-zinc-400 italic text-center">No matching products</div>
                     )}
                   </div>
@@ -7910,11 +7910,11 @@ function AdminDashboard() {
                     (p) =>
                       p.productFrom === purchaseDept &&
                       (p.name.toLowerCase().includes(item.productSearch.toLowerCase()) ||
-                        p.serialNumber.toLowerCase().includes(item.productSearch.toLowerCase()))
+                        p.hsnCode.toLowerCase().includes(item.productSearch.toLowerCase()))
                   ).sort((a, b) => {
                     const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
                     if (nameComp !== 0) return nameComp;
-                    return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+                    return a.hsnCode.localeCompare(b.hsnCode, undefined, { numeric: true, sensitivity: 'base' });
                   });
 
                   const selProd = products.find((p) => p.id === Number(item.productId));
@@ -7944,7 +7944,7 @@ function AdminDashboard() {
                         </label>
                         <input
                           type="text"
-                          placeholder="Type product name or #serial number..."
+                          placeholder="Type product name or #HSN code..."
                           value={item.productSearch ?? ''}
                           onFocus={() => updatePurchaseItem(item.id, { isDropdownOpen: true })}
                           onChange={(e) => {
@@ -7977,7 +7977,7 @@ function AdminDashboard() {
 
                                     updatePurchaseItem(item.id, {
                                       productId: String(p.id),
-                                      productSearch: `${p.name} (#${p.serialNumber})`,
+                                      productSearch: `${p.name} (#${p.hsnCode})`,
                                       unitPrice: pPrice,
                                       totalAmount: pTotal,
                                       isDropdownOpen: false,
@@ -7987,7 +7987,7 @@ function AdminDashboard() {
                                 >
                                   <div>
                                     <span className="font-bold text-zinc-900">{p.name}</span>
-                                    <span className="text-[10px] font-mono text-zinc-400 ml-1.5">#{p.serialNumber}</span>
+                                    <span className="text-[10px] font-mono text-zinc-400 ml-1.5">#{p.hsnCode}</span>
                                   </div>
                                   <span className="font-mono font-bold text-indigo-600">₹{p.purchasePrice}/{p.unit}</span>
                                 </button>

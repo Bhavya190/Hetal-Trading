@@ -53,13 +53,13 @@ export async function POST(req: NextRequest) {
     // Find or create dedicated bulk product spec for this department
     const serialCode = `BULK-${department}`;
     let product = await prisma.product.findFirst({
-      where: { serialNumber: serialCode },
+      where: { hsnCode: serialCode },
     });
 
     if (!product) {
       product = await prisma.product.create({
         data: {
-          serialNumber: serialCode,
+          hsnCode: serialCode,
           name: `Bulk Monthly Entry`,
           purchasePrice: 0,
           sellingPrice: 0,
@@ -207,13 +207,13 @@ export async function PUT(req: NextRequest) {
     // Find or create dedicated bulk product spec for this department
     const serialCode = `BULK-${department}`;
     let product = await prisma.product.findFirst({
-      where: { serialNumber: serialCode },
+      where: { hsnCode: serialCode },
     });
 
     if (!product) {
       product = await prisma.product.create({
         data: {
-          serialNumber: serialCode,
+          hsnCode: serialCode,
           name: `Bulk Monthly Entry`,
           purchasePrice: 0,
           sellingPrice: 0,

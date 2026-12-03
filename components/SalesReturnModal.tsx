@@ -78,7 +78,7 @@ export default function SalesReturnModal({
     return (products?.filter((p) => p.productFrom === returnDept) || []).sort((a, b) => {
       const nameComp = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
       if (nameComp !== 0) return nameComp;
-      return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+      return a.hsnCode.localeCompare(b.hsnCode, undefined, { numeric: true, sensitivity: 'base' });
     });
   }, [products, returnDept]);
 
@@ -410,7 +410,7 @@ export default function SalesReturnModal({
                   <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                     <tr>
                       <th className="px-4 py-3 w-[16%]">Product Specifications</th>
-                      <th className="px-4 py-3 w-[8%]">Serial / SKU</th>
+                      <th className="px-4 py-3 w-[8%]">HSN Code</th>
                       <th className="px-4 py-3 w-[6%] text-center font-semibold">GST %</th>
                       <th className="px-4 py-3 w-[9%] text-center font-semibold">Qty</th>
                       <th className="px-4 py-3 w-[11%] text-center font-semibold">Selling Price (₹)</th>
@@ -425,7 +425,7 @@ export default function SalesReturnModal({
                   <tbody className="divide-y divide-zinc-100 bg-white text-zinc-800">
                     {billingItems.map((item) => {
                       const selectedProduct = products?.find((p) => p.id === Number(item.productId));
-                      const serial = selectedProduct?.serialNumber || '-';
+                      const serial = selectedProduct?.hsnCode || '-';
                       const unit = selectedProduct?.unit || 'mtr';
                       const gstRate = (returnDept === 'Expense' || selectedProduct?.productFrom === 'Expense') ? 0 : (selectedProduct?.gstRate ?? 18);
                       const defaultPrice = selectedProduct
@@ -508,7 +508,7 @@ export default function SalesReturnModal({
                                       return (
                                         !query ||
                                         p.name.toLowerCase().includes(query) ||
-                                        p.serialNumber.toLowerCase().includes(query)
+                                        p.hsnCode.toLowerCase().includes(query)
                                       );
                                     })
                                     .map((p) => (
@@ -524,7 +524,7 @@ export default function SalesReturnModal({
                                         <div className="flex justify-between items-center">
                                           <span className="font-bold text-zinc-900">{p.name}</span>
                                           <span className="font-mono text-[10px] text-zinc-400 font-bold uppercase">
-                                            {p.serialNumber}
+                                            {p.hsnCode}
                                           </span>
                                         </div>
                                         <div className="flex justify-between items-center text-[10px] text-zinc-500">
@@ -548,7 +548,7 @@ export default function SalesReturnModal({
                                     return (
                                       !query ||
                                       p.name.toLowerCase().includes(query) ||
-                                      p.serialNumber.toLowerCase().includes(query)
+                                      p.hsnCode.toLowerCase().includes(query)
                                     );
                                   }).length === 0 && (
                                     <div className="px-4 py-3 text-xs text-zinc-400 italic text-center font-medium">

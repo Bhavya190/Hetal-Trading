@@ -23,7 +23,7 @@ import { useBankDetails } from '@/hooks/useBankDetails';
 
 interface Product {
   id: number;
-  serialNumber: string;
+  hsnCode: string;
   name: string;
   purchasePrice: number;
   sellingPrice: number;
@@ -121,7 +121,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
     return products.filter((p) => p.productFrom === companyDept).sort((a, b) => {
       const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
       if (nameComp !== 0) return nameComp;
-      return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+      return a.hsnCode.localeCompare(b.hsnCode, undefined, { numeric: true, sensitivity: 'base' });
     });
   }, [products, companyDept]);
 
@@ -130,7 +130,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
     if (!rowSearchText) return deptProducts.slice(0, 10);
     return deptProducts.filter((p) =>
       p.name.toLowerCase().includes(rowSearchText.toLowerCase()) ||
-      p.serialNumber.toLowerCase().includes(rowSearchText.toLowerCase())
+      p.hsnCode.toLowerCase().includes(rowSearchText.toLowerCase())
     ).slice(0, 10);
   }, [deptProducts, rowSearchText]);
 
@@ -974,7 +974,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                                   }}
                                   className="w-full px-4 py-2 text-left text-xs hover:bg-indigo-50/70 text-zinc-800 transition-colors flex justify-between items-center font-semibold cursor-pointer"
                                 >
-                                  <span>{prod.name} <span className="text-[10px] font-mono text-zinc-400">#{prod.serialNumber}</span></span>
+                                  <span>{prod.name} <span className="text-[10px] font-mono text-zinc-400">#{prod.hsnCode}</span></span>
                                   <span className="text-[10px] text-indigo-600 bg-indigo-50/50 px-1.5 py-0.5 rounded-md">₹{(prod.sellingPrice || 0).toFixed(2)} / {prod.unit}</span>
                                 </button>
                               ))

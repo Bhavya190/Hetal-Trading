@@ -102,7 +102,7 @@ export default function PurchaseReturnModal({
     return (products?.filter((p) => p.productFrom === returnDept) || []).sort((a, b) => {
       const nameComp = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
       if (nameComp !== 0) return nameComp;
-      return a.serialNumber.localeCompare(b.serialNumber, undefined, { numeric: true, sensitivity: 'base' });
+      return a.hsnCode.localeCompare(b.hsnCode, undefined, { numeric: true, sensitivity: 'base' });
     });
   }, [products, returnDept]);
 
@@ -490,7 +490,7 @@ export default function PurchaseReturnModal({
                         <span>Item #{idx + 1}</span>
                         {selectedProd && (
                           <span className="text-[10px] font-mono text-zinc-500 bg-zinc-100 px-1.5 py-0.5 rounded">
-                            #{selectedProd.serialNumber} | Stock: {selectedProd.inventory || 0} {selectedProd.unit}
+                            #{selectedProd.hsnCode} | Stock: {selectedProd.inventory || 0} {selectedProd.unit}
                           </span>
                         )}
                       </span>
@@ -520,7 +520,7 @@ export default function PurchaseReturnModal({
                               productSearchTerms[item.id] !== undefined
                                 ? productSearchTerms[item.id]
                                 : selectedProd
-                                ? `${selectedProd.name} (#${selectedProd.serialNumber})`
+                                ? `${selectedProd.name} (#${selectedProd.hsnCode})`
                                 : ''
                             }
                             onChange={(e) => {
@@ -552,7 +552,7 @@ export default function PurchaseReturnModal({
                                   if (!search) return true;
                                   return (
                                     p.name.toLowerCase().includes(search) ||
-                                    p.serialNumber.toLowerCase().includes(search)
+                                    p.hsnCode.toLowerCase().includes(search)
                                   );
                                 })
                                 .map((p) => (
@@ -563,7 +563,7 @@ export default function PurchaseReturnModal({
                                       handleItemChange(item.id, 'productId', String(p.id));
                                       setProductSearchTerms((prev) => ({
                                         ...prev,
-                                        [item.id]: `${p.name} (#${p.serialNumber})`,
+                                        [item.id]: `${p.name} (#${p.hsnCode})`,
                                       }));
                                       setActiveProductDropdownRowId(null);
                                       setDropdownPos(null);
@@ -575,7 +575,7 @@ export default function PurchaseReturnModal({
                                     <div>
                                       <div className="font-semibold">{p.name}</div>
                                       <div className="text-[10px] text-zinc-400 font-mono">
-                                        #{p.serialNumber} • In Stock: {p.inventory || 0} {p.unit}
+                                        #{p.hsnCode} • In Stock: {p.inventory || 0} {p.unit}
                                       </div>
                                     </div>
                                     <div className="text-right">
