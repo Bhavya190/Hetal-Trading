@@ -136,13 +136,13 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
             {/* Left: Brand Logo & Indicator */}
             <div className="flex items-center space-x-8">
               <Link href={mainLinks[0]?.href || '/'} className="flex items-center space-x-2.5 group">
-                <img src="/LOGO-1.jpeg" alt="Logo" className="h-9 w-9 rounded-xl shadow-md object-cover group-hover:scale-105 transition-transform duration-300" />
+                <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-9 w-9 rounded-xl shadow-md object-contain bg-white border border-zinc-200/80 p-0.5 group-hover:scale-105 transition-transform duration-300" />
                 <div className="flex flex-col">
                   <span className="text-sm font-bold tracking-tight text-zinc-900 group-hover:text-zinc-950 transition-colors">
                     Hetal Trading Co.
                   </span>
                   <span className="text-[10px] font-semibold text-indigo-600 tracking-wider uppercase -mt-0.5">
-                    Curtain Sofa Fabrics
+                    Paints &bull; Water Tanks &bull; Hardware
                   </span>
                 </div>
               </Link>
@@ -373,6 +373,21 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
           </div>
         </div>
       </main>
+
+      {/* Footer */}
+      <footer className="w-full border-t border-zinc-200/80 bg-white/80 backdrop-blur-sm py-3 px-4 mt-auto">
+        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+          <div className="flex items-center space-x-2">
+            <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-5 w-5 rounded object-contain bg-white border border-zinc-200/80" />
+            <span className="font-bold text-zinc-800">Hetal Trading Co.</span>
+            <span className="text-zinc-300">&bull;</span>
+            <span className="font-medium text-zinc-500">Paints &bull; Water Tanks &bull; Hardware</span>
+          </div>
+          <div className="text-[11px] text-zinc-400 font-medium">
+            &copy; {new Date().getFullYear()} Hetal Trading Co. All rights reserved.
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -106,7 +106,7 @@ export async function exportOverallDuesReportExcel(
   configureWorksheetPrintSetup(worksheet);
 
   // Title Banner
-  const titleRow = worksheet.addRow(['CUSTOMER ACCOUNTS OVERALL DUES REPORT']);
+  const titleRow = worksheet.addRow(['HETAL TRADING CO. — CUSTOMER ACCOUNTS OVERALL DUES REPORT']);
   worksheet.mergeCells(1, 1, 1, 9);
   titleRow.height = 36;
   const titleCell = titleRow.getCell(1);
@@ -249,7 +249,7 @@ export async function exportLedgerReportExcel(
   configureWorksheetPrintSetup(worksheet);
 
   // Title Banner
-  const titleText = `${deptPrefix.trim() ? deptPrefix.trim() + ' ' : ''}CUSTOMER ACCOUNT STATEMENT & LEDGER REPORT`;
+  const titleText = `HETAL TRADING CO. — ${deptPrefix.trim() ? deptPrefix.trim() + ' ' : ''}CUSTOMER ACCOUNT STATEMENT & LEDGER REPORT`;
   const titleRow = worksheet.addRow([titleText]);
   worksheet.mergeCells(1, 1, 1, 11);
   titleRow.height = 36;
@@ -503,7 +503,7 @@ export async function exportStatementExcel(
   configureWorksheetPrintSetup(worksheet);
 
   // Title Banner
-  const titleRow = worksheet.addRow([`CLIENT ACCOUNT STATEMENT - ${client.name.toUpperCase()}`]);
+  const titleRow = worksheet.addRow([`HETAL TRADING CO. — CLIENT ACCOUNT STATEMENT - ${client.name.toUpperCase()}`]);
   worksheet.mergeCells(1, 1, 1, 13);
   titleRow.height = 36;
   const titleCell = titleRow.getCell(1);
@@ -629,7 +629,7 @@ export async function exportInvoiceModalExcel(
   configureWorksheetPrintSetup(worksheet);
 
   // Title Banner
-  const titleRow = worksheet.addRow([`INVOICE #${billNumber} - ${department.toUpperCase()} COMPANY`]);
+  const titleRow = worksheet.addRow([`HETAL TRADING CO. — INVOICE #${billNumber} - ${department.toUpperCase()} COMPANY`]);
   worksheet.mergeCells(1, 1, 1, 13);
   titleRow.height = 36;
   const titleCell = titleRow.getCell(1);
@@ -809,7 +809,7 @@ export async function exportCustomerDuesToExcel(
   };
 
   // Header Banner
-  const titleRow = worksheet.addRow(['CUSTOMER ACCOUNTS DUES REPORT']);
+  const titleRow = worksheet.addRow(['HETAL TRADING CO. — CUSTOMER ACCOUNTS DUES REPORT']);
   titleRow.height = 36;
   worksheet.mergeCells('A1:I1');
   const titleCell = titleRow.getCell(1);
@@ -1004,7 +1004,7 @@ export async function exportProductsToExcel(
   };
 
   // Title Banner
-  const titleRow = worksheet.addRow(['PRODUCT INVENTORY & SPECIFICATIONS CATALOG']);
+  const titleRow = worksheet.addRow(['HETAL TRADING CO. — PRODUCT INVENTORY & SPECIFICATIONS CATALOG']);
   titleRow.height = 36;
   worksheet.mergeCells('A1:K1');
   const titleCell = titleRow.getCell(1);

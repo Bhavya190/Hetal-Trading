@@ -76,7 +76,7 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
 │   └── seed.ts                  # Database seeding script
 ├── docs/
 │   └── PROJECT_ARCHITECTURE.md  # Central project architecture & intelligence documentation
-├── public/                      # Static assets, SVG logos, QR codes
+├── public/                      # Static assets, Hetal Trading Co. logos (logo-icon.png, logo-full.png), QR codes
 ├── scripts/                     # Utility scripts (test-auth.js, setup-db.sh)
 ├── package.json                 # Project dependencies & scripts
 ├── tsconfig.json                # TypeScript compiler configuration
@@ -161,5 +161,5 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
 ---
 
 ## 10. Documentation Maintenance
-- **Last Verified Date:** 2026-11-30
-- **Status:** Local PostgreSQL Docker container `hetal_trading_postgres` established on port 5436. Schema synchronized and seeded with initial dummy data. .env configured for local development.
+- **Last Verified Date:** 2026-12-02
+- **Status:** Added official Hetal Trading Co. PNG logos (`public/logo-icon.png` without text and `public/logo-full.png` with text) and applied the HT icon logo plus "Paints • Water Tanks • Hardware" branding across navbar header, layout footer, auth pages, PWA manifest/icons, invoices, ledger reports, quotations, and Excel export titles.

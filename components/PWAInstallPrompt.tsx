@@ -105,8 +105,8 @@ export default function PWAInstallPrompt() {
         </button>
 
         <div className="flex items-start space-x-3">
-          <div className="w-11 h-11 rounded-xl overflow-hidden border border-zinc-200 shadow-sm flex-shrink-0 bg-zinc-900">
-            <img src="/LOGO-1.jpeg" alt="Hetal Trading Co. Logo" className="w-full h-full object-cover" />
+          <div className="w-11 h-11 rounded-xl overflow-hidden border border-zinc-200 shadow-sm flex-shrink-0 bg-white p-0.5">
+            <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="w-full h-full object-contain" />
           </div>
 
           <div className="flex-1 pr-4">
@@ -116,7 +116,7 @@ export default function PWAInstallPrompt() {
               </span>
             </div>
             <h4 className="text-xs font-bold text-zinc-900 mt-1">
-              Install Patel Home App
+              Install Hetal Trading Co. App
             </h4>
             <p className="text-[11px] text-zinc-500 mt-0.5 leading-snug font-medium">
               Install on your phone or desktop for instant 1-tap access and enhanced experience.

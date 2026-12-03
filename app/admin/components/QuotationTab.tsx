@@ -383,6 +383,20 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
             padding-bottom: 20px;
             margin-bottom: 25px;
           }
+          .brand-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+          }
+          .brand-logo {
+            height: 48px;
+            width: 48px;
+            object-fit: contain;
+            border-radius: 8px;
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            padding: 2px;
+          }
           .brand-name {
             font-family: 'Outfit', sans-serif;
             font-size: 22px;
@@ -500,9 +514,12 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
       </head>
       <body>
         <div class="header">
-          <div>
-            <div class="brand-name">${deptName}</div>
-            <div class="brand-sub">Curtain & Sofa Fabrics Enterprise</div>
+          <div class="brand-wrapper">
+            <img src="${window.location.origin}/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo" />
+            <div>
+              <div class="brand-name">Hetal Trading Co.</div>
+              <div class="brand-sub">Paints &bull; Water Tanks &bull; Hardware &middot; ${deptName}</div>
+            </div>
           </div>
           <div class="meta-right">
             <h1 class="doc-title">Quotation</h1>
@@ -586,7 +603,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
         })()}
 
         <div class="footer-note">
-          Thank you for considering our quote. This quotation is subject to terms and availability.
+          Hetal Trading Co. &bull; Paints &bull; Water Tanks &bull; Hardware &mdash; Thank you for considering our quote. This quotation is subject to terms and availability.
         </div>
 
         <script>

@@ -10,13 +10,13 @@ export default function AuthLayout({
 
       <div suppressHydrationWarning className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10">
         <div className="flex items-center justify-center space-x-2.5">
-          <img src="/LOGO-1.jpeg" alt="Logo" className="h-11 w-11 rounded-xl shadow-md object-cover" />
+          <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-11 w-11 rounded-xl shadow-md object-contain bg-white border border-zinc-200/80 p-0.5" />
           <div className="flex flex-col text-left">
             <span className="text-xl font-black tracking-tight text-zinc-900 leading-none">
               Hetal Trading Co.
             </span>
             <span className="text-xs font-bold text-indigo-600 tracking-widest uppercase mt-0.5">
-              Curtain Sofa Fabrics
+              Paints • Water Tanks • Hardware
             </span>
           </div>
         </div>
@@ -29,6 +29,10 @@ export default function AuthLayout({
         <div className="bg-white/80 backdrop-blur-md py-8 px-6 border border-zinc-200/80 shadow-xl shadow-zinc-200/30 rounded-3xl sm:px-10 mb-6">
           {children}
         </div>
+        <footer className="flex items-center justify-center gap-2 text-xs text-zinc-400 font-medium pt-2">
+          <img src="/logo-icon.png" alt="HT" className="h-4 w-4 rounded object-contain bg-white border border-zinc-200/60" />
+          <span>Hetal Trading Co. &bull; Paints &bull; Water Tanks &bull; Hardware</span>
+        </footer>
       </div>
     </div>
   );

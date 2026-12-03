@@ -123,7 +123,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       'html, body { font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;padding:12mm 15mm;font-size:12px;margin:0;height:auto !important;min-height:0 !important;-webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
       '.header { display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e5e7eb;padding-bottom:20px;margin-bottom:24px; }' +
       '.brand-wrapper { display:flex;align-items:center;gap:12px; }' +
-      '.brand-logo { height:48px;width:48px;object-fit:cover;border-radius:8px; }' +
+      '.brand-logo { height:48px;width:48px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid #e5e7eb;padding:2px; }' +
       '.brand-info h1 { font-size:20px;font-weight:900;letter-spacing:-0.5px;color:#111;line-height:1; }' +
       '.brand-info p { font-size:10px;font-weight:700;letter-spacing:1px;color:#4f46e5;text-transform:uppercase;margin-top:4px; }' +
       '.meta-right { text-align:right; }' +
@@ -149,8 +149,8 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '.payment-card { border:1px solid #cbd5e1;border-radius:8px;padding:12px;background:#f8fafc;display:flex;gap:14px;align-items:center; }' +
       '.footer { margin-top:24px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#9ca3af;font-weight:600; }' +
       '</style></head><body>' +
-      '<div class="header"><div class="brand-wrapper"><img src="/LOGO-1.jpeg" class="brand-logo"/>' +
-      '<div class="brand-info"><h1>Hetal Trading Co.</h1><p>Curtain Sofa Fabrics</p></div></div>' +
+      '<div class="header"><div class="brand-wrapper"><img src="' + window.location.origin + '/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo"/>' +
+      '<div class="brand-info"><h1>Hetal Trading Co.</h1><p>Paints &bull; Water Tanks &bull; Hardware</p></div></div>' +
       '<div class="meta-right"><span class="dept-badge">' + department + ' Company<\/span><div class="bill-no">Bill No: ' + billNumber + '<\/div><div class="bill-date">Date: ' + billDate + '<\/div><\/div><\/div>' +
       '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div><\/div>' +
       '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><p style="color:#dc2626;font-weight:700;"><strong>Days Elapsed:<\/strong> ' + daysElapsed + ' Days<\/p><\/div><\/div>' +
@@ -178,7 +178,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '</div>' +
       '</div>' +
       '</div>' +
-      '<div class="footer">Hetal Trading Co. \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>' +
+      '<div class="footer">Hetal Trading Co. \u00b7 Paints \u2022 Water Tanks \u2022 Hardware \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>' +
       '<script>window.onload=function(){window.print();};<\/script>' +
       '<\/body><\/html>'
     );
@@ -204,14 +204,17 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
         <div className="p-6 border-b border-zinc-200 bg-zinc-50 flex justify-between items-center">
-          <div>
-            <div className="flex items-center space-x-2">
-              <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-indigo-100 text-indigo-700">
-                {department} Company
-              </span>
-              <h2 className="text-xl font-bold text-zinc-900">Invoice #{billNumber}</h2>
+          <div className="flex items-center space-x-3">
+            <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-10 w-10 rounded-xl border border-zinc-200 bg-white p-0.5 object-contain shadow-xs flex-shrink-0" />
+            <div>
+              <div className="flex items-center space-x-2">
+                <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-indigo-100 text-indigo-700">
+                  {department} Company
+                </span>
+                <h2 className="text-xl font-bold text-zinc-900">Invoice #{billNumber}</h2>
+              </div>
+              <p className="text-xs text-zinc-500 mt-1">Hetal Trading Co. &bull; Generated on {billDate}</p>
             </div>
-            <p className="text-xs text-zinc-500 mt-1">Generated on {billDate}</p>
           </div>
           <button onClick={onClose} className="p-2 text-zinc-400 hover:text-zinc-600 rounded-xl hover:bg-zinc-200/50 transition-colors">
             <FiX className="h-5 w-5" />

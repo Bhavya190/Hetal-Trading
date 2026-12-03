@@ -1036,7 +1036,7 @@ interface GroupedSale {
     const worksheet = XLSX.utils.json_to_sheet(exportData);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Bills ledger');
-    XLSX.writeFile(workbook, `Patel_Home_Decore_Invoices_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.writeFile(workbook, `Hetal_Trading_Co_Invoices_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   // WhatsApp Share formatter

@@ -21,8 +21,13 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "Hetal Trading Co.",
-  description: "Secure Admin, Accounting, and Marketing Dashboard System",
+  description: "Hetal Trading Co. — Paints, Water Tanks & Hardware Enterprise Portal",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/logo-icon.png",
+    shortcut: "/logo-icon.png",
+    apple: "/logo-icon.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
