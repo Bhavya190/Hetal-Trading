@@ -116,21 +116,23 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans antialiased selection:bg-indigo-500/10 selection:text-indigo-900">
+    <div className="min-h-screen bg-[#F4F8FC] flex flex-col font-sans antialiased selection:bg-[#1BA8E6]/20 selection:text-[#0B2747]">
+      {/* Brand Accent Top Bar */}
+      <div className="h-1 w-full bg-gradient-to-r from-[#0B2747] via-[#1BA8E6] to-[#EF9322] sticky top-0 z-50" />
       {/* Premium Sticky Header */}
-      <header className="sticky top-0 z-40 w-full border-b border-zinc-200/80 bg-white/70 backdrop-blur-md transition-all duration-300">
+      <header className="sticky top-1 z-40 w-full border-b border-[#0B2747]/10 bg-white/90 backdrop-blur-md transition-all duration-300 shadow-2xs">
         <div className="w-full px-2 sm:px-4">
           <div className="flex h-16 items-center justify-between">
             {/* Left: Brand Logo & Indicator */}
             <div className="flex items-center space-x-8">
               <Link href={mainLinks[0]?.href || '/'} className="flex items-center space-x-2.5 group">
-                <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-9 w-9 rounded-xl shadow-md object-contain bg-white border border-zinc-200/80 p-0.5 group-hover:scale-105 transition-transform duration-300" />
+                <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-9 w-9 rounded-xl shadow-md object-contain bg-white border border-[#1BA8E6]/30 p-0.5 group-hover:scale-105 transition-transform duration-300" />
                 <div className="flex flex-col">
-                  <span className="text-sm font-bold tracking-tight text-zinc-900 group-hover:text-zinc-950 transition-colors">
+                  <span className="text-sm font-extrabold tracking-tight text-[#0B2747] group-hover:text-[#133863] transition-colors">
                     Hetal Trading Co.
                   </span>
-                  <span className="text-[10px] font-semibold text-indigo-600 tracking-wider uppercase -mt-0.5">
-                    Paints &bull; Water Tanks &bull; Hardware
+                  <span className="text-[10px] font-bold text-[#1BA8E6] tracking-wider uppercase -mt-0.5">
+                    Paints <span className="text-[#EF9322]">&bull;</span> Water Tanks <span className="text-[#EF9322]">&bull;</span> Hardware
                   </span>
                 </div>
               </Link>
@@ -146,11 +148,11 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                       href={item.href}
                       className={`flex items-center px-4 py-2 text-sm font-semibold rounded-xl transition-all duration-200 ${
                         active
-                          ? 'bg-zinc-900 text-white shadow-sm'
-                          : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+                          ? 'bg-[#0B2747] text-white shadow-sm shadow-[#0B2747]/20'
+                          : 'text-[#0B2747]/70 hover:bg-[#1BA8E6]/10 hover:text-[#0B2747]'
                       }`}
                     >
-                      <Icon className="mr-2 h-4 w-4" />
+                      <Icon className={`mr-2 h-4 w-4 ${active ? 'text-[#1BA8E6]' : ''}`} />
                       {item.name}
                     </Link>
                   );
@@ -163,11 +165,11 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                       onClick={() => setIsMastersOpen(!isMastersOpen)}
                       className={`flex items-center px-4 py-2 text-sm font-semibold rounded-xl transition-all duration-200 ${
                         mastersLinks.some(link => isTabActive(link.tab))
-                          ? 'bg-zinc-900 text-white shadow-sm'
-                          : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+                          ? 'bg-[#0B2747] text-white shadow-sm shadow-[#0B2747]/20'
+                          : 'text-[#0B2747]/70 hover:bg-[#1BA8E6]/10 hover:text-[#0B2747]'
                       }`}
                     >
-                      <FiLayers className="mr-2 h-4 w-4" />
+                      <FiLayers className={`mr-2 h-4 w-4 ${mastersLinks.some(link => isTabActive(link.tab)) ? 'text-[#1BA8E6]' : ''}`} />
                       Masters
                       <FiChevronDown className={`ml-1 h-3.5 w-3.5 transition-transform duration-200 ${isMastersOpen ? 'rotate-180' : ''}`} />
                     </button>
@@ -215,7 +217,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                   className="flex items-center space-x-3 p-1.5 pr-3 rounded-xl hover:bg-zinc-100/80 transition-colors duration-200"
                 >
                   {user ? (
-                    <div className="h-8 w-8 rounded-lg bg-gradient-to-tr from-zinc-800 to-zinc-950 text-white flex items-center justify-center font-bold text-xs shadow-sm">
+                    <div className="h-8 w-8 rounded-lg bg-gradient-to-tr from-[#0B2747] to-[#1BA8E6] text-white flex items-center justify-center font-bold text-xs shadow-sm">
                       {getInitials(user.name)}
                     </div>
                   ) : (
@@ -299,8 +301,8 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={`flex items-center px-4 py-2.5 text-sm font-medium rounded-xl transition-colors ${
                     active
-                      ? 'bg-zinc-900 text-white'
-                      : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
+                      ? 'bg-[#0B2747] text-white'
+                      : 'text-[#0B2747]/75 hover:bg-[#1BA8E6]/10 hover:text-[#0B2747]'
                   }`}
                 >
                   <Icon className="mr-3 h-5 w-5 text-zinc-500" />
@@ -326,8 +328,8 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                         onClick={() => setIsMobileMenuOpen(false)}
                         className={`flex items-center px-4 py-2 text-sm font-medium rounded-xl transition-colors ${
                           active
-                            ? 'bg-zinc-900 text-white'
-                            : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
+                            ? 'bg-[#0B2747] text-white'
+                            : 'text-[#0B2747]/75 hover:bg-[#1BA8E6]/10 hover:text-[#0B2747]'
                         }`}
                       >
                         <Icon className="mr-3 h-4 w-4 text-zinc-500" />
@@ -348,9 +350,9 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
           {/* Header Row */}
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-zinc-200/60 pb-6">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-zinc-900">{title}</h1>
-              <p className="text-xs font-medium text-zinc-500 mt-1">
-                &bull; Active Role: {user?.role}
+              <h1 className="text-2xl font-bold tracking-tight text-[#0B2747]">{title}</h1>
+              <p className="text-xs font-medium text-[#0B2747]/60 mt-1">
+                <span className="text-[#EF9322]">&bull;</span> Active Role: <span className="font-bold text-[#0B2747]">{user?.role}</span>
               </p>
             </div>
           </div>
@@ -363,16 +365,28 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
       </main>
 
       {/* Footer */}
-      <footer className="w-full border-t border-zinc-200/80 bg-white/80 backdrop-blur-sm py-3 px-4 mt-auto">
-        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+      <footer className="w-full border-t border-[#0B2747]/10 bg-white/90 backdrop-blur-sm py-3 px-4 mt-auto">
+        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#0B2747]/70">
           <div className="flex items-center space-x-2">
-            <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-5 w-5 rounded object-contain bg-white border border-zinc-200/80" />
-            <span className="font-bold text-zinc-800">Hetal Trading Co.</span>
-            <span className="text-zinc-300">&bull;</span>
-            <span className="font-medium text-zinc-500">Paints &bull; Water Tanks &bull; Hardware</span>
+            <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-5 w-5 rounded object-contain bg-white border border-[#1BA8E6]/30" />
+            <span className="font-bold text-[#0B2747]">Hetal Trading Co.</span>
+            <span className="text-[#EF9322]">&bull;</span>
+            <span className="font-semibold text-[#1BA8E6]">Paints &bull; Water Tanks &bull; Hardware</span>
           </div>
-          <div className="text-[11px] text-zinc-400 font-medium">
-            &copy; {new Date().getFullYear()} Hetal Trading Co. All rights reserved.
+          <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 text-[11px] text-[#0B2747]/65 font-medium">
+            <span>&copy; {new Date().getFullYear()} Hetal Trading Co. All rights reserved.</span>
+            <span className="hidden sm:inline text-[#0B2747]/30">|</span>
+            <span>
+              Designed and Developed By:{' '}
+              <a
+                href="https://infiniteroom.in/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[#0B2747] hover:text-[#1BA8E6] underline decoration-[#1BA8E6]/50 underline-offset-2 transition-colors"
+              >
+                Infinite Room
+              </a>
+            </span>
           </div>
         </div>
       </footer>

@@ -2619,7 +2619,7 @@ function AdminDashboard() {
                   onClick={() => setDashboardDeptTab('ALL')}
                   className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                     dashboardDeptTab === 'ALL'
-                      ? 'bg-zinc-950 text-white shadow-sm'
+                      ? 'bg-[#0B2747] text-white shadow-sm'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
@@ -2655,7 +2655,7 @@ function AdminDashboard() {
                 <select
                   value={selectedMonthFilter}
                   onChange={(e) => setSelectedMonthFilter(e.target.value)}
-                  className="text-xs font-bold border border-zinc-300 rounded-xl px-3 py-2 text-zinc-800 bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                  className="text-xs font-bold border border-zinc-300 rounded-xl px-3 py-2 text-zinc-800 bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6] cursor-pointer"
                 >
                   {monthlyLogs.map((log) => (
                     <option key={log.key} value={log.key}>
@@ -2735,7 +2735,7 @@ function AdminDashboard() {
               <span className="text-xl font-black text-blue-600 font-mono block">₹{inventoryValuation.activeVal.toFixed(2)}</span>
               {dashboardDeptTab === 'ALL' && (
                 <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-indigo-600">GST: ₹{inventoryValuation.rePrice.toFixed(0)}</span>
+                  <span className="text-[#1BA8E6]">GST: ₹{inventoryValuation.rePrice.toFixed(0)}</span>
                   <span className="text-amber-600">Expense: ₹{inventoryValuation.phdPrice.toFixed(0)}</span>
                 </div>
               )}
@@ -2745,7 +2745,7 @@ function AdminDashboard() {
               <span className="text-xl font-black text-sky-600 font-mono block">₹{selectedMonthData.totalSales.toFixed(2)}</span>
               {dashboardDeptTab === 'ALL' && (
                 <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-indigo-600">GST: ₹{selectedMonthData.gstSales.toFixed(0)}</span>
+                  <span className="text-[#1BA8E6]">GST: ₹{selectedMonthData.gstSales.toFixed(0)}</span>
                   <span className="text-amber-600">Expense: ₹{selectedMonthData.expenseSales.toFixed(0)}</span>
                 </div>
               )}
@@ -2755,17 +2755,17 @@ function AdminDashboard() {
               <span className="text-xl font-black text-amber-600 font-mono block">₹{selectedMonthData.soldStockCost.toFixed(2)}</span>
               {dashboardDeptTab === 'ALL' && (
                 <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-indigo-600">GST: ₹{selectedMonthData.reStockCost.toFixed(0)}</span>
+                  <span className="text-[#1BA8E6]">GST: ₹{selectedMonthData.reStockCost.toFixed(0)}</span>
                   <span className="text-amber-600">Expense: ₹{selectedMonthData.phdStockCost.toFixed(0)}</span>
                 </div>
               )}
             </div>
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
               <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Profit</span>
-              <span className="text-xl font-black text-indigo-600 font-mono block">₹{selectedMonthData.monthProfit.toFixed(2)}</span>
+              <span className="text-xl font-black text-[#1BA8E6] font-mono block">₹{selectedMonthData.monthProfit.toFixed(2)}</span>
               {dashboardDeptTab === 'ALL' && (
                 <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-indigo-600">GST: ₹{selectedMonthData.reProfit.toFixed(0)}</span>
+                  <span className="text-[#1BA8E6]">GST: ₹{selectedMonthData.reProfit.toFixed(0)}</span>
                   <span className="text-amber-600">Expense: ₹{selectedMonthData.phdProfit.toFixed(0)}</span>
                 </div>
               )}
@@ -2775,7 +2775,7 @@ function AdminDashboard() {
               <span className="text-xl font-black text-rose-600 font-mono block">₹{selectedMonthData.outstandingDues.toFixed(2)}</span>
               {dashboardDeptTab === 'ALL' && (
                 <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-indigo-600">GST: ₹{selectedMonthData.gstDues.toFixed(0)}</span>
+                  <span className="text-[#1BA8E6]">GST: ₹{selectedMonthData.gstDues.toFixed(0)}</span>
                   <span className="text-amber-600">Expense: ₹{selectedMonthData.expenseDues.toFixed(0)}</span>
                 </div>
               )}
@@ -2785,7 +2785,7 @@ function AdminDashboard() {
               <span className="text-xl font-black text-emerald-600 font-mono block">₹{selectedMonthData.monthRevenue.toFixed(2)}</span>
               {dashboardDeptTab === 'ALL' && (
                 <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-indigo-600">GST: ₹{selectedMonthData.reRevenue.toFixed(0)}</span>
+                  <span className="text-[#1BA8E6]">GST: ₹{selectedMonthData.reRevenue.toFixed(0)}</span>
                   <span className="text-amber-600">Expense: ₹{selectedMonthData.phdRevenue.toFixed(0)}</span>
                 </div>
               )}
@@ -2983,7 +2983,7 @@ function AdminDashboard() {
                             )}
                           </td>
                           <td className="py-3.5 px-4 text-amber-600 font-bold font-mono">₹{displayStockCost.toFixed(2)}</td>
-                          <td className="py-3.5 px-4 text-indigo-600 font-bold font-mono">₹{displayProfit.toFixed(2)}</td>
+                          <td className="py-3.5 px-4 text-[#1BA8E6] font-bold font-mono">₹{displayProfit.toFixed(2)}</td>
                           <td className="py-3.5 px-4 text-rose-600 font-bold font-mono">₹{displayDues.toFixed(2)}</td>
                           <td className="py-3.5 px-4 text-emerald-600 font-bold font-mono">₹{displayRevenue.toFixed(2)}</td>
                           <td className="py-3.5 px-4 text-right">
@@ -2992,7 +2992,7 @@ function AdminDashboard() {
                               className={`text-[11px] px-3 py-1 rounded-lg font-bold transition-all ${
                                 isSelected
                                   ? 'bg-indigo-600 text-white shadow-sm'
-                                  : 'bg-zinc-100 text-zinc-700 hover:bg-indigo-50 hover:text-indigo-600'
+                                  : 'bg-zinc-100 text-zinc-700 hover:bg-indigo-50 hover:text-[#1BA8E6]'
                               }`}
                             >
                               {isSelected ? 'Viewing' : 'Filter Cards'}
@@ -3033,7 +3033,7 @@ function AdminDashboard() {
                   placeholder="Search bill #, customer, product..."
                   value={salesSearchQuery}
                   onChange={(e) => setSalesSearchQuery(e.target.value)}
-                  className="pl-8 pr-2.5 py-1 border border-zinc-200 rounded-lg text-xs h-8 w-40 sm:w-44 lg:w-48 focus:outline-none focus:ring-1 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-400 font-medium"
+                  className="pl-8 pr-2.5 py-1 border border-zinc-200 rounded-lg text-xs h-8 w-40 sm:w-44 lg:w-48 focus:outline-none focus:ring-1 focus:ring-[#1BA8E6]/20 focus:border-[#1BA8E6] transition-colors text-zinc-800 bg-white placeholder-zinc-400 font-medium"
                 />
               </div>
 
@@ -3044,7 +3044,7 @@ function AdminDashboard() {
                   onClick={() => setSalesDeptTab('ALL')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesDeptTab === 'ALL'
-                      ? 'bg-zinc-950 text-white shadow-xs'
+                      ? 'bg-[#0B2747] text-white shadow-xs'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
@@ -3055,7 +3055,7 @@ function AdminDashboard() {
                   onClick={() => setSalesDeptTab('GST')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesDeptTab === 'GST'
-                      ? 'bg-zinc-950 text-white shadow-xs'
+                      ? 'bg-[#0B2747] text-white shadow-xs'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
@@ -3066,7 +3066,7 @@ function AdminDashboard() {
                   onClick={() => setSalesDeptTab('Expense')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesDeptTab === 'Expense'
-                      ? 'bg-zinc-950 text-white shadow-xs'
+                      ? 'bg-[#0B2747] text-white shadow-xs'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
@@ -3081,7 +3081,7 @@ function AdminDashboard() {
                   onClick={() => setSalesTypeFilter('ALL')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesTypeFilter === 'ALL'
-                      ? 'bg-zinc-950 text-white shadow-xs'
+                      ? 'bg-[#0B2747] text-white shadow-xs'
                       : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
@@ -3092,7 +3092,7 @@ function AdminDashboard() {
                   onClick={() => setSalesTypeFilter('SALES')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesTypeFilter === 'SALES'
-                      ? 'bg-zinc-950 text-white shadow-xs'
+                      ? 'bg-[#0B2747] text-white shadow-xs'
                       : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
@@ -3141,7 +3141,7 @@ function AdminDashboard() {
                   }}
                   className="flex items-center px-2.5 py-1.5 h-8 text-[11px] font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 rounded-lg shadow-2xs transition-all cursor-pointer whitespace-nowrap"
                 >
-                  <FiPlus className="mr-1 h-3.5 w-3.5 text-indigo-600 shrink-0" /> Bulk Entry
+                  <FiPlus className="mr-1 h-3.5 w-3.5 text-[#1BA8E6] shrink-0" /> Bulk Entry
                 </button>
                 <button
                   onClick={() => {
@@ -3260,7 +3260,7 @@ function AdminDashboard() {
                               `${group.items[0].product?.gstRate || 18}%`
                             ) : (
                               <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                                group.isReturn ? 'text-amber-700 bg-amber-100' : 'text-indigo-600 bg-indigo-50'
+                                group.isReturn ? 'text-amber-700 bg-amber-100' : 'text-[#1BA8E6] bg-indigo-50'
                               }`}>Mixed</span>
                             )}
                           </td>
@@ -3386,7 +3386,7 @@ function AdminDashboard() {
                     placeholder="Search customer name..."
                     value={billSearchQuery}
                     onChange={(e) => setBillSearchQuery(e.target.value)}
-                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
+                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
                   />
                 </div>
                 
@@ -3534,7 +3534,7 @@ function AdminDashboard() {
                                     setBillSearchQuery('');
                                     setBillStatusFilter('ALL');
                                   }}
-                                  className="text-sm font-bold text-zinc-900 hover:text-indigo-600 transition-colors cursor-pointer text-left focus:outline-none"
+                                  className="text-sm font-bold text-zinc-900 hover:text-[#1BA8E6] transition-colors cursor-pointer text-left focus:outline-none"
                                 >
                                   {client.name}
                                 </button>
@@ -3578,7 +3578,7 @@ function AdminDashboard() {
                                     setBillSearchQuery('');
                                     setBillStatusFilter('ALL');
                                   }}
-                                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 hover:underline transition-all cursor-pointer"
+                                  className="text-xs font-bold text-[#1BA8E6] hover:text-indigo-800 hover:underline transition-all cursor-pointer"
                                 >
                                   View &rarr;
                                 </button>
@@ -3672,7 +3672,7 @@ function AdminDashboard() {
                       }}
                       className="flex items-center px-4 py-2 text-xs font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 rounded-xl shadow-2xs transition-all cursor-pointer"
                     >
-                      <FiPlus className="mr-1.5 h-4 w-4 text-indigo-600" /> Bulk Monthly Entry
+                      <FiPlus className="mr-1.5 h-4 w-4 text-[#1BA8E6]" /> Bulk Monthly Entry
                     </button>
 
                     <button
@@ -3682,7 +3682,7 @@ function AdminDashboard() {
                         setPaymentSuccess('');
                         setIsPaymentModalOpen(true);
                       }}
-                      className="flex items-center px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow hover:shadow transition-all cursor-pointer"
+                      className="flex items-center px-4 py-2 text-xs font-bold text-white bg-[#0B2747] hover:bg-[#1BA8E6] rounded-xl shadow hover:shadow transition-all cursor-pointer"
                     >
                       <FiPlus className="mr-1 h-3.5 w-3.5" /> Record Payment Received
                     </button>
@@ -3729,14 +3729,14 @@ function AdminDashboard() {
                         placeholder="Search Bill No or Product..."
                         value={billSearchQuery}
                         onChange={(e) => setBillSearchQuery(e.target.value)}
-                        className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full md:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
+                        className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full md:w-56 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
                       />
                     </div>
 
                     <select
                       value={billStatusFilter}
                       onChange={(e) => setBillStatusFilter(e.target.value)}
-                      className="px-3 py-2 border border-zinc-200 rounded-xl text-xs bg-white text-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all cursor-pointer"
+                      className="px-3 py-2 border border-zinc-200 rounded-xl text-xs bg-white text-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-all cursor-pointer"
                     >
                       <option value="ALL">All Payments</option>
                       <option value="PAID">PAID only</option>
@@ -3828,7 +3828,7 @@ function AdminDashboard() {
                                 });
                                 setCheckedInvoices(updated);
                               }}
-                              className="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
+                              className="rounded border-zinc-300 text-[#1BA8E6] focus:ring-[#1BA8E6] cursor-pointer h-3.5 w-3.5"
                             />
                           </th>
                           <th className="px-3 py-2">Bill No</th>
@@ -3871,7 +3871,7 @@ function AdminDashboard() {
                                     });
                                     setCheckedInvoices(updated);
                                   }}
-                                  className="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
+                                  className="rounded border-zinc-300 text-[#1BA8E6] focus:ring-[#1BA8E6] cursor-pointer h-3.5 w-3.5"
                                 />
                               </td>
                               <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs align-top">
@@ -3987,7 +3987,7 @@ function AdminDashboard() {
                                   </button>
                                   <button
                                     onClick={() => setInvoiceSales(group.items)}
-                                    className="p-1.5 border border-zinc-200 hover:border-indigo-300 hover:bg-indigo-50/20 text-indigo-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
+                                    className="p-1.5 border border-zinc-200 hover:border-indigo-300 hover:bg-indigo-50/20 text-[#1BA8E6] rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
                                     title="View / Print Invoice"
                                   >
                                     <FiFileText className="h-3.5 w-3.5" />
@@ -4087,7 +4087,7 @@ function AdminDashboard() {
                                         department: item.department || 'GST',
                                       });
                                     }}
-                                    className="p-1 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                                    className="p-1 text-zinc-500 hover:text-[#1BA8E6] hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
                                     title="Edit Payment Log"
                                   >
                                     <FiEdit className="h-3.5 w-3.5" />
@@ -4137,7 +4137,7 @@ function AdminDashboard() {
                     placeholder="Search customer directory..."
                     value={clientSearchQuery}
                     onChange={(e) => setClientSearchQuery(e.target.value)}
-                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-500 font-medium"
+                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-zinc-800 bg-white placeholder-zinc-500 font-medium"
                   />
                 </div>
                 <button
@@ -4148,7 +4148,7 @@ function AdminDashboard() {
                     setClientSuccess('');
                     setIsClientModalOpen(true);
                   }}
-                  className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow transition-all cursor-pointer whitespace-nowrap"
+                  className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-[#0B2747] hover:bg-[#133863] rounded-xl shadow transition-all cursor-pointer whitespace-nowrap"
                 >
                   <FiPlus className="mr-1.5 h-4 w-4" /> Add Customer
                 </button>
@@ -4227,7 +4227,7 @@ function AdminDashboard() {
                                   setClientSuccess('');
                                   setIsClientModalOpen(true);
                                 }}
-                                className="text-zinc-600 hover:text-indigo-600 p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white"
+                                className="text-zinc-600 hover:text-[#1BA8E6] p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white"
                                 title="Edit customer profile"
                               >
                                 <FiEdit className="h-3.5 w-3.5" />
@@ -4275,7 +4275,7 @@ function AdminDashboard() {
                     onClick={() => setProductDeptTab('ALL')}
                     className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                       productDeptTab === 'ALL'
-                        ? 'bg-zinc-950 text-white shadow-sm'
+                        ? 'bg-[#0B2747] text-white shadow-sm'
                         : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                     }`}
                   >
@@ -4286,7 +4286,7 @@ function AdminDashboard() {
                     onClick={() => setProductDeptTab('GST')}
                     className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                       productDeptTab === 'GST'
-                        ? 'bg-zinc-950 text-white shadow-sm'
+                        ? 'bg-[#0B2747] text-white shadow-sm'
                         : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                     }`}
                   >
@@ -4297,7 +4297,7 @@ function AdminDashboard() {
                     onClick={() => setProductDeptTab('Expense')}
                     className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                       productDeptTab === 'Expense'
-                        ? 'bg-zinc-950 text-white shadow-sm'
+                        ? 'bg-[#0B2747] text-white shadow-sm'
                         : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                     }`}
                   >
@@ -4314,7 +4314,7 @@ function AdminDashboard() {
                     placeholder="Search catalog..."
                     value={productSearchQuery}
                     onChange={(e) => setProductSearchQuery(e.target.value)}
-                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-500 font-medium"
+                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-zinc-800 bg-white placeholder-zinc-500 font-medium"
                   />
                 </div>
                 <button
@@ -4347,7 +4347,7 @@ function AdminDashboard() {
                     setProductError('');
                     setIsProductModalOpen(true);
                   }}
-                  className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow transition-all cursor-pointer whitespace-nowrap"
+                  className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-[#0B2747] hover:bg-[#133863] rounded-xl shadow transition-all cursor-pointer whitespace-nowrap"
                 >
                   <FiPlus className="mr-1.5 h-4 w-4" /> Add Product
                 </button>
@@ -4436,7 +4436,7 @@ function AdminDashboard() {
                                   setProductError('');
                                   setIsProductModalOpen(true);
                                 }}
-                                className="text-zinc-600 hover:text-indigo-600 p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white"
+                                className="text-zinc-600 hover:text-[#1BA8E6] p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white"
                                 title="Edit product specification"
                               >
                                 <FiEdit className="h-3.5 w-3.5" />
@@ -4482,7 +4482,7 @@ function AdminDashboard() {
                   setUserError('');
                   setIsUserModalOpen(true);
                 }}
-                className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow transition-all cursor-pointer"
+                className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-[#0B2747] hover:bg-[#133863] rounded-xl shadow transition-all cursor-pointer"
               >
                 <FiUserPlus className="mr-1.5 h-4 w-4" /> Add Operator
               </button>
@@ -4609,7 +4609,7 @@ function AdminDashboard() {
                   }}
                   className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                     purchaseDept === 'GST'
-                      ? 'bg-zinc-950 text-white shadow-sm'
+                      ? 'bg-[#0B2747] text-white shadow-sm'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
@@ -4623,7 +4623,7 @@ function AdminDashboard() {
                   }}
                   className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                     purchaseDept === 'Expense'
-                      ? 'bg-zinc-950 text-white shadow-sm'
+                      ? 'bg-[#0B2747] text-white shadow-sm'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
@@ -4651,7 +4651,7 @@ function AdminDashboard() {
                       type="date"
                       value={purchaseCommonForm.date}
                       onChange={(e) => setPurchaseCommonForm({ ...purchaseCommonForm, date: e.target.value })}
-                      className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                      className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                       required
                     />
                   </div>
@@ -4671,7 +4671,7 @@ function AdminDashboard() {
                       setIsPurchaseVendorDropdownOpen(true);
                     }}
                     onFocus={() => setIsPurchaseVendorDropdownOpen(true)}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   />
                   {isPurchaseVendorDropdownOpen && (
                     <>
@@ -4768,7 +4768,7 @@ function AdminDashboard() {
                         {/* Item Header */}
                         <div className="flex justify-between items-center pb-2 border-b border-zinc-200/60">
                           <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider flex items-center">
-                            <span className="w-5 h-5 rounded-full bg-zinc-900 text-white flex items-center justify-center text-[10px] font-bold mr-2">
+                            <span className="w-5 h-5 rounded-full bg-[#0B2747] text-white flex items-center justify-center text-[10px] font-bold mr-2">
                               {idx + 1}
                             </span>
                             Item #{idx + 1}
@@ -4801,7 +4801,7 @@ function AdminDashboard() {
                               });
                             }}
                             onFocus={() => updatePurchaseItem(item.id, { isDropdownOpen: true })}
-                            className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                            className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                           />
                           {item.isDropdownOpen && (
                             <>
@@ -4880,7 +4880,7 @@ function AdminDashboard() {
                                 <span className="text-zinc-900">{selProd.inventory} {selProd.unit}s</span>
                               </div>
                               <div className="flex justify-between pt-0.5 border-t border-zinc-100">
-                                <span className="text-[10px] text-indigo-600 uppercase font-bold">Cost per unit (inc. GST):</span>
+                                <span className="text-[10px] text-[#1BA8E6] uppercase font-bold">Cost per unit (inc. GST):</span>
                                 <span className="text-indigo-700 font-bold font-mono">₹{unitWithGst.toFixed(2)} / {selProd.unit}</span>
                               </div>
                             </div>
@@ -4920,13 +4920,13 @@ function AdminDashboard() {
                                   totalAmount: amt || item.totalAmount,
                                 });
                               }}
-                              className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                              className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                               required
                             />
                           </div>
 
                           <div>
-                            <label className="block text-[10px] font-bold uppercase tracking-wider text-indigo-600 mb-1 flex items-center justify-between">
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-[#1BA8E6] mb-1 flex items-center justify-between">
                               <span>Unit Price (₹)</span>
                             </label>
                             <input
@@ -4955,7 +4955,7 @@ function AdminDashboard() {
                                   totalAmount: amt || item.totalAmount,
                                 });
                               }}
-                              className="w-full px-2.5 py-1.5 border border-indigo-200 focus:border-indigo-500 rounded-xl text-xs font-bold text-zinc-900 bg-indigo-50/20 font-mono"
+                              className="w-full px-2.5 py-1.5 border border-indigo-200 focus:border-[#1BA8E6] rounded-xl text-xs font-bold text-zinc-900 bg-indigo-50/20 font-mono"
                             />
                           </div>
 
@@ -5024,7 +5024,7 @@ function AdminDashboard() {
                                   unitPrice: computedUnit,
                                 });
                               }}
-                              className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
+                              className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white font-mono"
                               required
                             />
                           </div>
@@ -5132,7 +5132,7 @@ function AdminDashboard() {
                     onClick={addPurchaseItem}
                     className="w-full py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl border border-indigo-200/80 transition-colors flex items-center justify-center cursor-pointer shadow-sm"
                   >
-                    <FiPlus className="mr-1.5 h-4 w-4 text-indigo-600" /> Add Another Product
+                    <FiPlus className="mr-1.5 h-4 w-4 text-[#1BA8E6]" /> Add Another Product
                   </button>
                 </div>
 
@@ -5149,7 +5149,7 @@ function AdminDashboard() {
                   if (grandTotal <= 0) return null;
 
                   return (
-                    <div className="bg-zinc-900 text-white rounded-2xl p-4 shadow-sm space-y-1">
+                    <div className="bg-[#0B2747] text-white rounded-2xl p-4 shadow-sm space-y-1">
                       <div className="flex justify-between items-center text-xs font-medium text-zinc-400">
                         <span>Total Products Selected:</span>
                         <span className="font-bold text-white">{purchaseItems.length} Product{purchaseItems.length > 1 ? 's' : ''}</span>
@@ -5183,7 +5183,7 @@ function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={createPurchaseMutation.isPending || updatePurchaseMutation.isPending}
-                    className="flex-[2] flex items-center justify-center py-2.5 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                    className="flex-[2] flex items-center justify-center py-2.5 bg-[#0B2747] hover:bg-[#133863] disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
                   >
                     {createPurchaseMutation.isPending || updatePurchaseMutation.isPending ? (
                       <FiLoader className="mr-2 h-4 w-4 animate-spin" />
@@ -5214,7 +5214,7 @@ function AdminDashboard() {
                       placeholder="Search vendor, product, CN #, date..."
                       value={purchaseSearchQuery}
                       onChange={(e) => setPurchaseSearchQuery(e.target.value)}
-                      className="pl-9 pr-4 py-1.5 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-400 font-medium"
+                      className="pl-9 pr-4 py-1.5 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-zinc-800 bg-white placeholder-zinc-400 font-medium"
                     />
                   </div>
 
@@ -5225,7 +5225,7 @@ function AdminDashboard() {
                       onClick={() => setPurchaseTableDept('ALL')}
                       className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                         purchaseTableDept === 'ALL'
-                          ? 'bg-zinc-950 text-white shadow-xs'
+                          ? 'bg-[#0B2747] text-white shadow-xs'
                           : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                       }`}
                     >
@@ -5236,7 +5236,7 @@ function AdminDashboard() {
                       onClick={() => setPurchaseTableDept('GST')}
                       className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                         purchaseTableDept === 'GST'
-                          ? 'bg-zinc-950 text-white shadow-xs'
+                          ? 'bg-[#0B2747] text-white shadow-xs'
                           : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                       }`}
                     >
@@ -5247,7 +5247,7 @@ function AdminDashboard() {
                       onClick={() => setPurchaseTableDept('Expense')}
                       className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                         purchaseTableDept === 'Expense'
-                          ? 'bg-zinc-950 text-white shadow-xs'
+                          ? 'bg-[#0B2747] text-white shadow-xs'
                           : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                       }`}
                     >
@@ -5261,7 +5261,7 @@ function AdminDashboard() {
                       type="button"
                       onClick={() => setPurchaseTypeFilter('ALL')}
                       className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                        purchaseTypeFilter === 'ALL' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
+                        purchaseTypeFilter === 'ALL' ? 'bg-[#0B2747] text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
                       }`}
                     >
                       All
@@ -5270,7 +5270,7 @@ function AdminDashboard() {
                       type="button"
                       onClick={() => setPurchaseTypeFilter('PURCHASES')}
                       className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                        purchaseTypeFilter === 'PURCHASES' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
+                        purchaseTypeFilter === 'PURCHASES' ? 'bg-[#0B2747] text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
                       }`}
                     >
                       Purchases
@@ -5439,7 +5439,7 @@ function AdminDashboard() {
                                 <button
                                   type="button"
                                   onClick={() => handleEditPurchaseGroup(group)}
-                                  className="text-indigo-600 hover:text-indigo-800 p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white mr-1.5"
+                                  className="text-[#1BA8E6] hover:text-indigo-800 p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white mr-1.5"
                                   title="Edit purchase record"
                                 >
                                   <FiEdit className="h-3.5 w-3.5" />
@@ -5498,7 +5498,7 @@ function AdminDashboard() {
                         const found = vendors.find((v) => v.id === vId);
                         if (found) setSelectedVendorForDetail(found);
                       }}
-                      className="px-3 py-1.5 text-xs font-bold text-zinc-900 bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/10"
+                      className="px-3 py-1.5 text-xs font-bold text-zinc-900 bg-zinc-50 border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10"
                     >
                       {vendors.map((v) => (
                         <option key={v.id} value={v.id}>
@@ -5530,7 +5530,7 @@ function AdminDashboard() {
                       setVendorPaymentError('');
                       setIsVendorPaymentModalOpen(true);
                     }}
-                    className="flex items-center px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow transition-all cursor-pointer"
+                    className="flex items-center px-4 py-2 text-xs font-bold text-white bg-[#0B2747] hover:bg-[#1BA8E6] rounded-xl shadow transition-all cursor-pointer"
                   >
                     <FiDollarSign className="mr-1.5 h-4 w-4" /> Record Payment
                   </button>
@@ -5555,7 +5555,7 @@ function AdminDashboard() {
               {/* Vendor Profile Card */}
               <div className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex items-start space-x-4">
-                  <div className="p-3.5 bg-indigo-50 rounded-2xl border border-indigo-100 text-indigo-600">
+                  <div className="p-3.5 bg-indigo-50 rounded-2xl border border-indigo-100 text-[#1BA8E6]">
                     <FiTruck className="h-7 w-7" />
                   </div>
                   <div>
@@ -5674,7 +5674,7 @@ function AdminDashboard() {
                         type="button"
                         onClick={() => setVendorDetailTypeFilter('ALL')}
                         className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                          vendorDetailTypeFilter === 'ALL' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
+                          vendorDetailTypeFilter === 'ALL' ? 'bg-[#0B2747] text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
                         }`}
                       >
                         All
@@ -5683,7 +5683,7 @@ function AdminDashboard() {
                         type="button"
                         onClick={() => setVendorDetailTypeFilter('PURCHASES')}
                         className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                          vendorDetailTypeFilter === 'PURCHASES' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
+                          vendorDetailTypeFilter === 'PURCHASES' ? 'bg-[#0B2747] text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
                         }`}
                       >
                         Purchases
@@ -5708,7 +5708,7 @@ function AdminDashboard() {
                         placeholder="Filter records..."
                         value={vendorDetailSearch}
                         onChange={(e) => setVendorDetailSearch(e.target.value)}
-                        className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-52 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 text-zinc-800 bg-white font-medium"
+                        className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-52 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] text-zinc-800 bg-white font-medium"
                       />
                     </div>
                   </div>
@@ -5863,7 +5863,7 @@ function AdminDashboard() {
                                 <div className="flex items-center justify-end space-x-2">
                                   <button
                                     onClick={() => handleEditPurchaseGroup(gp)}
-                                    className="text-zinc-600 hover:text-indigo-600 p-1 border border-zinc-200 rounded-lg hover:border-indigo-200 transition-colors cursor-pointer bg-white"
+                                    className="text-zinc-600 hover:text-[#1BA8E6] p-1 border border-zinc-200 rounded-lg hover:border-indigo-200 transition-colors cursor-pointer bg-white"
                                     title="Edit purchase"
                                   >
                                     <FiEdit className="h-3.5 w-3.5" />
@@ -5905,7 +5905,7 @@ function AdminDashboard() {
                       setVendorPaymentError('');
                       setIsVendorPaymentModalOpen(true);
                     }}
-                    className="flex items-center px-3.5 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow transition-all cursor-pointer"
+                    className="flex items-center px-3.5 py-1.5 text-xs font-bold text-white bg-[#0B2747] hover:bg-[#1BA8E6] rounded-xl shadow transition-all cursor-pointer"
                   >
                     <FiPlus className="mr-1 h-3.5 w-3.5" /> Record Payment
                   </button>
@@ -5993,7 +5993,7 @@ function AdminDashboard() {
                       placeholder="Search vendors..."
                       value={vendorSearchQuery}
                       onChange={(e) => setVendorSearchQuery(e.target.value)}
-                      className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-500 font-medium"
+                      className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-zinc-800 bg-white placeholder-zinc-500 font-medium"
                     />
                   </div>
                   <button
@@ -6003,7 +6003,7 @@ function AdminDashboard() {
                       setVendorError('');
                       setIsVendorModalOpen(true);
                     }}
-                    className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl shadow transition-all cursor-pointer whitespace-nowrap"
+                    className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-[#0B2747] hover:bg-[#133863] rounded-xl shadow transition-all cursor-pointer whitespace-nowrap"
                   >
                     <FiPlus className="mr-1.5 h-4 w-4" /> Add Vendor
                   </button>
@@ -6055,7 +6055,7 @@ function AdminDashboard() {
                                   onClick={() => setSelectedVendorForDetail(vendor)}
                                   className="text-left group cursor-pointer focus:outline-none"
                                 >
-                                  <div className="font-bold text-zinc-900 group-hover:text-indigo-600 transition-colors flex items-center">
+                                  <div className="font-bold text-zinc-900 group-hover:text-[#1BA8E6] transition-colors flex items-center">
                                     {vendor.name}
                                     <FiEye className="ml-1.5 h-3.5 w-3.5 opacity-0 group-hover:opacity-100 text-indigo-500 transition-opacity" />
                                   </div>
@@ -6194,7 +6194,7 @@ function AdminDashboard() {
                   value={clientForm.name}
                   onChange={(e) => setClientForm({ ...clientForm, name: e.target.value })}
                   placeholder="e.g. Ramesh Patel"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
               </div>
@@ -6209,7 +6209,7 @@ function AdminDashboard() {
                     value={clientForm.mobileNumber}
                     onChange={(e) => setClientForm({ ...clientForm, mobileNumber: e.target.value })}
                     placeholder="e.g. 9876543210"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
                 </div>
@@ -6221,7 +6221,7 @@ function AdminDashboard() {
                     type="number"
                     value={clientForm.maxDueDays}
                     onChange={(e) => setClientForm({ ...clientForm, maxDueDays: Number(e.target.value) })}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
                 </div>
@@ -6236,7 +6236,7 @@ function AdminDashboard() {
                   value={clientForm.address}
                   onChange={(e) => setClientForm({ ...clientForm, address: e.target.value })}
                   placeholder="e.g. 100 Main St"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
               </div>
@@ -6251,7 +6251,7 @@ function AdminDashboard() {
                     value={clientForm.state}
                     onChange={(e) => setClientForm({ ...clientForm, state: e.target.value })}
                     placeholder="e.g. Gujarat"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                     required
                   />
                 </div>
@@ -6264,7 +6264,7 @@ function AdminDashboard() {
                     value={clientForm.pincode}
                     onChange={(e) => setClientForm({ ...clientForm, pincode: e.target.value })}
                     placeholder="e.g. 380009"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
                 </div>
@@ -6281,7 +6281,7 @@ function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={createClientMutation.isPending || updateClientMutation.isPending}
-                  className="flex items-center px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                  className="flex items-center px-4 py-2 bg-[#0B2747] hover:bg-[#133863] disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {createClientMutation.isPending || updateClientMutation.isPending ? (
                     <FiLoader className="mr-2 h-4 w-4 animate-spin" />
@@ -6333,7 +6333,7 @@ function AdminDashboard() {
                         gstRate: dept === 'Expense' ? 0 : (productForm.gstRate || 18),
                       });
                     }}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-700 bg-white"
                     required
                   >
                     <option value="GST">GST</option>
@@ -6350,7 +6350,7 @@ function AdminDashboard() {
                     value={productForm.hsnCode}
                     onChange={(e) => setProductForm({ ...productForm, hsnCode: e.target.value })}
                     placeholder="e.g. 3209"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                     disabled={!!editingProduct}
                   />
@@ -6366,7 +6366,7 @@ function AdminDashboard() {
                   value={productForm.name}
                   onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
                   placeholder="e.g. Copper Wire GST-80"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
               </div>
@@ -6388,7 +6388,7 @@ function AdminDashboard() {
                       if (val !== '' && Number(val) < 0) return;
                       setProductForm({ ...productForm, purchasePrice: val });
                     }}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
                 </div>
@@ -6401,7 +6401,7 @@ function AdminDashboard() {
                     value={productForm.unit}
                     onChange={(e) => setProductForm({ ...productForm, unit: e.target.value })}
                     placeholder="e.g. mtr"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                     required
                   />
                 </div>
@@ -6420,7 +6420,7 @@ function AdminDashboard() {
                       if (val !== '' && Number(val) < 0) return;
                       setProductForm({ ...productForm, inventory: val });
                     }}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
                 </div>
@@ -6442,7 +6442,7 @@ function AdminDashboard() {
                       if (val !== '' && Number(val) < 0) return;
                       setProductForm({ ...productForm, sellingPrice: val });
                     }}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
                 </div>
@@ -6454,7 +6454,7 @@ function AdminDashboard() {
                     <select
                       value={productForm.gstRate}
                       onChange={(e) => setProductForm({ ...productForm, gstRate: Number(e.target.value) })}
-                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
+                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-700 bg-white"
                       required
                     >
                       <option value={5}>5%</option>
@@ -6475,7 +6475,7 @@ function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={createProductMutation.isPending || updateProductMutation.isPending}
-                  className="flex items-center px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                  className="flex items-center px-4 py-2 bg-[#0B2747] hover:bg-[#133863] disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {createProductMutation.isPending || updateProductMutation.isPending ? (
                     <FiLoader className="mr-2 h-4 w-4 animate-spin" />
@@ -6521,7 +6521,7 @@ function AdminDashboard() {
                   value={userForm.name}
                   onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
                   placeholder="e.g. Rajesh Patel"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
               </div>
@@ -6536,7 +6536,7 @@ function AdminDashboard() {
                   value={userForm.email}
                   onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
                   placeholder="e.g. rajesh@phdcurtains.com"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
               </div>
@@ -6551,7 +6551,7 @@ function AdminDashboard() {
                   value={userForm.password}
                   onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
                   placeholder="••••••••"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
               </div>
@@ -6564,7 +6564,7 @@ function AdminDashboard() {
                   name="role"
                   value={userForm.role}
                   onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-700 bg-white"
                   required
                 >
                   <option value="ADMIN">ADMIN (System Administrator)</option>
@@ -6583,7 +6583,7 @@ function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={createUserMutation.isPending}
-                  className="flex items-center px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                  className="flex items-center px-4 py-2 bg-[#0B2747] hover:bg-[#133863] disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {createUserMutation.isPending && (
                     <FiLoader className="mr-2 h-4 w-4 animate-spin" />
@@ -6633,7 +6633,7 @@ function AdminDashboard() {
                     onClick={() => setPaymentForm({ ...paymentForm, department: 'GST' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                       paymentForm.department === 'GST'
-                        ? 'bg-zinc-900 text-white shadow-sm'
+                        ? 'bg-[#0B2747] text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
@@ -6644,7 +6644,7 @@ function AdminDashboard() {
                     onClick={() => setPaymentForm({ ...paymentForm, department: 'Expense' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                       paymentForm.department === 'Expense'
-                        ? 'bg-zinc-900 text-white shadow-sm'
+                        ? 'bg-[#0B2747] text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
@@ -6669,7 +6669,7 @@ function AdminDashboard() {
                 <select
                   value={paymentForm.paymentType}
                   onChange={(e) => setPaymentForm({ ...paymentForm, paymentType: e.target.value as 'Cash' | 'Bank Transfer' | 'UPI' })}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-800 bg-white cursor-pointer"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-800 bg-white cursor-pointer"
                 >
                   <option value="Cash">Cash</option>
                   <option value="Bank Transfer">Bank Transfer</option>
@@ -6684,7 +6684,7 @@ function AdminDashboard() {
                 <select
                   value={paymentForm.targetBillNumber || ''}
                   onChange={(e) => setPaymentForm({ ...paymentForm, targetBillNumber: e.target.value })}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-800 bg-white cursor-pointer"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-800 bg-white cursor-pointer"
                 >
                   <option value="">Oldest Unpaid Bills First (Default FIFO)</option>
                   {(() => {
@@ -6732,7 +6732,7 @@ function AdminDashboard() {
                       setPaymentForm({ ...paymentForm, amount: val });
                     }}
                     placeholder="0.00"
-                    className="w-full pl-8 pr-4 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-800 font-mono bg-white"
+                    className="w-full pl-8 pr-4 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-bold text-zinc-800 font-mono bg-white"
                     required
                   />
                 </div>
@@ -6746,7 +6746,7 @@ function AdminDashboard() {
                   type="date"
                   value={paymentForm.date}
                   onChange={(e) => setPaymentForm({ ...paymentForm, date: e.target.value })}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                   required
                 />
               </div>
@@ -6760,7 +6760,7 @@ function AdminDashboard() {
                   onChange={(e) => setPaymentForm({ ...paymentForm, summary: e.target.value })}
                   placeholder="e.g. Check #1234 or Bank Transfer reference info..."
                   rows={3}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                 />
               </div>
 
@@ -6775,7 +6775,7 @@ function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={recordPaymentMutation.isPending}
-                  className="flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                  className="flex items-center px-4 py-2 bg-[#0B2747] hover:bg-[#1BA8E6] disabled:bg-indigo-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {recordPaymentMutation.isPending ? (
                     <FiLoader className="mr-2 h-4 w-4 animate-spin" />
@@ -6829,7 +6829,7 @@ function AdminDashboard() {
                 {/* Section 1: Transaction Params */}
                 <div className="bg-zinc-50/30 p-5 rounded-2xl border border-zinc-200/50 space-y-5">
                   {/* <div className="flex items-center space-x-2 pb-2 border-b border-zinc-100">
-                    <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-indigo-600 font-bold text-[10px]">1</span>
+                    <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-[#1BA8E6] font-bold text-[10px]">1</span>
                     <h5 className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Transaction parameters</h5>
                   </div> */}
 
@@ -6848,7 +6848,7 @@ function AdminDashboard() {
                           }}
                           className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                             billingDept === 'GST'
-                              ? 'bg-zinc-900 text-white shadow-sm'
+                              ? 'bg-[#0B2747] text-white shadow-sm'
                               : 'text-zinc-700 hover:text-zinc-900'
                           }`}
                         >
@@ -6862,7 +6862,7 @@ function AdminDashboard() {
                           }}
                           className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                             billingDept === 'Expense'
-                              ? 'bg-zinc-900 text-white shadow-sm'
+                              ? 'bg-[#0B2747] text-white shadow-sm'
                               : 'text-zinc-700 hover:text-zinc-900'
                           }`}
                         >
@@ -6880,7 +6880,7 @@ function AdminDashboard() {
                         type="date"
                         value={selectedDate}
                         onChange={(e) => setSelectedDate(e.target.value)}
-                        className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                        className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800"
                         required
                       />
                     </div>
@@ -6904,7 +6904,7 @@ function AdminDashboard() {
                         }}
                         onChange={(e) => setClientSearchTerm(e.target.value)}
                         onBlur={() => setTimeout(() => setIsClientDropdownOpen(false), 200)}
-                        className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 placeholder-zinc-400"
+                        className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 placeholder-zinc-400"
                         required
                         readOnly={!isClientDropdownOpen && !!billingClientId}
                       />
@@ -6946,7 +6946,7 @@ function AdminDashboard() {
                         value={billNumber}
                         onChange={(e) => setBillNumber(e.target.value)}
                         placeholder="Enter Bill Number manually..."
-                        className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-mono font-bold text-zinc-800"
+                        className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-mono font-bold text-zinc-800"
                         required
                       />
                     </div>
@@ -6957,13 +6957,13 @@ function AdminDashboard() {
                 <div className="border border-zinc-200 rounded-2xl overflow-visible">
                   <div className="p-4 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/30">
                     <div className="flex items-center space-x-2">
-                      {/* <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-indigo-600 font-bold text-[10px]">2</span> */}
+                      {/* <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-[#1BA8E6] font-bold text-[10px]">2</span> */}
                       <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Sells entry grid table</span>
                     </div>
                     <button
                       type="button"
                       onClick={addRow}
-                      className="flex items-center px-3 py-1.5 text-2xs font-bold text-indigo-600 border border-indigo-100 hover:bg-indigo-50/50 rounded-lg transition-all bg-white shadow-2xs cursor-pointer"
+                      className="flex items-center px-3 py-1.5 text-2xs font-bold text-[#1BA8E6] border border-indigo-100 hover:bg-indigo-50/50 rounded-lg transition-all bg-white shadow-2xs cursor-pointer"
                     >
                       <FiPlus className="mr-1 h-3 w-3" /> Add Product
                     </button>
@@ -7034,7 +7034,7 @@ function AdminDashboard() {
                                             setActiveProductDropdownRowId(null);
                                           }, 250);
                                         }}
-                                        className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs font-semibold text-zinc-950 bg-white placeholder-zinc-450 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-2xs"
+                                        className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs font-semibold text-zinc-950 bg-white placeholder-zinc-450 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-[#1BA8E6] transition-all shadow-2xs"
                                         required={!item.productId}
                                       />
                                       {activeProductDropdownRowId === item.id && dropdownPos && (
@@ -7107,7 +7107,7 @@ function AdminDashboard() {
                                     min={0.001}
                                     value={item.quantity}
                                     onChange={(e) => handleRowChange(item.id, 'quantity', Number(e.target.value))}
-                                    className="w-16 px-2.5 py-1.5 border border-zinc-250 rounded-xl text-right text-xs font-bold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
+                                    className="w-16 px-2.5 py-1.5 border border-zinc-250 rounded-xl text-right text-xs font-bold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-[#1BA8E6] transition-colors shadow-2xs font-mono"
                                     required
                                   />
                                   <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">{unit}</span>
@@ -7126,7 +7126,7 @@ function AdminDashboard() {
                                       handleRowChange(item.id, 'sellingPrice', val);
                                     }}
                                     placeholder={defaultPrice ? defaultPrice.toString() : "0.00"}
-                                    className="w-20 px-2.5 py-1.5 border border-zinc-250 rounded-xl text-right text-xs font-bold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
+                                    className="w-20 px-2.5 py-1.5 border border-zinc-250 rounded-xl text-right text-xs font-bold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-[#1BA8E6] transition-colors shadow-2xs font-mono"
                                   />
                                 </div>
                               </td>
@@ -7146,7 +7146,7 @@ function AdminDashboard() {
                                       handleRowChange(item.id, 'discountPercent', val);
                                     }}
                                     placeholder="0"
-                                    className="w-16 px-2 py-1.5 border border-zinc-250 rounded-xl text-center text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
+                                    className="w-16 px-2 py-1.5 border border-zinc-250 rounded-xl text-center text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-[#1BA8E6] transition-colors shadow-2xs font-mono"
                                   />
                                   <span className="text-xs font-bold text-zinc-500">%</span>
                                 </div>
@@ -7181,7 +7181,7 @@ function AdminDashboard() {
                               <button
                                 type="button"
                                 onClick={addRow}
-                                className="flex items-center px-3 py-1.5 text-2xs font-bold text-indigo-600 border border-indigo-100 hover:bg-indigo-50/50 rounded-lg transition-all bg-white shadow-2xs cursor-pointer"
+                                className="flex items-center px-3 py-1.5 text-2xs font-bold text-[#1BA8E6] border border-indigo-100 hover:bg-indigo-50/50 rounded-lg transition-all bg-white shadow-2xs cursor-pointer"
                               >
                                 <FiPlus className="mr-1 h-3 w-3" /> Add Product
                               </button>
@@ -7196,7 +7196,7 @@ function AdminDashboard() {
                                     value={billExtraCharges === 0 ? '' : billExtraCharges}
                                     onChange={(e) => setBillExtraCharges(Number(e.target.value))}
                                     placeholder="0"
-                                    className="w-28 px-3 py-1.5 border border-zinc-200 rounded-xl text-right text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
+                                    className="w-28 px-3 py-1.5 border border-zinc-200 rounded-xl text-right text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/15 focus:border-[#1BA8E6] transition-colors shadow-2xs font-mono"
                                   />
                                 </div>
 
@@ -7206,7 +7206,7 @@ function AdminDashboard() {
                                     <select
                                       value={billExtraGstRate}
                                       onChange={(e) => setBillExtraGstRate(Number(e.target.value))}
-                                      className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500 transition-colors shadow-2xs cursor-pointer font-mono"
+                                      className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/15 focus:border-[#1BA8E6] transition-colors shadow-2xs cursor-pointer font-mono"
                                     >
                                       <option value={18}>18% GST</option>
                                       <option value={5}>5% GST</option>
@@ -7265,7 +7265,7 @@ function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={generateBillMutation.isPending || updateBatchSaleMutation.isPending}
-                    className="flex items-center px-6 py-2.5 bg-gradient-to-r from-zinc-900 to-zinc-800 hover:from-indigo-600 hover:to-indigo-700 disabled:from-zinc-400 disabled:to-zinc-400 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer"
+                    className="flex items-center px-6 py-2.5 bg-gradient-to-r from-[#0B2747] to-[#133B6B] hover:from-indigo-600 hover:to-indigo-700 disabled:from-zinc-400 disabled:to-zinc-400 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer"
                   >
                     {(generateBillMutation.isPending || updateBatchSaleMutation.isPending) && (
                       <FiLoader className="mr-2 animate-spin" />
@@ -7315,7 +7315,7 @@ function AdminDashboard() {
                     type="text"
                     value={editSaleForm.billNumber}
                     onChange={(e) => setEditSaleForm({ ...editSaleForm, billNumber: e.target.value })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-800 bg-white"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-bold text-zinc-800 bg-white"
                     required
                   />
                 </div>
@@ -7328,7 +7328,7 @@ function AdminDashboard() {
                     type="date"
                     value={editSaleForm.date}
                     onChange={(e) => setEditSaleForm({ ...editSaleForm, date: e.target.value })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-800 bg-white"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-800 bg-white"
                     required
                   />
                 </div>
@@ -7353,7 +7353,7 @@ function AdminDashboard() {
                   }}
                   onChange={(e) => setEditSaleClientSearch(e.target.value)}
                   onBlur={() => setTimeout(() => setIsEditSaleClientDropdownOpen(false), 200)}
-                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors placeholder-zinc-400"
                   required
                 />
                 {isEditSaleClientDropdownOpen && (
@@ -7401,7 +7401,7 @@ function AdminDashboard() {
                   }}
                   onChange={(e) => setEditSaleProductSearch(e.target.value)}
                   onBlur={() => setTimeout(() => setIsEditSaleProductDropdownOpen(false), 200)}
-                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors placeholder-zinc-400"
                   required
                 />
                 {isEditSaleProductDropdownOpen && (
@@ -7460,7 +7460,7 @@ function AdminDashboard() {
                         amount: qty * rate
                       });
                     }}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-800 bg-white text-right"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-extrabold text-zinc-800 bg-white text-right"
                     required
                   />
                 </div>
@@ -7475,7 +7475,7 @@ function AdminDashboard() {
                     min={0}
                     value={editSaleForm.amount}
                     onChange={(e) => setEditSaleForm({ ...editSaleForm, amount: Number(e.target.value) })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-855 bg-white text-right"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-extrabold text-zinc-855 bg-white text-right"
                     required
                   />
                 </div>
@@ -7490,7 +7490,7 @@ function AdminDashboard() {
                     min={0}
                     value={editSaleForm.extraCharges}
                     onChange={(e) => setEditSaleForm({ ...editSaleForm, extraCharges: Number(e.target.value) })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-800 bg-white text-right"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-extrabold text-zinc-800 bg-white text-right"
                     required
                   />
                 </div>
@@ -7503,7 +7503,7 @@ function AdminDashboard() {
                   id="editSaleIsPaid"
                   checked={editSaleForm.isPaid}
                   onChange={(e) => setEditSaleForm({ ...editSaleForm, isPaid: e.target.checked })}
-                  className="h-4.5 w-4.5 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500/25 transition-all cursor-pointer"
+                  className="h-4.5 w-4.5 rounded border-zinc-300 text-[#1BA8E6] focus:ring-[#1BA8E6]/25 transition-all cursor-pointer"
                 />
                 <label htmlFor="editSaleIsPaid" className="text-xs font-bold text-zinc-700 cursor-pointer select-none">
                   Mark this transaction as Fully Paid (PAID)
@@ -7524,7 +7524,7 @@ function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={updateSaleMutation.isPending}
-                  className="flex items-center px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-bold rounded-xl shadow transition-colors cursor-pointer"
+                  className="flex items-center px-5 py-2 bg-[#0B2747] hover:bg-[#1BA8E6] disabled:bg-indigo-300 text-white font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {updateSaleMutation.isPending && (
                     <FiLoader className="mr-1.5 animate-spin h-3.5 w-3.5" />
@@ -7588,7 +7588,7 @@ function AdminDashboard() {
                   value={vendorForm.name}
                   onChange={(e) => setVendorForm({ ...vendorForm, name: e.target.value })}
                   placeholder="e.g. Surat Textiles Ltd"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
               </div>
@@ -7602,7 +7602,7 @@ function AdminDashboard() {
                   value={vendorForm.mobileNumber}
                   onChange={(e) => setVendorForm({ ...vendorForm, mobileNumber: e.target.value })}
                   placeholder="e.g. 9876543210"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                   required
                 />
               </div>
@@ -7615,7 +7615,7 @@ function AdminDashboard() {
                   value={vendorForm.address}
                   onChange={(e) => setVendorForm({ ...vendorForm, address: e.target.value })}
                   placeholder="e.g. Shop 102, Ring Road Textile Market"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white h-20 resize-none"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white h-20 resize-none"
                   required
                 />
               </div>
@@ -7631,7 +7631,7 @@ function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={createVendorMutation.isPending || updateVendorMutation.isPending}
-                  className="flex items-center px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                  className="flex items-center px-4 py-2 bg-[#0B2747] hover:bg-[#133863] disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {createVendorMutation.isPending || updateVendorMutation.isPending ? (
                     <FiLoader className="mr-2 h-4 w-4 animate-spin" />
@@ -7697,7 +7697,7 @@ function AdminDashboard() {
                 <select
                   value={vendorPaymentForm.vendorId}
                   onChange={(e) => setVendorPaymentForm(prev => ({ ...prev, vendorId: e.target.value }))}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 text-zinc-900 bg-white font-semibold"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] text-zinc-900 bg-white font-semibold"
                   required
                 >
                   <option value="">Select Vendor...</option>
@@ -7724,7 +7724,7 @@ function AdminDashboard() {
                     placeholder="0.00"
                     value={vendorPaymentForm.amount}
                     onChange={(e) => setVendorPaymentForm(prev => ({ ...prev, amount: e.target.value }))}
-                    className="pl-8 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 text-zinc-900 bg-white font-bold"
+                    className="pl-8 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] text-zinc-900 bg-white font-bold"
                     required
                   />
                 </div>
@@ -7739,7 +7739,7 @@ function AdminDashboard() {
                   <select
                     value={vendorPaymentForm.paymentType}
                     onChange={(e) => setVendorPaymentForm(prev => ({ ...prev, paymentType: e.target.value as any }))}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 text-zinc-900 bg-white font-medium"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] text-zinc-900 bg-white font-medium"
                   >
                     <option value="Cash">Cash</option>
                     <option value="Bank Transfer">Bank Transfer</option>
@@ -7755,7 +7755,7 @@ function AdminDashboard() {
                     type="date"
                     value={vendorPaymentForm.date}
                     onChange={(e) => setVendorPaymentForm(prev => ({ ...prev, date: e.target.value }))}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 text-zinc-900 bg-white font-medium"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] text-zinc-900 bg-white font-medium"
                     required
                   />
                 </div>
@@ -7771,7 +7771,7 @@ function AdminDashboard() {
                   placeholder="e.g. Paid via UPI ref #12345 or Cash advance"
                   value={vendorPaymentForm.summary}
                   onChange={(e) => setVendorPaymentForm(prev => ({ ...prev, summary: e.target.value }))}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 text-zinc-900 bg-white font-medium resize-none"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] text-zinc-900 bg-white font-medium resize-none"
                 />
               </div>
 
@@ -7786,7 +7786,7 @@ function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={recordVendorPaymentMutation.isPending}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow transition-all cursor-pointer flex items-center"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0B2747] hover:bg-[#1BA8E6] rounded-xl shadow transition-all cursor-pointer flex items-center"
                 >
                   {recordVendorPaymentMutation.isPending && (
                     <FiLoader className="animate-spin mr-1.5 h-3.5 w-3.5" />
@@ -7835,7 +7835,7 @@ function AdminDashboard() {
                   type="button"
                   onClick={() => setPurchaseDept('GST')}
                   className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    purchaseDept === 'GST' ? 'bg-zinc-950 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+                    purchaseDept === 'GST' ? 'bg-[#0B2747] text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
                   GST Department
@@ -7844,7 +7844,7 @@ function AdminDashboard() {
                   type="button"
                   onClick={() => setPurchaseDept('Expense')}
                   className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    purchaseDept === 'Expense' ? 'bg-zinc-950 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+                    purchaseDept === 'Expense' ? 'bg-[#0B2747] text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
                   Expense Department
@@ -7898,7 +7898,7 @@ function AdminDashboard() {
                 <button
                   type="button"
                   onClick={addPurchaseItem}
-                  className="flex items-center text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-xl transition-colors cursor-pointer"
+                  className="flex items-center text-xs font-bold text-[#1BA8E6] hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-xl transition-colors cursor-pointer"
                 >
                   <FiPlus className="mr-1 h-3.5 w-3.5" /> Add Product Item
                 </button>
@@ -7990,7 +7990,7 @@ function AdminDashboard() {
                                     <span className="font-bold text-zinc-900">{p.name}</span>
                                     <span className="text-[10px] font-mono text-zinc-400 ml-1.5">#{p.hsnCode}</span>
                                   </div>
-                                  <span className="font-mono font-bold text-indigo-600">₹{p.purchasePrice}/{p.unit}</span>
+                                  <span className="font-mono font-bold text-[#1BA8E6]">₹{p.purchasePrice}/{p.unit}</span>
                                 </button>
                               ))
                             )}
@@ -8029,7 +8029,7 @@ function AdminDashboard() {
                         </div>
 
                         <div>
-                          <label className="block text-[10px] font-bold uppercase tracking-wider text-indigo-600 mb-1 flex items-center justify-between">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-[#1BA8E6] mb-1 flex items-center justify-between">
                             <span>Unit Price (₹)</span>
                           </label>
                           <input
@@ -8053,7 +8053,7 @@ function AdminDashboard() {
                               }
                               updatePurchaseItem(item.id, { unitPrice: uPrice, totalAmount: tot });
                             }}
-                            className="w-full px-3 py-2 border border-indigo-200 focus:border-indigo-500 rounded-xl text-xs font-bold text-zinc-900 bg-indigo-50/20 font-mono"
+                            className="w-full px-3 py-2 border border-indigo-200 focus:border-[#1BA8E6] rounded-xl text-xs font-bold text-zinc-900 bg-indigo-50/20 font-mono"
                           />
                         </div>
 
@@ -8234,7 +8234,7 @@ function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={updatePurchaseMutation.isPending}
-                    className="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow transition-all cursor-pointer flex items-center"
+                    className="px-5 py-2 text-xs font-bold text-white bg-[#0B2747] hover:bg-[#1BA8E6] rounded-xl shadow transition-all cursor-pointer flex items-center"
                   >
                     {updatePurchaseMutation.isPending && (
                       <FiLoader className="animate-spin mr-1.5 h-3.5 w-3.5" />
@@ -8308,7 +8308,7 @@ function AdminDashboard() {
                   }}
                   onChange={(e) => setBulkClientSearch(e.target.value)}
                   onBlur={() => setTimeout(() => setIsBulkClientDropdownOpen(false), 200)}
-                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors placeholder-zinc-400"
                   required
                 />
                 {isBulkClientDropdownOpen && (
@@ -8344,7 +8344,7 @@ function AdminDashboard() {
                     type="month"
                     value={bulkForm.month}
                     onChange={(e) => setBulkForm({ ...bulkForm, month: e.target.value })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors"
                     required
                   />
                 </div>
@@ -8356,7 +8356,7 @@ function AdminDashboard() {
                   <select
                     value={bulkForm.department}
                     onChange={(e) => setBulkForm({ ...bulkForm, department: e.target.value as 'GST' | 'Expense' })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors cursor-pointer"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors cursor-pointer"
                     required
                   >
                     <option value="GST">GST</option>
@@ -8377,7 +8377,7 @@ function AdminDashboard() {
                     value={bulkForm.totalAmount}
                     onChange={(e) => setBulkForm({ ...bulkForm, totalAmount: e.target.value })}
                     placeholder="e.g. 50000"
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-extrabold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-right"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-extrabold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-right"
                     required
                   />
                 </div>
@@ -8392,7 +8392,7 @@ function AdminDashboard() {
                     value={bulkForm.receivedAmount}
                     onChange={(e) => setBulkForm({ ...bulkForm, receivedAmount: e.target.value })}
                     placeholder="e.g. 30000"
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-extrabold text-emerald-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-right"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-extrabold text-emerald-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-right"
                     required
                   />
                 </div>
@@ -8422,7 +8422,7 @@ function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={bulkEntryMutation.isPending}
-                  className="flex items-center px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-bold rounded-xl shadow transition-colors cursor-pointer"
+                  className="flex items-center px-5 py-2 bg-[#0B2747] hover:bg-[#1BA8E6] disabled:bg-indigo-300 text-white font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {bulkEntryMutation.isPending && (
                     <FiLoader className="mr-1.5 animate-spin h-3.5 w-3.5" />
@@ -8442,7 +8442,7 @@ function AdminDashboard() {
             <div className="flex justify-between items-center pb-4 border-b border-zinc-100">
               <div>
                 <h3 className="text-base font-bold text-zinc-900 flex items-center gap-2">
-                  <FiEdit className="text-indigo-600 h-4 w-4" /> Edit Payment Log (#PAY-{editingPayment.id})
+                  <FiEdit className="text-[#1BA8E6] h-4 w-4" /> Edit Payment Log (#PAY-{editingPayment.id})
                 </h3>
                 <p className="text-xs text-zinc-500 mt-0.5">Changing the amount will automatically recalculate all client bill due balances.</p>
               </div>
@@ -8464,7 +8464,7 @@ function AdminDashboard() {
                   step="any"
                   value={editPaymentForm.amount}
                   onChange={(e) => setEditPaymentForm({ ...editPaymentForm, amount: e.target.value })}
-                  className="w-full px-3.5 py-2.5 border border-zinc-300 rounded-xl text-sm font-semibold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 border border-zinc-300 rounded-xl text-sm font-semibold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-indigo-600"
                   required
                 />
               </div>
@@ -8477,7 +8477,7 @@ function AdminDashboard() {
                   type="date"
                   value={editPaymentForm.date}
                   onChange={(e) => setEditPaymentForm({ ...editPaymentForm, date: e.target.value })}
-                  className="w-full px-3.5 py-2.5 border border-zinc-300 rounded-xl text-sm font-semibold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 border border-zinc-300 rounded-xl text-sm font-semibold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-indigo-600"
                   required
                 />
               </div>
@@ -8492,7 +8492,7 @@ function AdminDashboard() {
                     onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'GST' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                       editPaymentForm.department === 'GST'
-                        ? 'bg-zinc-900 text-white shadow-sm'
+                        ? 'bg-[#0B2747] text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
@@ -8503,7 +8503,7 @@ function AdminDashboard() {
                     onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'Expense' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                       editPaymentForm.department === 'Expense'
-                        ? 'bg-zinc-900 text-white shadow-sm'
+                        ? 'bg-[#0B2747] text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
@@ -8520,7 +8520,7 @@ function AdminDashboard() {
                   rows={3}
                   value={editPaymentForm.summary}
                   onChange={(e) => setEditPaymentForm({ ...editPaymentForm, summary: e.target.value })}
-                  className="w-full px-3.5 py-2 border border-zinc-300 rounded-xl text-sm font-medium text-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 resize-none"
+                  className="w-full px-3.5 py-2 border border-zinc-300 rounded-xl text-sm font-medium text-zinc-800 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-indigo-600 resize-none"
                   placeholder="Payment notes or reference"
                 />
               </div>
@@ -8536,7 +8536,7 @@ function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={isSubmittingEditPayment}
-                  className="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-xl transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+                  className="px-5 py-2 text-xs font-bold text-white bg-[#0B2747] hover:bg-[#1BA8E6] disabled:opacity-50 rounded-xl transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
                 >
                   {isSubmittingEditPayment ? <FiLoader className="animate-spin h-3.5 w-3.5" /> : null}
                   Save Changes
@@ -8589,7 +8589,7 @@ export default function AdminPage() {
     <Suspense fallback={
       <div className="min-h-screen bg-zinc-50 flex items-center justify-center">
         <div className="flex flex-col items-center">
-          <FiLoader className="h-8 w-8 text-indigo-600 animate-spin mb-2" />
+          <FiLoader className="h-8 w-8 text-[#1BA8E6] animate-spin mb-2" />
           <span className="text-zinc-500 text-xs font-semibold uppercase tracking-wider">Loading Security Console...</span>
         </div>
       </div>

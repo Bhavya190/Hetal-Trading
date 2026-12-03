@@ -93,7 +93,7 @@ export default function PWAInstallPrompt() {
     <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-sm z-50 animate-in fade-in slide-in-from-bottom-6 duration-300 pointer-events-auto">
       <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-zinc-200/90 shadow-2xl shadow-zinc-950/15 p-4 sm:p-4.5 relative overflow-hidden text-zinc-900">
         {/* Top accent bar */}
-        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-500" />
+        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#0B2747] via-[#1BA8E6] to-[#EF9322]" />
 
         {/* Close / Dismiss Button */}
         <button
@@ -111,7 +111,7 @@ export default function PWAInstallPrompt() {
 
           <div className="flex-1 pr-4">
             <div className="flex items-center space-x-1.5">
-              <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+              <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1BA8E6]/10 text-[#0B2747] border border-[#1BA8E6]/30">
                 Official Web App
               </span>
             </div>
@@ -150,7 +150,7 @@ export default function PWAInstallPrompt() {
             </button>
             <button
               onClick={handleInstallClick}
-              className="flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 rounded-xl shadow-md shadow-indigo-500/20 transition-all cursor-pointer transform active:scale-95"
+              className="flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-[#0B2747] to-[#1BA8E6] hover:from-[#133863] hover:to-[#1391C8] rounded-xl shadow-md shadow-[#0B2747]/20 transition-all cursor-pointer transform active:scale-95"
             >
               <FiDownload className="h-3.5 w-3.5" />
               <span>Install App</span>

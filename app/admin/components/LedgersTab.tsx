@@ -143,7 +143,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
             <select
               value={filterClient}
               onChange={(e) => setFilterClient(e.target.value)}
-              className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs bg-white text-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all cursor-pointer"
+              className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs bg-white text-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-all cursor-pointer"
             >
               <option value="ALL">All Customers</option>
               {clients.map((c) => (
@@ -158,7 +158,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
-              className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs bg-white text-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all cursor-pointer"
+              className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs bg-white text-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-all cursor-pointer"
             >
               <option value="ALL">All Entries</option>
               <option value="CREDIT">CREDIT (Payments)</option>
@@ -331,7 +331,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                     onClick={() => setDepartment('GST')}
                     className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
                       department === 'GST'
-                        ? 'bg-zinc-900 text-white border-zinc-900 ring-2 ring-zinc-500/10'
+                        ? 'bg-[#0B2747] text-white border-zinc-900 ring-2 ring-zinc-500/10'
                         : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50'
                     }`}
                   >
@@ -342,7 +342,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                     onClick={() => setDepartment('Expense')}
                     className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
                       department === 'Expense'
-                        ? 'bg-zinc-900 text-white border-zinc-900 ring-2 ring-zinc-500/10'
+                        ? 'bg-[#0B2747] text-white border-zinc-900 ring-2 ring-zinc-500/10'
                         : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50'
                     }`}
                   >
@@ -358,7 +358,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                   <select
                     value={paymentType}
                     onChange={(e) => setPaymentType(e.target.value as 'Cash' | 'Bank Transfer' | 'UPI')}
-                    className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 bg-white font-semibold text-zinc-800 transition-all cursor-pointer"
+                    className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] bg-white font-semibold text-zinc-800 transition-all cursor-pointer"
                   >
                     <option value="Cash">Cash</option>
                     <option value="Bank Transfer">Bank Transfer</option>
@@ -373,7 +373,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                 <select
                   value={clientId}
                   onChange={(e) => setClientId(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 bg-white font-medium text-zinc-800 transition-all cursor-pointer"
+                  className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] bg-white font-medium text-zinc-800 transition-all cursor-pointer"
                 >
                   <option value="">-- Choose Customer --</option>
                   {clients.map((c) => (
@@ -398,7 +398,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                       if (val !== '' && Number(val) < 0) return;
                       setAmount(val);
                     }}
-                    className="w-full pl-7 pr-3.5 py-2 border border-zinc-250 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 bg-white font-semibold text-zinc-800 transition-all"
+                    className="w-full pl-7 pr-3.5 py-2 border border-zinc-250 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] bg-white font-semibold text-zinc-800 transition-all"
                   />
                 </div>
               </div>
@@ -410,7 +410,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                   type="date"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 bg-white font-semibold text-zinc-800 transition-all cursor-pointer"
+                  className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] bg-white font-semibold text-zinc-800 transition-all cursor-pointer"
                 />
               </div>
 
@@ -422,7 +422,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                   placeholder="e.g. Received partial cash payment for statement balance..."
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 bg-white font-medium text-zinc-800 transition-all resize-none"
+                  className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] bg-white font-medium text-zinc-800 transition-all resize-none"
                 />
               </div>
 
@@ -438,7 +438,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                 <button
                   type="submit"
                   disabled={createLedgerMutation.isPending}
-                  className="flex-1 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-xl shadow transition-all cursor-pointer"
+                  className="flex-1 py-2 text-xs font-bold text-white bg-[#0B2747] hover:bg-[#1BA8E6] disabled:opacity-50 rounded-xl shadow transition-all cursor-pointer"
                 >
                   {createLedgerMutation.isPending ? 'Saving...' : 'Record Entry'}
                 </button>

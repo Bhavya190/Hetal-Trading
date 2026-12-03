@@ -142,9 +142,9 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '.brand-wrapper { display:flex;align-items:center;gap:12px; }' +
       '.brand-logo { height:48px;width:48px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid #e5e7eb;padding:2px; }' +
       '.brand-info h1 { font-size:20px;font-weight:900;letter-spacing:-0.5px;color:#111;line-height:1; }' +
-      '.brand-info p { font-size:10px;font-weight:700;letter-spacing:1px;color:#4f46e5;text-transform:uppercase;margin-top:4px; }' +
+      '.brand-info p { font-size:10px;font-weight:700;letter-spacing:1px;color:#0B2747;text-transform:uppercase;margin-top:4px; }' +
       '.meta-right { text-align:right; }' +
-      '.dept-badge { display:inline-block;padding:3px 8px;background:#e0e7ff;color:#3730a3;font-weight:700;font-size:10px;border-radius:4px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px; }' +
+      '.dept-badge { display:inline-block;padding:3px 8px;background:#E6F5FC;color:#0B2747;font-weight:700;font-size:10px;border-radius:4px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px; }' +
       '.bill-no { font-size:14px;font-weight:800;color:#111; }' +
       '.bill-date { font-size:11px;color:#666;margin-top:2px; }' +
       '.client-box { display:flex;justify-content:space-between;background:#f9fafb;border:1px solid #f3f4f6;border-radius:8px;padding:14px;margin-bottom:24px; }' +

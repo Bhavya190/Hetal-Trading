@@ -112,13 +112,13 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
 
     let paymentCardsHtml = '';
     if (isGST && !isExpense) {
-      paymentCardsHtml = renderPaymentCardHtml('GST', gstDetails, '#4f46e5');
+      paymentCardsHtml = renderPaymentCardHtml('GST', gstDetails, '#0B2747');
     } else if (isExpense && !isGST) {
       paymentCardsHtml = renderPaymentCardHtml('Expense', expenseDetails, '#0d9488');
     } else {
       paymentCardsHtml =
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
-        renderPaymentCardHtml('GST', gstDetails, '#4f46e5') +
+        renderPaymentCardHtml('GST', gstDetails, '#0B2747') +
         renderPaymentCardHtml('Expense', expenseDetails, '#0d9488') +
         '</div>';
     }
@@ -152,8 +152,8 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
       '.summary-box { background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px; }' +
       '.summary-label { font-size:9px;font-weight:800;text-transform:uppercase;color:#888;display:block;margin-bottom:2px;letter-spacing:0.5px; }' +
       '.summary-val { font-size:13px;font-weight:800;color:#111; }' +
-      '.due-box { grid-column:span 4;background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center; }' +
-      '.due-label { font-size:11px;font-weight:800;text-transform:uppercase;color:#3730a3;letter-spacing:0.5px; }' +
+      '.due-box { grid-column:span 4;background:#EBF6FC;border:1px solid #BAE6FD;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center; }' +
+      '.due-label { font-size:11px;font-weight:800;text-transform:uppercase;color:#0B2747;letter-spacing:0.5px; }' +
       '.due-val { font-size:20px;font-weight:900;color:#dc2626;font-family:monospace; }' +
       '.section-title { font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:0.5px;margin-top:16px;margin-bottom:8px;border-bottom:1px solid #e5e7eb;padding-bottom:4px;color:#111; }' +
       'table { width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:16px;font-size:10px; }' +
@@ -260,7 +260,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
               <div><strong className="text-zinc-500">Account Number:</strong> <span className="font-mono font-black text-zinc-900 bg-white px-1.5 py-0.5 rounded border border-zinc-200 text-xs">{details.accountNumber}</span></div>
               <div><strong className="text-zinc-500">IFSC Code:</strong> <span className="font-mono font-bold text-zinc-800">{details.ifscCode}</span></div>
               <div><strong className="text-zinc-500">Account Name:</strong> {details.accountName}</div>
-              <div><strong className="text-zinc-500">UPI ID:</strong> <span className="font-mono font-bold text-indigo-600">{details.upiId}</span></div>
+              <div><strong className="text-zinc-500">UPI ID:</strong> <span className="font-mono font-bold text-[#1BA8E6]">{details.upiId}</span></div>
             </div>
           )}
         </div>
@@ -302,7 +302,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
                 title="Edit Bank Details / Account Numbers"
               >
                 {isUpdating ? (
-                  <FiLoader className="h-4 w-4 text-indigo-600 animate-spin" />
+                  <FiLoader className="h-4 w-4 text-[#1BA8E6] animate-spin" />
                 ) : isEditingBank ? (
                   <FiCheck className="h-4 w-4 text-emerald-600" />
                 ) : (
@@ -313,7 +313,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
             )}
             <button
               onClick={handlePrint}
-              className="flex items-center space-x-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
+              className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#0B2747] hover:bg-[#1BA8E6] text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
             >
               <FiPrinter className="h-4 w-4" />
               <span>Print Report</span>
@@ -453,12 +453,12 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
               )}
             </h3>
             {isGST && !isExpense ? (
-              renderModalBankCard('GST', gstDetails, setGstDetails, 'text-indigo-600', 'GST')
+              renderModalBankCard('GST', gstDetails, setGstDetails, 'text-[#1BA8E6]', 'GST')
             ) : isExpense && !isGST ? (
               renderModalBankCard('Expense', expenseDetails, setExpenseDetails, 'text-teal-600', 'Expense')
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {renderModalBankCard('GST', gstDetails, setGstDetails, 'text-indigo-600', 'GST')}
+                {renderModalBankCard('GST', gstDetails, setGstDetails, 'text-[#1BA8E6]', 'GST')}
                 {renderModalBankCard('Expense', expenseDetails, setExpenseDetails, 'text-teal-600', 'Expense')}
               </div>
             )}

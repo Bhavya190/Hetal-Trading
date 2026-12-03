@@ -1669,12 +1669,12 @@ interface GroupedSale {
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between">
               <div className="flex justify-between items-center">
                 <span className="text-2xs font-bold uppercase tracking-wider text-zinc-600">Total Sale of Month</span>
-                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                <div className="p-2 rounded-xl bg-indigo-50 text-[#1BA8E6]">
                   <FiShoppingBag className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="mt-4">
-                <span className="text-2xl font-black text-indigo-600 font-mono leading-none">
+                <span className="text-2xl font-black text-[#1BA8E6] font-mono leading-none">
                   {formatCurrency(totalSaleOfMonth)}
                 </span>
                 <p className="text-[10px] text-indigo-500 font-bold mt-1 uppercase tracking-wider">Current Month Sales</p>
@@ -1760,16 +1760,16 @@ interface GroupedSale {
               <div className="grid grid-cols-2 gap-3.5">
                 <button
                   onClick={() => router.push('/accountant/daily-entry')}
-                  className="flex flex-col items-center justify-center p-4 border border-zinc-200 hover:border-indigo-500 hover:bg-indigo-50/10 rounded-2xl transition-all space-y-2 group cursor-pointer"
+                  className="flex flex-col items-center justify-center p-4 border border-zinc-200 hover:border-[#1BA8E6] hover:bg-indigo-50/10 rounded-2xl transition-all space-y-2 group cursor-pointer"
                 >
-                  <FiFileText className="h-5 w-5 text-zinc-400 group-hover:text-indigo-600 transition-colors" />
+                  <FiFileText className="h-5 w-5 text-zinc-400 group-hover:text-[#1BA8E6] transition-colors" />
                   <span className="text-2xs font-bold text-zinc-700">Sells Entry</span>
                 </button>
                 <button
                   onClick={() => router.push('/accountant/bills')}
-                  className="flex flex-col items-center justify-center p-4 border border-zinc-200 hover:border-indigo-500 hover:bg-indigo-50/10 rounded-2xl transition-all space-y-2 group cursor-pointer"
+                  className="flex flex-col items-center justify-center p-4 border border-zinc-200 hover:border-[#1BA8E6] hover:bg-indigo-50/10 rounded-2xl transition-all space-y-2 group cursor-pointer"
                 >
-                  <FiShoppingBag className="h-5 w-5 text-zinc-400 group-hover:text-indigo-600 transition-colors" />
+                  <FiShoppingBag className="h-5 w-5 text-zinc-400 group-hover:text-[#1BA8E6] transition-colors" />
                   <span className="text-2xs font-bold text-zinc-700">Manage Bills</span>
                 </button>
               </div>
@@ -1799,7 +1799,7 @@ interface GroupedSale {
                   placeholder="Search bill #, customer, product..."
                   value={salesSearchQuery}
                   onChange={(e) => setSalesSearchQuery(e.target.value)}
-                  className="pl-8 pr-2.5 py-1 border border-zinc-200 rounded-lg text-xs h-8 w-40 sm:w-44 lg:w-48 focus:outline-none focus:ring-1 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors text-zinc-800 bg-white placeholder-zinc-400 font-medium"
+                  className="pl-8 pr-2.5 py-1 border border-zinc-200 rounded-lg text-xs h-8 w-40 sm:w-44 lg:w-48 focus:outline-none focus:ring-1 focus:ring-[#1BA8E6]/20 focus:border-[#1BA8E6] transition-colors text-zinc-800 bg-white placeholder-zinc-400 font-medium"
                 />
               </div>
 
@@ -1810,7 +1810,7 @@ interface GroupedSale {
                   onClick={() => setSalesDeptTab('ALL')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesDeptTab === 'ALL'
-                      ? 'bg-zinc-950 text-white shadow-xs'
+                      ? 'bg-[#0B2747] text-white shadow-xs'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
@@ -1821,7 +1821,7 @@ interface GroupedSale {
                   onClick={() => setSalesDeptTab('GST')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesDeptTab === 'GST'
-                      ? 'bg-zinc-950 text-white shadow-xs'
+                      ? 'bg-[#0B2747] text-white shadow-xs'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
@@ -1832,7 +1832,7 @@ interface GroupedSale {
                   onClick={() => setSalesDeptTab('Expense')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesDeptTab === 'Expense'
-                      ? 'bg-zinc-950 text-white shadow-xs'
+                      ? 'bg-[#0B2747] text-white shadow-xs'
                       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
                   }`}
                 >
@@ -1847,7 +1847,7 @@ interface GroupedSale {
                   onClick={() => setSalesTypeFilter('ALL')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesTypeFilter === 'ALL'
-                      ? 'bg-zinc-950 text-white shadow-xs'
+                      ? 'bg-[#0B2747] text-white shadow-xs'
                       : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
@@ -1858,7 +1858,7 @@ interface GroupedSale {
                   onClick={() => setSalesTypeFilter('SALES')}
                   className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                     salesTypeFilter === 'SALES'
-                      ? 'bg-zinc-950 text-white shadow-xs'
+                      ? 'bg-[#0B2747] text-white shadow-xs'
                       : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
@@ -1907,7 +1907,7 @@ interface GroupedSale {
                   }}
                   className="flex items-center px-2.5 py-1.5 h-8 text-[11px] font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 rounded-lg shadow-2xs transition-all cursor-pointer whitespace-nowrap"
                 >
-                  <FiPlus className="mr-1 h-3.5 w-3.5 text-indigo-600 shrink-0" /> Bulk Entry
+                  <FiPlus className="mr-1 h-3.5 w-3.5 text-[#1BA8E6] shrink-0" /> Bulk Entry
                 </button>
                 <button
                   onClick={() => {
@@ -2025,7 +2025,7 @@ interface GroupedSale {
                               `${group.items[0].product?.gstRate || 18}%`
                             ) : (
                               <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                                group.isReturn ? 'text-amber-700 bg-amber-100' : 'text-indigo-600 bg-indigo-50'
+                                group.isReturn ? 'text-amber-700 bg-amber-100' : 'text-[#1BA8E6] bg-indigo-50'
                               }`}>Mixed</span>
                             )}
                           </td>
@@ -2158,7 +2158,7 @@ interface GroupedSale {
                     {/* Section 1: Transaction Params */}
                     <div className="bg-zinc-50/30 p-5 rounded-2xl border border-zinc-200/50 space-y-5">
                       {/* <div className="flex items-center space-x-2 pb-2 border-b border-zinc-100">
-                        <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-indigo-600 font-bold text-[10px]">1</span>
+                        <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-[#1BA8E6] font-bold text-[10px]">1</span>
                         <h5 className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Transaction parameters</h5>
                       </div> */}
 
@@ -2178,7 +2178,7 @@ interface GroupedSale {
                               }}
                               className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                                 billingDept === 'GST'
-                                  ? 'bg-zinc-900 text-white shadow-sm'
+                                  ? 'bg-[#0B2747] text-white shadow-sm'
                                   : 'text-zinc-700 hover:text-zinc-900'
                               }`}
                             >
@@ -2192,7 +2192,7 @@ interface GroupedSale {
                               }}
                               className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                                 billingDept === 'Expense'
-                                  ? 'bg-zinc-900 text-white shadow-sm'
+                                  ? 'bg-[#0B2747] text-white shadow-sm'
                                   : 'text-zinc-700 hover:text-zinc-900'
                               }`}
                             >
@@ -2210,7 +2210,7 @@ interface GroupedSale {
                             type="date"
                             value={selectedDate}
                             onChange={(e) => setSelectedDate(e.target.value)}
-                            className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                            className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800"
                             required
                           />
                         </div>
@@ -2223,7 +2223,7 @@ interface GroupedSale {
                           <select
                             value={billingClientId}
                             onChange={(e) => setBillingClientId(e.target.value)}
-                            className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                            className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800"
                             required
                           >
                             <option value="">-- Select Customer --</option>
@@ -2247,7 +2247,7 @@ interface GroupedSale {
                             value={billNumber}
                             onChange={(e) => setBillNumber(e.target.value)}
                             placeholder="Enter Bill Number manually..."
-                            className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-mono font-bold text-zinc-800"
+                            className="w-full h-10 px-3 py-2 border border-zinc-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-mono font-bold text-zinc-800"
                             required
                           />
                         </div>
@@ -2258,13 +2258,13 @@ interface GroupedSale {
                     <div className="border border-zinc-200 rounded-2xl overflow-visible">
                       <div className="p-4 border-b border-zinc-150 flex justify-between items-center bg-zinc-50/30">
                         <div className="flex items-center space-x-2">
-                          {/* <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-indigo-600 font-bold text-[10px]">2</span> */}
+                          {/* <span className="flex items-center justify-center h-5 w-5 rounded-full bg-indigo-50 text-[#1BA8E6] font-bold text-[10px]">2</span> */}
                           <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Sells entry grid table</span>
                         </div>
                         <button
                           type="button"
                           onClick={handleAddRow}
-                          className="flex items-center px-3 py-1.5 text-2xs font-bold text-indigo-600 border border-indigo-100 hover:bg-indigo-50/50 rounded-lg transition-all bg-white shadow-2xs cursor-pointer"
+                          className="flex items-center px-3 py-1.5 text-2xs font-bold text-[#1BA8E6] border border-indigo-100 hover:bg-indigo-50/50 rounded-lg transition-all bg-white shadow-2xs cursor-pointer"
                         >
                           <FiPlus className="mr-1 h-3 w-3" /> Add Product
                         </button>
@@ -2335,7 +2335,7 @@ interface GroupedSale {
                                             setActiveProductDropdownRowId(null);
                                           }, 250);
                                         }}
-                                        className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs font-semibold text-zinc-950 bg-white placeholder-zinc-450 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-2xs"
+                                        className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs font-semibold text-zinc-950 bg-white placeholder-zinc-450 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-[#1BA8E6] transition-all shadow-2xs"
                                         required={!item.productId}
                                       />
                                       {activeProductDropdownRowId === item.id && dropdownPos && (
@@ -2408,7 +2408,7 @@ interface GroupedSale {
                                         min={0.001}
                                         value={item.quantity}
                                         onChange={(e) => handleRowChange(item.id, 'quantity', Number(e.target.value))}
-                                        className="w-16 px-2.5 py-1.5 border border-zinc-250 rounded-xl text-right text-xs font-bold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
+                                        className="w-16 px-2.5 py-1.5 border border-zinc-250 rounded-xl text-right text-xs font-bold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-[#1BA8E6] transition-colors shadow-2xs font-mono"
                                         required
                                       />
                                       <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">{unit}</span>
@@ -2427,7 +2427,7 @@ interface GroupedSale {
                                           handleRowChange(item.id, 'sellingPrice', val);
                                         }}
                                         placeholder={defaultPrice ? defaultPrice.toString() : "0.00"}
-                                        className="w-20 px-2.5 py-1.5 border border-zinc-250 rounded-xl text-right text-xs font-bold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
+                                        className="w-20 px-2.5 py-1.5 border border-zinc-250 rounded-xl text-right text-xs font-bold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-[#1BA8E6] transition-colors shadow-2xs font-mono"
                                       />
                                     </div>
                                   </td>
@@ -2447,7 +2447,7 @@ interface GroupedSale {
                                           handleRowChange(item.id, 'discountPercent', val);
                                         }}
                                         placeholder="0"
-                                        className="w-16 px-2 py-1.5 border border-zinc-250 rounded-xl text-center text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
+                                        className="w-16 px-2 py-1.5 border border-zinc-250 rounded-xl text-center text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-[#1BA8E6] transition-colors shadow-2xs font-mono"
                                       />
                                       <span className="text-xs font-bold text-zinc-500">%</span>
                                     </div>
@@ -2482,7 +2482,7 @@ interface GroupedSale {
                                   <button
                                     type="button"
                                     onClick={handleAddRow}
-                                    className="flex items-center px-3 py-1.5 text-2xs font-bold text-indigo-600 border border-indigo-100 hover:bg-indigo-50/50 rounded-lg transition-all bg-white shadow-2xs cursor-pointer"
+                                    className="flex items-center px-3 py-1.5 text-2xs font-bold text-[#1BA8E6] border border-indigo-100 hover:bg-indigo-50/50 rounded-lg transition-all bg-white shadow-2xs cursor-pointer"
                                   >
                                     <FiPlus className="mr-1 h-3 w-3" /> Add Product
                                   </button>
@@ -2497,7 +2497,7 @@ interface GroupedSale {
                                         value={billExtraCharges === 0 ? '' : billExtraCharges}
                                         onChange={(e) => setBillExtraCharges(Number(e.target.value))}
                                         placeholder="0"
-                                        className="w-28 px-3 py-1.5 border border-zinc-200 rounded-xl text-right text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500 transition-colors shadow-2xs font-mono"
+                                        className="w-28 px-3 py-1.5 border border-zinc-200 rounded-xl text-right text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/15 focus:border-[#1BA8E6] transition-colors shadow-2xs font-mono"
                                       />
                                     </div>
 
@@ -2507,7 +2507,7 @@ interface GroupedSale {
                                         <select
                                           value={billExtraGstRate}
                                           onChange={(e) => setBillExtraGstRate(Number(e.target.value))}
-                                          className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15 focus:border-indigo-500 transition-colors shadow-2xs cursor-pointer font-mono"
+                                          className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/15 focus:border-[#1BA8E6] transition-colors shadow-2xs cursor-pointer font-mono"
                                         >
                                           <option value={18}>18% GST</option>
                                           <option value={5}>5% GST</option>
@@ -2556,7 +2556,7 @@ interface GroupedSale {
                       <button
                         type="submit"
                         disabled={generateBillMutation.isPending || updateBatchSaleMutation.isPending}
-                        className="flex items-center px-6 py-2.5 bg-gradient-to-r from-zinc-900 to-zinc-800 hover:from-indigo-600 hover:to-indigo-700 disabled:from-zinc-400 disabled:to-zinc-400 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer"
+                        className="flex items-center px-6 py-2.5 bg-gradient-to-r from-[#0B2747] to-[#133B6B] hover:from-indigo-600 hover:to-indigo-700 disabled:from-zinc-400 disabled:to-zinc-400 text-white font-bold text-sm rounded-xl shadow-md transition-all cursor-pointer"
                       >
                         {(generateBillMutation.isPending || updateBatchSaleMutation.isPending) && (
                           <FiLoader className="mr-2 animate-spin" />
@@ -2592,7 +2592,7 @@ interface GroupedSale {
                     placeholder="Search customer name..."
                     value={billSearchQuery}
                     onChange={(e) => setBillSearchQuery(e.target.value)}
-                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
+                    className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
                   />
                 </div>
                 
@@ -2746,7 +2746,7 @@ interface GroupedSale {
                                     setBillSearchQuery('');
                                     setBillStatusFilter('ALL');
                                   }}
-                                  className="text-sm font-bold text-zinc-900 hover:text-indigo-600 transition-colors cursor-pointer text-left focus:outline-none"
+                                  className="text-sm font-bold text-zinc-900 hover:text-[#1BA8E6] transition-colors cursor-pointer text-left focus:outline-none"
                                 >
                                   {client.name}
                                 </button>
@@ -2790,7 +2790,7 @@ interface GroupedSale {
                                     setBillSearchQuery('');
                                     setBillStatusFilter('ALL');
                                   }}
-                                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 hover:underline transition-all cursor-pointer"
+                                  className="text-xs font-bold text-[#1BA8E6] hover:text-indigo-800 hover:underline transition-all cursor-pointer"
                                 >
                                   View &rarr;
                                 </button>
@@ -2884,7 +2884,7 @@ interface GroupedSale {
                       }}
                       className="flex items-center px-4 py-2 text-xs font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 rounded-xl shadow-2xs transition-all cursor-pointer"
                     >
-                      <FiPlus className="mr-1.5 h-4 w-4 text-indigo-600" /> Bulk Monthly Entry
+                      <FiPlus className="mr-1.5 h-4 w-4 text-[#1BA8E6]" /> Bulk Monthly Entry
                     </button>
 
                     <button
@@ -2894,7 +2894,7 @@ interface GroupedSale {
                         setPaymentSuccess('');
                         setIsPaymentModalOpen(true);
                       }}
-                      className="flex items-center px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow hover:shadow transition-all cursor-pointer"
+                      className="flex items-center px-4 py-2 text-xs font-bold text-white bg-[#0B2747] hover:bg-[#1BA8E6] rounded-xl shadow hover:shadow transition-all cursor-pointer"
                     >
                       <FiPlus className="mr-1 h-3.5 w-3.5" /> Record Payment Received
                     </button>
@@ -2941,14 +2941,14 @@ interface GroupedSale {
                         placeholder="Search Bill No or Product..."
                         value={billSearchQuery}
                         onChange={(e) => setBillSearchQuery(e.target.value)}
-                        className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full md:w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
+                        className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full md:w-56 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
                       />
                     </div>
 
                     <select
                       value={billStatusFilter}
                       onChange={(e) => setBillStatusFilter(e.target.value)}
-                      className="px-3 py-2 border border-zinc-200 rounded-xl text-xs bg-white text-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all cursor-pointer"
+                      className="px-3 py-2 border border-zinc-200 rounded-xl text-xs bg-white text-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-all cursor-pointer"
                     >
                       <option value="ALL">All Payments</option>
                       <option value="PAID">PAID only</option>
@@ -3040,7 +3040,7 @@ interface GroupedSale {
                                 });
                                 setCheckedInvoices(updated);
                               }}
-                              className="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
+                              className="rounded border-zinc-300 text-[#1BA8E6] focus:ring-[#1BA8E6] cursor-pointer h-3.5 w-3.5"
                             />
                           </th>
                           <th className="px-3 py-2">Bill No</th>
@@ -3083,7 +3083,7 @@ interface GroupedSale {
                                     });
                                     setCheckedInvoices(updated);
                                   }}
-                                  className="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer h-3.5 w-3.5"
+                                  className="rounded border-zinc-300 text-[#1BA8E6] focus:ring-[#1BA8E6] cursor-pointer h-3.5 w-3.5"
                                 />
                               </td>
                               <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs align-top">
@@ -3199,7 +3199,7 @@ interface GroupedSale {
                                   </button>
                                   <button
                                     onClick={() => setInvoiceSales(group.items)}
-                                    className="p-1.5 border border-zinc-200 hover:border-indigo-300 hover:bg-indigo-50/20 text-indigo-600 rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
+                                    className="p-1.5 border border-zinc-200 hover:border-indigo-300 hover:bg-indigo-50/20 text-[#1BA8E6] rounded-xl transition-all bg-white shadow-2xs cursor-pointer"
                                     title="View / Print Invoice"
                                   >
                                     <FiFileText className="h-3.5 w-3.5" />
@@ -3293,7 +3293,7 @@ interface GroupedSale {
                                         department: item.department || 'GST',
                                       });
                                     }}
-                                    className="p-1 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                                    className="p-1 text-zinc-500 hover:text-[#1BA8E6] hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
                                     title="Edit Payment Log"
                                   >
                                     <FiEdit className="h-3.5 w-3.5" />
@@ -3475,7 +3475,7 @@ interface GroupedSale {
                       <td className="px-3 py-2 text-right">
                         <button
                           onClick={() => openEditProduct(prod)}
-                          className="text-xs font-semibold text-zinc-400 hover:text-indigo-600 underline hover:no-underline transition-colors cursor-pointer"
+                          className="text-xs font-semibold text-zinc-400 hover:text-[#1BA8E6] underline hover:no-underline transition-colors cursor-pointer"
                         >
                           Update
                         </button>
@@ -3581,7 +3581,7 @@ interface GroupedSale {
                   type="text"
                   value={productForm.name}
                   onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800"
                   required
                 />
               </div>
@@ -3594,7 +3594,7 @@ interface GroupedSale {
                   type="text"
                   value={productForm.hsnCode}
                   onChange={(e) => setProductForm({ ...productForm, hsnCode: e.target.value })}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-mono font-bold text-zinc-800"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-mono font-bold text-zinc-800"
                   required
                 />
               </div>
@@ -3615,7 +3615,7 @@ interface GroupedSale {
                       if (val !== '' && Number(val) < 0) return;
                       setProductForm({ ...productForm, purchasePrice: val });
                     }}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono"
                     required
                   />
                 </div>
@@ -3628,7 +3628,7 @@ interface GroupedSale {
                     value={productForm.unit}
                     onChange={(e) => setProductForm({ ...productForm, unit: e.target.value })}
                     placeholder="e.g. mtr"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800"
                     required
                   />
                 </div>
@@ -3649,7 +3649,7 @@ interface GroupedSale {
                         gstRate: dept === 'Expense' ? 0 : (productForm.gstRate || 18),
                       });
                     }}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800"
                     required
                   >
                     <option value="GST">GST</option>
@@ -3671,7 +3671,7 @@ interface GroupedSale {
                       if (val !== '' && Number(val) < 0) return;
                       setProductForm({ ...productForm, inventory: val });
                     }}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono"
                     required
                   />
                 </div>
@@ -3693,7 +3693,7 @@ interface GroupedSale {
                       if (val !== '' && Number(val) < 0) return;
                       setProductForm({ ...productForm, sellingPrice: val });
                     }}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono"
                     required
                   />
                 </div>
@@ -3705,7 +3705,7 @@ interface GroupedSale {
                     <select
                       value={productForm.gstRate}
                       onChange={(e) => setProductForm({ ...productForm, gstRate: Number(e.target.value) })}
-                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-700 bg-white"
+                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-700 bg-white"
                       required
                     >
                       <option value={5}>5%</option>
@@ -3726,7 +3726,7 @@ interface GroupedSale {
                 <button
                   type="submit"
                   disabled={createProductMutation.isPending || updateProductMutation.isPending}
-                  className="flex items-center px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                  className="flex items-center px-4 py-2 bg-[#0B2747] hover:bg-[#133863] disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {(createProductMutation.isPending || updateProductMutation.isPending) && (
                     <FiLoader className="mr-2 animate-spin" />
@@ -3775,7 +3775,7 @@ interface GroupedSale {
                   value={clientForm.name}
                   onChange={(e) => setClientForm({ ...clientForm, name: e.target.value })}
                   placeholder="e.g. Ramesh Patel"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 placeholder-zinc-400"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 placeholder-zinc-400"
                   required
                 />
               </div>
@@ -3790,7 +3790,7 @@ interface GroupedSale {
                     value={clientForm.mobileNumber}
                     onChange={(e) => setClientForm({ ...clientForm, mobileNumber: e.target.value })}
                     placeholder="9876543210"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono placeholder-zinc-400"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono placeholder-zinc-400"
                     required
                   />
                 </div>
@@ -3802,7 +3802,7 @@ interface GroupedSale {
                     type="number"
                     value={clientForm.maxDueDays}
                     onChange={(e) => setClientForm({ ...clientForm, maxDueDays: Number(e.target.value) })}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono"
                     required
                   />
                 </div>
@@ -3817,7 +3817,7 @@ interface GroupedSale {
                   value={clientForm.address}
                   onChange={(e) => setClientForm({ ...clientForm, address: e.target.value })}
                   placeholder="100 Main St"
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 placeholder-zinc-400"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 placeholder-zinc-400"
                   required
                 />
               </div>
@@ -3832,7 +3832,7 @@ interface GroupedSale {
                     value={clientForm.state}
                     onChange={(e) => setClientForm({ ...clientForm, state: e.target.value })}
                     placeholder="Gujarat"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 placeholder-zinc-400"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 placeholder-zinc-400"
                     required
                   />
                 </div>
@@ -3845,7 +3845,7 @@ interface GroupedSale {
                     value={clientForm.pincode}
                     onChange={(e) => setClientForm({ ...clientForm, pincode: e.target.value })}
                     placeholder="380009"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono placeholder-zinc-400"
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono placeholder-zinc-400"
                     required
                   />
                 </div>
@@ -3862,7 +3862,7 @@ interface GroupedSale {
                 <button
                   type="submit"
                   disabled={createClientMutation.isPending}
-                  className="flex items-center px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                  className="flex items-center px-4 py-2 bg-[#0B2747] hover:bg-[#133863] disabled:bg-zinc-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {createClientMutation.isPending && (
                     <FiLoader className="mr-2 animate-spin" />
@@ -3911,7 +3911,7 @@ interface GroupedSale {
                     type="text"
                     value={editSaleForm.billNumber}
                     onChange={(e) => setEditSaleForm({ ...editSaleForm, billNumber: e.target.value })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-800 bg-white"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-bold text-zinc-800 bg-white"
                     required
                   />
                 </div>
@@ -3924,7 +3924,7 @@ interface GroupedSale {
                     type="date"
                     value={editSaleForm.date}
                     onChange={(e) => setEditSaleForm({ ...editSaleForm, date: e.target.value })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-800 bg-white"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-800 bg-white"
                     required
                   />
                 </div>
@@ -3949,7 +3949,7 @@ interface GroupedSale {
                   }}
                   onChange={(e) => setEditSaleClientSearch(e.target.value)}
                   onBlur={() => setTimeout(() => setIsEditSaleClientDropdownOpen(false), 200)}
-                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors placeholder-zinc-400"
                   required
                 />
                 {isEditSaleClientDropdownOpen && (
@@ -3997,7 +3997,7 @@ interface GroupedSale {
                   }}
                   onChange={(e) => setEditSaleProductSearch(e.target.value)}
                   onBlur={() => setTimeout(() => setIsEditSaleProductDropdownOpen(false), 200)}
-                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors placeholder-zinc-400"
                   required
                 />
                 {isEditSaleProductDropdownOpen && (
@@ -4056,7 +4056,7 @@ interface GroupedSale {
                         amount: Math.round(qty * rate)
                       });
                     }}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-800 bg-white text-right"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-extrabold text-zinc-800 bg-white text-right"
                     required
                   />
                 </div>
@@ -4071,7 +4071,7 @@ interface GroupedSale {
                     min={0}
                     value={editSaleForm.amount}
                     onChange={(e) => setEditSaleForm({ ...editSaleForm, amount: Math.round(Number(e.target.value)) })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-855 bg-white text-right"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-extrabold text-zinc-855 bg-white text-right"
                     required
                   />
                 </div>
@@ -4086,7 +4086,7 @@ interface GroupedSale {
                     min={0}
                     value={editSaleForm.extraCharges}
                     onChange={(e) => setEditSaleForm({ ...editSaleForm, extraCharges: Math.round(Number(e.target.value)) })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-extrabold text-zinc-800 bg-white text-right"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-extrabold text-zinc-800 bg-white text-right"
                     required
                   />
                 </div>
@@ -4099,7 +4099,7 @@ interface GroupedSale {
                   id="editSaleIsPaid"
                   checked={editSaleForm.isPaid}
                   onChange={(e) => setEditSaleForm({ ...editSaleForm, isPaid: e.target.checked })}
-                  className="h-4.5 w-4.5 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500/25 transition-all cursor-pointer"
+                  className="h-4.5 w-4.5 rounded border-zinc-300 text-[#1BA8E6] focus:ring-[#1BA8E6]/25 transition-all cursor-pointer"
                 />
                 <label htmlFor="editSaleIsPaid" className="text-xs font-bold text-zinc-700 cursor-pointer select-none">
                   Mark this transaction as Fully Paid (PAID)
@@ -4120,7 +4120,7 @@ interface GroupedSale {
                 <button
                   type="submit"
                   disabled={updateSaleMutation.isPending}
-                  className="flex items-center px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-bold rounded-xl shadow transition-colors cursor-pointer"
+                  className="flex items-center px-5 py-2 bg-[#0B2747] hover:bg-[#1BA8E6] disabled:bg-indigo-300 text-white font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {updateSaleMutation.isPending && (
                     <FiLoader className="mr-1.5 animate-spin h-3.5 w-3.5" />
@@ -4192,7 +4192,7 @@ interface GroupedSale {
                   }}
                   onChange={(e) => setBulkClientSearch(e.target.value)}
                   onBlur={() => setTimeout(() => setIsBulkClientDropdownOpen(false), 200)}
-                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors placeholder-zinc-400"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors placeholder-zinc-400"
                   required
                 />
                 {isBulkClientDropdownOpen && (
@@ -4228,7 +4228,7 @@ interface GroupedSale {
                     type="month"
                     value={bulkForm.month}
                     onChange={(e) => setBulkForm({ ...bulkForm, month: e.target.value })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors"
                     required
                   />
                 </div>
@@ -4240,7 +4240,7 @@ interface GroupedSale {
                   <select
                     value={bulkForm.department}
                     onChange={(e) => setBulkForm({ ...bulkForm, department: e.target.value as 'GST' | 'Expense' })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors cursor-pointer"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors cursor-pointer"
                     required
                   >
                     <option value="GST">GST</option>
@@ -4261,7 +4261,7 @@ interface GroupedSale {
                     value={bulkForm.totalAmount}
                     onChange={(e) => setBulkForm({ ...bulkForm, totalAmount: e.target.value })}
                     placeholder="e.g. 50000"
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-extrabold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-right"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-extrabold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-right"
                     required
                   />
                 </div>
@@ -4276,7 +4276,7 @@ interface GroupedSale {
                     value={bulkForm.receivedAmount}
                     onChange={(e) => setBulkForm({ ...bulkForm, receivedAmount: e.target.value })}
                     placeholder="e.g. 30000"
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-extrabold text-emerald-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors text-right"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-extrabold text-emerald-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-right"
                     required
                   />
                 </div>
@@ -4306,7 +4306,7 @@ interface GroupedSale {
                 <button
                   type="submit"
                   disabled={bulkEntryMutation.isPending}
-                  className="flex items-center px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-bold rounded-xl shadow transition-colors cursor-pointer"
+                  className="flex items-center px-5 py-2 bg-[#0B2747] hover:bg-[#1BA8E6] disabled:bg-indigo-300 text-white font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {bulkEntryMutation.isPending && (
                     <FiLoader className="mr-1.5 animate-spin h-3.5 w-3.5" />
@@ -4356,7 +4356,7 @@ interface GroupedSale {
                     onClick={() => setPaymentForm({ ...paymentForm, department: 'GST' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                       paymentForm.department === 'GST'
-                        ? 'bg-zinc-900 text-white shadow-sm'
+                        ? 'bg-[#0B2747] text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
@@ -4367,7 +4367,7 @@ interface GroupedSale {
                     onClick={() => setPaymentForm({ ...paymentForm, department: 'Expense' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                       paymentForm.department === 'Expense'
-                        ? 'bg-zinc-900 text-white shadow-sm'
+                        ? 'bg-[#0B2747] text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
@@ -4392,7 +4392,7 @@ interface GroupedSale {
                 <select
                   value={paymentForm.paymentType}
                   onChange={(e) => setPaymentForm({ ...paymentForm, paymentType: e.target.value as 'Cash' | 'Bank Transfer' | 'UPI' })}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-800 bg-white cursor-pointer"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-800 bg-white cursor-pointer"
                 >
                   <option value="Cash">Cash</option>
                   <option value="Bank Transfer">Bank Transfer</option>
@@ -4407,7 +4407,7 @@ interface GroupedSale {
                 <select
                   value={paymentForm.targetBillNumber || ''}
                   onChange={(e) => setPaymentForm({ ...paymentForm, targetBillNumber: e.target.value })}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-semibold text-zinc-800 bg-white cursor-pointer"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-800 bg-white cursor-pointer"
                 >
                   <option value="">Oldest Unpaid Bills First (Default FIFO)</option>
                   {(() => {
@@ -4455,7 +4455,7 @@ interface GroupedSale {
                       setPaymentForm({ ...paymentForm, amount: val });
                     }}
                     placeholder="0.00"
-                    className="w-full pl-8 pr-4 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-bold text-zinc-800 font-mono bg-white"
+                    className="w-full pl-8 pr-4 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-bold text-zinc-800 font-mono bg-white"
                     required
                   />
                 </div>
@@ -4469,7 +4469,7 @@ interface GroupedSale {
                   type="date"
                   value={paymentForm.date}
                   onChange={(e) => setPaymentForm({ ...paymentForm, date: e.target.value })}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                   required
                 />
               </div>
@@ -4483,7 +4483,7 @@ interface GroupedSale {
                   onChange={(e) => setPaymentForm({ ...paymentForm, summary: e.target.value })}
                   placeholder="e.g. Check #1234 or Bank Transfer reference info..."
                   rows={3}
-                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                 />
               </div>
 
@@ -4498,7 +4498,7 @@ interface GroupedSale {
                 <button
                   type="submit"
                   disabled={recordPaymentMutation.isPending}
-                  className="flex items-center px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
+                  className="flex items-center px-5 py-2 bg-[#0B2747] hover:bg-[#1BA8E6] disabled:bg-indigo-300 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer"
                 >
                   {recordPaymentMutation.isPending && (
                     <FiLoader className="mr-1.5 animate-spin h-3.5 w-3.5" />
@@ -4518,7 +4518,7 @@ interface GroupedSale {
             <div className="flex justify-between items-center pb-4 border-b border-zinc-100">
               <div>
                 <h3 className="text-base font-bold text-zinc-900 flex items-center gap-2">
-                  <FiEdit className="text-indigo-600 h-4 w-4" /> Edit Payment Log (#PAY-{editingPayment.id})
+                  <FiEdit className="text-[#1BA8E6] h-4 w-4" /> Edit Payment Log (#PAY-{editingPayment.id})
                 </h3>
                 <p className="text-xs text-zinc-500 mt-0.5">Changing the amount will automatically recalculate all client bill due balances.</p>
               </div>
@@ -4540,7 +4540,7 @@ interface GroupedSale {
                   step="any"
                   value={editPaymentForm.amount}
                   onChange={(e) => setEditPaymentForm({ ...editPaymentForm, amount: e.target.value })}
-                  className="w-full px-3.5 py-2.5 border border-zinc-300 rounded-xl text-sm font-semibold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 border border-zinc-300 rounded-xl text-sm font-semibold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-indigo-600"
                   required
                 />
               </div>
@@ -4553,7 +4553,7 @@ interface GroupedSale {
                   type="date"
                   value={editPaymentForm.date}
                   onChange={(e) => setEditPaymentForm({ ...editPaymentForm, date: e.target.value })}
-                  className="w-full px-3.5 py-2.5 border border-zinc-300 rounded-xl text-sm font-semibold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 border border-zinc-300 rounded-xl text-sm font-semibold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-indigo-600"
                   required
                 />
               </div>
@@ -4568,7 +4568,7 @@ interface GroupedSale {
                     onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'GST' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                       editPaymentForm.department === 'GST'
-                        ? 'bg-zinc-900 text-white shadow-sm'
+                        ? 'bg-[#0B2747] text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
@@ -4579,7 +4579,7 @@ interface GroupedSale {
                     onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'Expense' })}
                     className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                       editPaymentForm.department === 'Expense'
-                        ? 'bg-zinc-900 text-white shadow-sm'
+                        ? 'bg-[#0B2747] text-white shadow-sm'
                         : 'text-zinc-700 hover:text-zinc-900'
                     }`}
                   >
@@ -4596,7 +4596,7 @@ interface GroupedSale {
                   rows={3}
                   value={editPaymentForm.summary}
                   onChange={(e) => setEditPaymentForm({ ...editPaymentForm, summary: e.target.value })}
-                  className="w-full px-3.5 py-2 border border-zinc-300 rounded-xl text-sm font-medium text-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 resize-none"
+                  className="w-full px-3.5 py-2 border border-zinc-300 rounded-xl text-sm font-medium text-zinc-800 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/20 focus:border-indigo-600 resize-none"
                   placeholder="Payment notes or reference"
                 />
               </div>
@@ -4612,7 +4612,7 @@ interface GroupedSale {
                 <button
                   type="submit"
                   disabled={isSubmittingEditPayment}
-                  className="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-xl transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+                  className="px-5 py-2 text-xs font-bold text-white bg-[#0B2747] hover:bg-[#1BA8E6] disabled:opacity-50 rounded-xl transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
                 >
                   {isSubmittingEditPayment ? <FiLoader className="animate-spin h-3.5 w-3.5" /> : null}
                   Save Changes
@@ -4648,7 +4648,7 @@ export default function AccountantPage() {
     <Suspense fallback={
       <div className="min-h-screen bg-zinc-50 flex items-center justify-center">
         <div className="flex flex-col items-center">
-          <FiLoader className="h-8 w-8 text-indigo-600 animate-spin mb-2" />
+          <FiLoader className="h-8 w-8 text-[#1BA8E6] animate-spin mb-2" />
           <span className="text-zinc-500 text-xs font-semibold uppercase tracking-wider">Loading Accountant Portal...</span>
         </div>
       </div>

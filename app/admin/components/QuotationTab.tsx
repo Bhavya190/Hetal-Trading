@@ -418,7 +418,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
             font-family: 'Outfit', sans-serif;
             font-size: 24px;
             font-weight: 900;
-            color: #4f46e5;
+            color: #0B2747;
             text-transform: uppercase;
             letter-spacing: 1px;
           }
@@ -497,7 +497,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
             justify-content: space-between;
             font-size: 16px;
             font-weight: 900;
-            color: #4f46e5;
+            color: #0B2747;
             border-top: 2px solid #e5e7eb;
             padding-top: 10px;
             margin-top: 8px;
@@ -684,7 +684,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
       {editingQuoteId && (
         <div className="p-3.5 bg-indigo-50 border border-indigo-200 rounded-2xl flex flex-wrap justify-between items-center gap-3">
           <div className="flex items-center space-x-2 text-indigo-900 text-xs font-bold">
-            <FiEdit2 className="h-4 w-4 text-indigo-600 shrink-0" />
+            <FiEdit2 className="h-4 w-4 text-[#1BA8E6] shrink-0" />
             <span>Editing Saved Quotation <strong className="font-mono text-indigo-700">#{activeQuoteNo}</strong></span>
           </div>
           <div className="flex items-center space-x-2">
@@ -765,7 +765,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                   type="date"
                   value={customer.date}
                   onChange={(e) => setCustomer({ ...customer, date: e.target.value })}
-                  className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                 />
               </div>
             </div>
@@ -783,7 +783,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                   value={customer.name}
                   onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
                   placeholder="Enter customer name..."
-                  className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white"
+                  className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
                 />
               </div>
@@ -802,7 +802,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                   value={customer.mobileNumber}
                   onChange={(e) => setCustomer({ ...customer, mobileNumber: e.target.value })}
                   placeholder="e.g. 9876543210"
-                  className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 font-mono bg-white"
+                  className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                 />
               </div>
             </div>
@@ -820,7 +820,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                   onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
                   placeholder="Enter client address (optional)..."
                   rows={2}
-                  className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-colors font-medium text-zinc-800 bg-white resize-none"
+                  className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white resize-none"
                 />
               </div>
             </div>
@@ -848,7 +848,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
             <button
               type="button"
               onClick={addRow}
-              className="flex items-center px-3.5 py-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-all cursor-pointer"
+              className="flex items-center px-3.5 py-1.5 text-xs font-bold text-[#1BA8E6] bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-all cursor-pointer"
             >
               <FiPlus className="mr-1 h-3.5 w-3.5" /> Add Row
             </button>
@@ -943,7 +943,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                               }
                             }, 250);
                           }}
-                          className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-indigo-500 font-semibold text-zinc-800 bg-white"
+                          className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-[#1BA8E6] font-semibold text-zinc-800 bg-white"
                         />
 
                         {/* Dropdown Suggestions */}
@@ -978,7 +978,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                                   className="w-full px-4 py-2 text-left text-xs hover:bg-indigo-50/70 text-zinc-800 transition-colors flex justify-between items-center font-semibold cursor-pointer"
                                 >
                                   <span>{prod.name} <span className="text-[10px] font-mono text-zinc-400">#{prod.hsnCode}</span></span>
-                                  <span className="text-[10px] text-indigo-600 bg-indigo-50/50 px-1.5 py-0.5 rounded-md">₹{(prod.sellingPrice || 0).toFixed(2)} / {prod.unit}</span>
+                                  <span className="text-[10px] text-[#1BA8E6] bg-indigo-50/50 px-1.5 py-0.5 rounded-md">₹{(prod.sellingPrice || 0).toFixed(2)} / {prod.unit}</span>
                                 </button>
                               ))
                             )}
@@ -993,7 +993,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                           value={item.size}
                           placeholder="e.g. 5x7"
                           onChange={(e) => updateRow(item.id, 'size', e.target.value)}
-                          className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-indigo-500 font-medium text-zinc-800 bg-white"
+                          className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-[#1BA8E6] font-medium text-zinc-800 bg-white"
                         />
                       </td>
 
@@ -1005,7 +1005,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                           step="any"
                           value={item.quantity}
                           onChange={(e) => updateRow(item.id, 'quantity', Math.max(0.001, Number(e.target.value)))}
-                          className="w-full px-2 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-indigo-500 text-right font-bold text-zinc-800 bg-white font-mono"
+                          className="w-full px-2 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-[#1BA8E6] text-right font-bold text-zinc-800 bg-white font-mono"
                         />
                       </td>
 
@@ -1016,7 +1016,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                           value={item.unit}
                           placeholder="mtr"
                           onChange={(e) => updateRow(item.id, 'unit', e.target.value)}
-                          className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-indigo-500 text-center font-semibold text-zinc-800 bg-white"
+                          className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-[#1BA8E6] text-center font-semibold text-zinc-800 bg-white"
                         />
                       </td>
 
@@ -1029,7 +1029,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                           value={item.mrp || ''}
                           placeholder="0.00"
                           onChange={(e) => updateRow(item.id, 'mrp', Math.max(0, Number(e.target.value)))}
-                          className="w-full px-2 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-indigo-500 text-right font-bold text-zinc-800 bg-white font-mono"
+                          className="w-full px-2 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-[#1BA8E6] text-right font-bold text-zinc-800 bg-white font-mono"
                         />
                       </td>
 
@@ -1044,7 +1044,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                             value={item.discount === 0 ? '' : item.discount}
                             placeholder="0"
                             onChange={(e) => updateRow(item.id, 'discount', Math.min(100, Math.max(0, Number(e.target.value))))}
-                            className="w-full px-2 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-indigo-500 text-center font-bold text-rose-600 bg-white font-mono"
+                            className="w-full px-2 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:border-[#1BA8E6] text-center font-bold text-rose-600 bg-white font-mono"
                           />
                           <span className="text-xs font-bold text-zinc-400">%</span>
                         </div>
@@ -1093,12 +1093,12 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                   value={extraCharges || ''}
                   placeholder="0.00"
                   onChange={(e) => setExtraCharges(Math.max(0, Number(e.target.value)))}
-                  className="w-24 px-2.5 py-1 border border-zinc-300 rounded-lg text-xs font-bold font-mono text-zinc-900 focus:outline-none focus:border-indigo-500 bg-white shadow-2xs"
+                  className="w-24 px-2.5 py-1 border border-zinc-300 rounded-lg text-xs font-bold font-mono text-zinc-900 focus:outline-none focus:border-[#1BA8E6] bg-white shadow-2xs"
                 />
               </div>
               <div className="border-l border-zinc-200 pl-6">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400 block mb-0.5">Grand Net Total</span>
-                <span className="font-mono font-extrabold text-indigo-600 text-base">₹{grandTotal.toFixed(2)}</span>
+                <span className="font-mono font-extrabold text-[#1BA8E6] text-base">₹{grandTotal.toFixed(2)}</span>
               </div>
             </div>
 
@@ -1116,7 +1116,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
               <button
                 type="button"
                 onClick={handleExportPDF}
-                className="flex items-center justify-center px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer flex-1 sm:flex-initial"
+                className="flex items-center justify-center px-6 py-2.5 bg-[#0B2747] hover:bg-[#1BA8E6] text-white text-xs font-bold rounded-xl shadow transition-colors cursor-pointer flex-1 sm:flex-initial"
               >
                 <FiPrinter className="mr-1.5 h-4 w-4" /> Export PDF / Print
               </button>
@@ -1130,7 +1130,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
         <div className="p-6 border-b border-zinc-100 bg-zinc-50/20 flex flex-col md:flex-row justify-between md:items-center gap-4">
           <div>
             <div className="flex items-center space-x-2">
-              <FiClock className="h-4 w-4 text-indigo-600" />
+              <FiClock className="h-4 w-4 text-[#1BA8E6]" />
               <h3 className="text-base font-extrabold text-zinc-950 uppercase tracking-wider">Saved Quotations History</h3>
               <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-full text-xs font-bold font-mono">
                 {savedQuotations.length}
@@ -1150,7 +1150,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                 value={historySearch}
                 onChange={(e) => setHistorySearch(e.target.value)}
                 placeholder="Search customer, quote #, mobile..."
-                className="w-full pl-9 pr-3.5 py-2 border border-indigo-200/80 rounded-xl text-xs font-semibold text-zinc-900 placeholder:text-zinc-500 placeholder:font-medium focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 bg-white shadow-xs"
+                className="w-full pl-9 pr-3.5 py-2 border border-indigo-200/80 rounded-xl text-xs font-semibold text-zinc-900 placeholder:text-zinc-500 placeholder:font-medium focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-[#1BA8E6]/20 bg-white shadow-xs"
               />
             </div>
             <button
@@ -1249,7 +1249,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                         {/* Copy & Modify Action */}
                         <button
                           onClick={() => loadQuotation(quote, true)}
-                          className="flex items-center px-2.5 py-1 text-[11px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors cursor-pointer"
+                          className="flex items-center px-2.5 py-1 text-[11px] font-bold text-[#1BA8E6] bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors cursor-pointer"
                           title="Copy products and details into form for new quote"
                         >
                           <FiCopy className="mr-1 h-3 w-3" /> Copy & Modify
@@ -1258,7 +1258,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                         {/* Edit Action */}
                         <button
                           onClick={() => loadQuotation(quote, false)}
-                          className="p-1.5 text-zinc-500 hover:text-indigo-600 hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
+                          className="p-1.5 text-zinc-500 hover:text-[#1BA8E6] hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
                           title="Edit this quotation"
                         >
                           <FiEdit2 className="h-3.5 w-3.5" />

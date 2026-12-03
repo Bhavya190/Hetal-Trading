@@ -261,7 +261,7 @@ export default function SalesReturnModal({
                       }}
                       className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                         returnDept === 'GST'
-                          ? 'bg-zinc-900 text-white shadow-sm'
+                          ? 'bg-[#0B2747] text-white shadow-sm'
                           : 'text-zinc-700 hover:text-zinc-900'
                       }`}
                     >
@@ -277,7 +277,7 @@ export default function SalesReturnModal({
                       }}
                       className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                         returnDept === 'Expense'
-                          ? 'bg-zinc-900 text-white shadow-sm'
+                          ? 'bg-[#0B2747] text-white shadow-sm'
                           : 'text-zinc-700 hover:text-zinc-900'
                       }`}
                     >

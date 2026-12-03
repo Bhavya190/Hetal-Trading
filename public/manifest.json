@@ -4,8 +4,8 @@
   "description": "Secure Enterprise Accounting, Admin and Marketing Portal",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#4f46e5",
+  "background_color": "#F4F8FC",
+  "theme_color": "#0B2747",
   "icons": [
     {
       "src": "/logo-icon.png",

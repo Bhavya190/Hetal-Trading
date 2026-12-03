@@ -159,5 +159,5 @@ c:\Bhavya\Infine Room\Hetal Trading Co\
 ---
 
 ## 10. Documentation Maintenance
-- **Last Verified Date:** 2026-12-03
-- **Status:** Replaced `RE`/`PHD` with `GST`/`Expense`, hid and zeroed GST for `Expense` products/purchases/sales, and renamed `Product.serialNumber` (`serial_number`) to `Product.hsnCode` (`hsn_code`) in PostgreSQL, Prisma, APIs, and UI.
+- **Last Verified Date:** 2026-12-04
+- **Status:** Applied Hetal Trading Co. logo color theme (`#0B2747` Navy, `#1BA8E6` Sky Cyan, `#EF9322` Amber, `#F4F8FC` Surface) across global styles, shell/footer, auth gateway, PWA manifest/prompt, admin/accountant workspaces, modals, and print templates; implemented Expense-only headers on Expense Bills/Ledgers/Quotations.

@@ -82,7 +82,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading || authLoading}
-          className="w-full flex items-center justify-center px-4 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-zinc-900 to-zinc-800 hover:from-indigo-600 hover:to-violet-600 disabled:from-zinc-400 disabled:to-zinc-400 rounded-xl shadow-md transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+          className="w-full flex items-center justify-center px-4 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-[#0B2747] to-[#133B6B] hover:from-[#1BA8E6] hover:to-[#0B2747] disabled:from-zinc-400 disabled:to-zinc-400 rounded-xl shadow-md shadow-[#0B2747]/20 transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
         >
           {loading ? <FiLoader className="mr-2 h-4 w-4 animate-spin" /> : null}
           Sign In

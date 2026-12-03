@@ -304,7 +304,7 @@ export default function PurchaseReturnModal({
                     setReturnItems((prev) => prev.map((item) => ({ ...item, productId: '' })));
                   }}
                   className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    returnDept === 'GST' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
+                    returnDept === 'GST' ? 'bg-[#0B2747] text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
                   GST
@@ -316,7 +316,7 @@ export default function PurchaseReturnModal({
                     setReturnItems((prev) => prev.map((item) => ({ ...item, productId: '' })));
                   }}
                   className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    returnDept === 'Expense' ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
+                    returnDept === 'Expense' ? 'bg-[#0B2747] text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
                   Expense
@@ -484,7 +484,7 @@ export default function PurchaseReturnModal({
                   <div key={item.id} className="p-3 sm:p-4 bg-white hover:bg-zinc-50/40 transition-colors space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-zinc-800 flex items-center gap-1.5">
-                        <span className="w-5 h-5 rounded-full bg-zinc-900 text-white flex items-center justify-center text-[10px]">
+                        <span className="w-5 h-5 rounded-full bg-[#0B2747] text-white flex items-center justify-center text-[10px]">
                           {idx + 1}
                         </span>
                         <span>Item #{idx + 1}</span>

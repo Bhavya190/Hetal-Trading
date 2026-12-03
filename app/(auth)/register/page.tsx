@@ -24,7 +24,7 @@ export default function RegisterPage() {
 
       <Link
         href="/login"
-        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-zinc-900 to-zinc-800 hover:from-indigo-600 hover:to-violet-600 rounded-xl shadow-md transition-all duration-300"
+        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-[#0B2747] to-[#133B6B] hover:from-[#1BA8E6] hover:to-[#0B2747] rounded-xl shadow-md shadow-[#0B2747]/20 transition-all duration-300"
       >
         <FiArrowLeft className="h-4 w-4" />
         <span>Back to Sign In</span>
