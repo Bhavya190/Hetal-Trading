@@ -20,6 +20,7 @@ import {
   FiClock
 } from 'react-icons/fi';
 import { useBankDetails } from '@/hooks/useBankDetails';
+import { toTitleCase } from '@/lib/formatters';
 
 interface Product {
   id: number;
@@ -781,7 +782,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                 <input
                   type="text"
                   value={customer.name}
-                  onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
+                  onChange={(e) => setCustomer({ ...customer, name: toTitleCase(e.target.value) })}
                   placeholder="Enter customer name..."
                   className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
@@ -817,7 +818,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                 </span>
                 <textarea
                   value={customer.address}
-                  onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
+                  onChange={(e) => setCustomer({ ...customer, address: toTitleCase(e.target.value) })}
                   placeholder="Enter client address (optional)..."
                   rows={2}
                   className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white resize-none"

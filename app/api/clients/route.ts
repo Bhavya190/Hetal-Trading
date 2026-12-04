@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
+import { isValidIndianPincode, toTitleCase } from '@/lib/formatters';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,13 +39,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (!isValidIndianPincode(String(pincode))) {
+      return NextResponse.json(
+        { error: 'Invalid Indian pincode. Please enter a valid 6-digit pincode (e.g., 380009).' },
+        { status: 400 }
+      );
+    }
+
     const client = await prisma.client.create({
       data: {
-        name,
-        mobileNumber,
-        address,
-        state,
-        pincode,
+        name: toTitleCase(String(name).trim()),
+        mobileNumber: String(mobileNumber).trim(),
+        address: toTitleCase(String(address).trim()),
+        state: toTitleCase(String(state).trim()),
+        pincode: String(pincode).trim(),
         maxDueDays: maxDueDays ? Number(maxDueDays) : 30,
       },
     });
@@ -83,14 +91,21 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'All fields are required' }, { status: 400 });
     }
 
+    if (!isValidIndianPincode(String(pincode))) {
+      return NextResponse.json(
+        { error: 'Invalid Indian pincode. Please enter a valid 6-digit pincode (e.g., 380009).' },
+        { status: 400 }
+      );
+    }
+
     const client = await prisma.client.update({
       where: { id: Number(id) },
       data: {
-        name,
-        mobileNumber,
-        address,
-        state,
-        pincode,
+        name: toTitleCase(String(name).trim()),
+        mobileNumber: String(mobileNumber).trim(),
+        address: toTitleCase(String(address).trim()),
+        state: toTitleCase(String(state).trim()),
+        pincode: String(pincode).trim(),
         maxDueDays: Number(maxDueDays),
       },
     });

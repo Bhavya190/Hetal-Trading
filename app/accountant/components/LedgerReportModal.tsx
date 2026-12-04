@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FiX, FiPrinter, FiEdit3, FiCheck, FiLoader } from 'react-icons/fi';
 import { useBankDetails, BankDepartmentDetails } from '@/hooks/useBankDetails';
-import { formatCurrency, formatAmount } from '@/lib/formatters';
+import { formatCurrency, formatAmount, toTitleCase } from '@/lib/formatters';
 
 interface LedgerReportModalProps {
   client: any;
@@ -212,7 +212,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
                   type="text"
                   placeholder="Bank Name"
                   value={details.bankName}
-                  onChange={(e) => setDetails({ ...details, bankName: e.target.value })}
+                  onChange={(e) => setDetails({ ...details, bankName: toTitleCase(e.target.value) })}
                   className="px-2 py-1 border border-zinc-300 rounded text-[11px]"
                 />
                 <input
@@ -235,7 +235,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
                   type="text"
                   placeholder="Account Name"
                   value={details.accountName}
-                  onChange={(e) => setDetails({ ...details, accountName: e.target.value })}
+                  onChange={(e) => setDetails({ ...details, accountName: toTitleCase(e.target.value) })}
                   className="px-2 py-1 border border-zinc-300 rounded text-[11px]"
                 />
               </div>

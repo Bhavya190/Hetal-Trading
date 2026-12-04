@@ -12,7 +12,7 @@ import LedgersTab from './components/LedgersTab';
 import QuotationTab from './components/QuotationTab';
 import { usePathname } from 'next/navigation';
 import * as XLSX from 'xlsx';
-import { formatCurrency, formatAmount } from '@/lib/formatters';
+import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode } from '@/lib/formatters';
 import { exportCustomerDuesToExcel, exportProductsToExcel } from '@/lib/excelExport';
 import { getTodayDateString, toYYYYMMDD, formatDate, formatDateShort } from '@/lib/dateUtils';
 import { 
@@ -1330,6 +1330,10 @@ function AdminDashboard() {
     e.preventDefault();
     if (!clientForm.name || !clientForm.mobileNumber || !clientForm.address || !clientForm.state || !clientForm.pincode) {
       setClientError('Name, mobile, and address fields are required');
+      return;
+    }
+    if (!isValidIndianPincode(clientForm.pincode)) {
+      setClientError('Please enter a valid 6-digit Indian pincode (starting with 1-9)');
       return;
     }
     if (editingClient) {
@@ -6192,7 +6196,7 @@ function AdminDashboard() {
                 <input
                   type="text"
                   value={clientForm.name}
-                  onChange={(e) => setClientForm({ ...clientForm, name: e.target.value })}
+                  onChange={(e) => setClientForm({ ...clientForm, name: toTitleCase(e.target.value) })}
                   placeholder="e.g. Ramesh Patel"
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
@@ -6234,7 +6238,7 @@ function AdminDashboard() {
                 <input
                   type="text"
                   value={clientForm.address}
-                  onChange={(e) => setClientForm({ ...clientForm, address: e.target.value })}
+                  onChange={(e) => setClientForm({ ...clientForm, address: toTitleCase(e.target.value) })}
                   placeholder="e.g. 100 Main St"
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
@@ -6249,7 +6253,7 @@ function AdminDashboard() {
                   <input
                     type="text"
                     value={clientForm.state}
-                    onChange={(e) => setClientForm({ ...clientForm, state: e.target.value })}
+                    onChange={(e) => setClientForm({ ...clientForm, state: toTitleCase(e.target.value) })}
                     placeholder="e.g. Gujarat"
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                     required
@@ -6261,12 +6265,20 @@ function AdminDashboard() {
                   </label>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    pattern="[1-9][0-9]{5}"
                     value={clientForm.pincode}
-                    onChange={(e) => setClientForm({ ...clientForm, pincode: e.target.value })}
+                    onChange={(e) => setClientForm({ ...clientForm, pincode: sanitizeIndianPincode(e.target.value) })}
                     placeholder="e.g. 380009"
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
+                  {clientForm.pincode && !isValidIndianPincode(clientForm.pincode) && (
+                    <p className="text-[11px] text-rose-600 font-medium mt-1">
+                      Enter a valid 6-digit Indian pincode (e.g. 380009)
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -6364,7 +6376,7 @@ function AdminDashboard() {
                 <input
                   type="text"
                   value={productForm.name}
-                  onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
+                  onChange={(e) => setProductForm({ ...productForm, name: toTitleCase(e.target.value) })}
                   placeholder="e.g. Copper Wire GST-80"
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
@@ -6399,7 +6411,7 @@ function AdminDashboard() {
                   <input
                     type="text"
                     value={productForm.unit}
-                    onChange={(e) => setProductForm({ ...productForm, unit: e.target.value })}
+                    onChange={(e) => setProductForm({ ...productForm, unit: toTitleCase(e.target.value) })}
                     placeholder="e.g. mtr"
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                     required
@@ -6519,7 +6531,7 @@ function AdminDashboard() {
                   type="text"
                   name="name"
                   value={userForm.name}
-                  onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
+                  onChange={(e) => setUserForm({ ...userForm, name: toTitleCase(e.target.value) })}
                   placeholder="e.g. Rajesh Patel"
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
@@ -7586,7 +7598,7 @@ function AdminDashboard() {
                 <input
                   type="text"
                   value={vendorForm.name}
-                  onChange={(e) => setVendorForm({ ...vendorForm, name: e.target.value })}
+                  onChange={(e) => setVendorForm({ ...vendorForm, name: toTitleCase(e.target.value) })}
                   placeholder="e.g. Surat Textiles Ltd"
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                   required
@@ -7613,7 +7625,7 @@ function AdminDashboard() {
                 </label>
                 <textarea
                   value={vendorForm.address}
-                  onChange={(e) => setVendorForm({ ...vendorForm, address: e.target.value })}
+                  onChange={(e) => setVendorForm({ ...vendorForm, address: toTitleCase(e.target.value) })}
                   placeholder="e.g. Shop 102, Ring Road Textile Market"
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white h-20 resize-none"
                   required

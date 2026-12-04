@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import { formatCurrency } from '@/lib/formatters';
+import { formatCurrency, toTitleCase } from '@/lib/formatters';
 import { formatDateShort } from '@/lib/dateUtils';
 import { 
   FiPlus, 
@@ -421,7 +421,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                   rows={3}
                   placeholder="e.g. Received partial cash payment for statement balance..."
                   value={summary}
-                  onChange={(e) => setSummary(e.target.value)}
+                  onChange={(e) => setSummary(toTitleCase(e.target.value))}
                   className="w-full px-3.5 py-2 border border-zinc-250 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] bg-white font-medium text-zinc-800 transition-all resize-none"
                 />
               </div>

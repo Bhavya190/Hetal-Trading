@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import axios from 'axios';
 import { FiPlus, FiTrash2, FiLoader, FiRotateCcw, FiSearch, FiCalendar, FiFileText } from 'react-icons/fi';
 import { getTodayDateString } from '@/lib/dateUtils';
+import { toTitleCase } from '@/lib/formatters';
 
 export interface PurchaseReturnItemForm {
   id: string;
@@ -445,7 +446,7 @@ export default function PurchaseReturnModal({
               type="text"
               placeholder="e.g. Damaged packing, fabric defects, wrong shade received..."
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => setReason(toTitleCase(e.target.value))}
               className="w-full px-3 py-1.5 border border-zinc-200 rounded-xl text-xs font-medium text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500"
             />
           </div>

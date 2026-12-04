@@ -10,7 +10,7 @@ import SalesReturnModal from '@/components/SalesReturnModal';
 import LedgersTab from '@/app/admin/components/LedgersTab';
 import { usePathname, useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
-import { formatCurrency, formatAmount } from '@/lib/formatters';
+import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode } from '@/lib/formatters';
 import { exportCustomerDuesToExcel, exportProductsToExcel } from '@/lib/excelExport';
 import { getTodayDateString, toYYYYMMDD, formatDate, formatDateShort } from '@/lib/dateUtils';
 import {
@@ -3580,7 +3580,7 @@ interface GroupedSale {
                 <input
                   type="text"
                   value={productForm.name}
-                  onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
+                  onChange={(e) => setProductForm({ ...productForm, name: toTitleCase(e.target.value) })}
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800"
                   required
                 />
@@ -3626,7 +3626,7 @@ interface GroupedSale {
                   <input
                     type="text"
                     value={productForm.unit}
-                    onChange={(e) => setProductForm({ ...productForm, unit: e.target.value })}
+                    onChange={(e) => setProductForm({ ...productForm, unit: toTitleCase(e.target.value) })}
                     placeholder="e.g. mtr"
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800"
                     required
@@ -3756,6 +3756,11 @@ interface GroupedSale {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                if (!isValidIndianPincode(clientForm.pincode)) {
+                  setClientError('Please enter a valid 6-digit Indian pincode (e.g. 380009)');
+                  return;
+                }
+                setClientError('');
                 createClientMutation.mutate(clientForm);
               }}
               className="p-6 space-y-4"
@@ -3773,7 +3778,7 @@ interface GroupedSale {
                 <input
                   type="text"
                   value={clientForm.name}
-                  onChange={(e) => setClientForm({ ...clientForm, name: e.target.value })}
+                  onChange={(e) => setClientForm({ ...clientForm, name: toTitleCase(e.target.value) })}
                   placeholder="e.g. Ramesh Patel"
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 placeholder-zinc-400"
                   required
@@ -3815,7 +3820,7 @@ interface GroupedSale {
                 <input
                   type="text"
                   value={clientForm.address}
-                  onChange={(e) => setClientForm({ ...clientForm, address: e.target.value })}
+                  onChange={(e) => setClientForm({ ...clientForm, address: toTitleCase(e.target.value) })}
                   placeholder="100 Main St"
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 placeholder-zinc-400"
                   required
@@ -3830,7 +3835,7 @@ interface GroupedSale {
                   <input
                     type="text"
                     value={clientForm.state}
-                    onChange={(e) => setClientForm({ ...clientForm, state: e.target.value })}
+                    onChange={(e) => setClientForm({ ...clientForm, state: toTitleCase(e.target.value) })}
                     placeholder="Gujarat"
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 placeholder-zinc-400"
                     required
@@ -3842,12 +3847,21 @@ interface GroupedSale {
                   </label>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    pattern="[1-9][0-9]{5}"
+                    title="Enter a valid 6-digit Indian pincode"
                     value={clientForm.pincode}
-                    onChange={(e) => setClientForm({ ...clientForm, pincode: e.target.value })}
+                    onChange={(e) => setClientForm({ ...clientForm, pincode: sanitizeIndianPincode(e.target.value) })}
                     placeholder="380009"
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono placeholder-zinc-400"
                     required
                   />
+                  {clientForm.pincode && !isValidIndianPincode(clientForm.pincode) && (
+                    <p className="text-[10px] text-rose-600 font-semibold mt-1">
+                      Must be a valid 6-digit Indian pincode (cannot start with 0).
+                    </p>
+                  )}
                 </div>
               </div>
 
