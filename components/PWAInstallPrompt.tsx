@@ -82,7 +82,7 @@ export default function PWAInstallPrompt() {
     } else if (isIOS) {
       setShowIOSGuide(true);
     } else {
-      alert("To install this app on your device:\n1. Look for the 'Install' icon in your browser address bar\n2. Or click browser menu (⋮) and select 'Install Hetal Trading Co.'");
+      alert("To install Hetal Trading Co. (https://hetal-trading.vercel.app/) on your device:\n1. Open https://hetal-trading.vercel.app/ in Chrome or Edge\n2. Click the 'Install' icon in your browser address bar, or open the browser menu (⋮) and select 'Install Hetal Trading Co.'");
       handleDismiss();
     }
   };

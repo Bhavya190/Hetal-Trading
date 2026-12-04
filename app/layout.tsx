@@ -20,6 +20,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://hetal-trading.vercel.app"),
   title: "Hetal Trading Co.",
   description: "Hetal Trading Co. — Paints, Water Tanks & Hardware Enterprise Portal",
   manifest: "/manifest.json",

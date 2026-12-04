@@ -1,8 +1,10 @@
 {
+  "id": "https://hetal-trading.vercel.app/",
   "name": "Hetal Trading Co.",
   "short_name": "Hetal Trading",
-  "description": "Secure Enterprise Accounting, Admin and Marketing Portal",
-  "start_url": "/",
+  "description": "Hetal Trading Co. — Paints, Water Tanks & Hardware Enterprise Portal",
+  "start_url": "https://hetal-trading.vercel.app/",
+  "scope": "https://hetal-trading.vercel.app/",
   "display": "standalone",
   "background_color": "#F4F8FC",
   "theme_color": "#0B2747",
