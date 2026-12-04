@@ -452,8 +452,8 @@ export default function PurchaseReturnModal({
           </div>
 
           {/* Returned Items Table */}
-          <div className="border border-zinc-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-            <div className="px-4 py-2.5 bg-zinc-50/80 border-b border-zinc-200/80 flex items-center justify-between">
+          <div className="border border-zinc-200 rounded-xl overflow-visible bg-white shadow-2xs">
+            <div className="px-4 py-2.5 bg-zinc-50/80 border-b border-zinc-200/80 rounded-t-xl flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-zinc-700">
                 Returned Products ({returnItems.length})
               </span>
@@ -528,6 +528,7 @@ export default function PurchaseReturnModal({
                               const val = e.target.value;
                               setProductSearchTerms((prev) => ({ ...prev, [item.id]: val }));
                               setActiveProductDropdownRowId(item.id);
+                              setDropdownPos(calculateDropdownPos(e.currentTarget));
                             }}
                             onFocus={(e) => {
                               setActiveProductDropdownRowId(item.id);
@@ -540,23 +541,47 @@ export default function PurchaseReturnModal({
                         {activeProductDropdownRowId === item.id && (
                           <>
                             <div
-                              className="fixed inset-0 z-20"
+                              className="fixed inset-0 z-40"
                               onClick={() => {
                                 setActiveProductDropdownRowId(null);
                                 setDropdownPos(null);
                               }}
                             />
-                            <div className="absolute left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-xl z-30 divide-y divide-zinc-100">
-                              {filteredProducts
-                                .filter((p) => {
-                                  const search = (productSearchTerms[item.id] || '').toLowerCase();
+                            <div
+                              style={
+                                dropdownPos
+                                  ? {
+                                      position: 'fixed',
+                                      left: dropdownPos.left,
+                                      width: dropdownPos.width,
+                                      maxHeight: dropdownPos.maxHeight || 220,
+                                      ...(dropdownPos.openUp
+                                        ? { bottom: window.innerHeight - (dropdownPos.rectTop ?? dropdownPos.top) + 4 }
+                                        : { top: dropdownPos.top }),
+                                    }
+                                  : undefined
+                              }
+                              className={`${
+                                dropdownPos ? '' : 'absolute left-0 right-0 mt-1 max-h-52'
+                              } overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-2xl z-50 divide-y divide-zinc-100`}
+                            >
+                              {(() => {
+                                const search = (productSearchTerms[item.id] || '').toLowerCase();
+                                const matchingProducts = filteredProducts.filter((p) => {
                                   if (!search) return true;
                                   return (
                                     p.name.toLowerCase().includes(search) ||
                                     p.hsnCode.toLowerCase().includes(search)
                                   );
-                                })
-                                .map((p) => (
+                                });
+                                if (matchingProducts.length === 0) {
+                                  return (
+                                    <div className="px-3 py-3 text-xs text-zinc-400 text-center">
+                                      No matching products found in {returnDept} department
+                                    </div>
+                                  );
+                                }
+                                return matchingProducts.map((p) => (
                                   <button
                                     key={p.id}
                                     type="button"
@@ -569,7 +594,7 @@ export default function PurchaseReturnModal({
                                       setActiveProductDropdownRowId(null);
                                       setDropdownPos(null);
                                     }}
-                                    className={`w-full text-left px-3 py-2 hover:bg-zinc-50 flex items-center justify-between text-xs transition-colors ${
+                                    className={`w-full text-left px-3 py-2 hover:bg-zinc-50 flex items-center justify-between text-xs transition-colors cursor-pointer ${
                                       item.productId === String(p.id) ? 'bg-amber-50 font-bold text-amber-900' : 'text-zinc-800'
                                     }`}
                                   >
@@ -583,7 +608,8 @@ export default function PurchaseReturnModal({
                                       <span className="text-[11px] font-bold text-zinc-700">₹{p.purchasePrice}</span>
                                     </div>
                                   </button>
-                                ))}
+                                ));
+                              })()}
                             </div>
                           </>
                         )}
